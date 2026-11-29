@@ -89,8 +89,9 @@ transfers, partner changes and team cancels close 12 hours before
 started. `admin_apply_tournament_ratings` already refuses a second apply.
 
 After this, a past King of the Court left `upcoming` takes no signups and no
-longer blocks account deletion. Until EV7 it also counted for
-`has_played_night` (EV-D8). Deleting an account between the end and applying ratings is fine:
+longer blocks account deletion. From EV1 until EV7 a spot in it also counted
+for `has_played_night`, as a spot in any completed event had before EV1
+(EV-D8). Deleting an account between the end and applying ratings is fine:
 the deleted-player trigger still lets ratings be written (account-deletion
 DESIGN §2).
 

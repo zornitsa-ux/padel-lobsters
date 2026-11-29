@@ -111,9 +111,10 @@ reset guard (§2.4, C-7): a `rating_events` row of kind `tournament` or
   player the gate holds (`needs_levelling`, D-16) sets a start; anyone else
   answers only (§2.6), so a player with a level can't re-seed their rating.
 - **A gated player who has played a rated event** (their level was
-  cleared, or a captain-added partner played one without a level) levels too: the
-  answers and any Playtomic level are stored, but their learned `mm_rating`
-  is kept and no `levelling` rating event is written.
+  cleared) levels too: the answers and any Playtomic level are stored, but
+  their learned `mm_rating` is kept and no `levelling` rating event is
+  written. A captain-added partner whose nights were all team events has no
+  rated event, so gets a start (event-system EV-D8).
 
 ### 2.4 The Playtomic-edit reset after levelling
 

@@ -86,4 +86,7 @@ rating events, so after EV1 a spot in them would have protected a rating
 that play never taught.
 
 **Supersedes:** in DESIGN §3, "registered in a finished event" for
-`has_played_night`, and counting it from the event's end.
+`has_played_night`, and counting it from the event's end. The comment in
+`complete_levelling` (`20261124130000`) that a captain-added partner who
+played keeps their rating is out of date: a team night writes no rating
+event.

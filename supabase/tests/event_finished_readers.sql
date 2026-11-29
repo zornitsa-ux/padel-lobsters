@@ -142,7 +142,7 @@ begin
                         and jsonb_array_length(v_summary -> 'team_events') = 0
                         and not (v_summary ->> 'in_live_event')::boolean,
                         'K1: the deletion summary has no upcoming spot');
-  raise notice 'K1 ok: past King of the Court counts as played, takes no player signups';
+  raise notice 'K1 ok: past King of the Court is finished, not a rated event, takes no player signups';
 
   -- 2. The same format today, before its end: live, open to signups.
   perform pg_temp.check(not private.event_finished(v_kotc_now), 'K2: not finished yet');

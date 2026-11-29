@@ -319,6 +319,19 @@ begin
     (select prior_mu = 0 from public.rating_events where player_id = v_p[7] and kind = 'self_reset'),
     '9e: no-level prior');
 
+  -- Levelled, then only a King of the Court: no rated event (event-system
+  -- EV-D8), so the start stands.
+  insert into public.event_teams (tournament_id, captain_id) values (v_team_t, v_p[10])
+  returning id into v_team;
+  insert into public.registrations (tournament_id, player_id, status, team_id)
+  values (v_team_t, v_p[10], 'registered', v_team);
+  perform pg_temp.act_as(v_p[10]);
+  perform public.update_my_profile('{"playtomic_level": 3.3}');
+  perform pg_temp.check(
+    (select playtomic_level = 3.3 and mm_rating = 2.0 from public.players where id = v_p[10])
+    and not exists (select 1 from public.rating_events where player_id = v_p[10] and kind = 'self_reset'),
+    '9n: King of the Court only: the start stands');
+
   perform pg_temp.check(private.levelling_start_stands(v_p[8]), '9f: levelled, no night');
   perform pg_temp.check(not private.levelling_start_stands(v_p[9]), '9g: levelled, played since');
   perform pg_temp.check(private.levelling_start_stands(v_p[1]), '9h: levelled after clearing');
