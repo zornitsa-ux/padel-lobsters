@@ -69,12 +69,12 @@ so neither default changes any existing event.
 still need to fix who played before applying ratings: the rating update
 refuses a player who isn't registered.
 
-**A played night is a rated event (EV7, EV-D8).** From EV1 to EV7 a played
-night counted from the end, for every format. Since EV7 it counts once a
-`tournament` or `seed` rating event is written, so from applying ratings: a
-Playtomic level changed between the end and applying ratings still gets the
-levelling start (signup-revamp D-6), and King of the Court and signup-only
-events never count.
+**`has_played_night` means played a rated event (EV7, EV-D8).** It is a
+ratings rule only. From EV1 to EV7 it held from the end of any event. Since
+EV7 it holds once a `tournament` or `seed` rating event is written, so from
+applying ratings: a Playtomic level changed between the end and applying
+ratings leaves the levelling start in place (signup-revamp D-6), and King of
+the Court and signup-only events never count.
 
 **Known gap, left as is:** `send_tournament_reminders` (its window and the
 date in the email) and `private.auto_close_started_transfers` still read a
@@ -89,8 +89,8 @@ transfers, partner changes and team cancels close 12 hours before
 started. `admin_apply_tournament_ratings` already refuses a second apply.
 
 After this, a past King of the Court left `upcoming` takes no signups and no
-longer blocks account deletion. It counted as a played night until EV7
-(EV-D8). Deleting an account between the end and applying ratings is fine:
+longer blocks account deletion. Until EV7 it also counted for
+`has_played_night` (EV-D8). Deleting an account between the end and applying ratings is fine:
 the deleted-player trigger still lets ratings be written (account-deletion
 DESIGN §2).
 

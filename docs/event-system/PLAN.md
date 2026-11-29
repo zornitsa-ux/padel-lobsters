@@ -33,7 +33,7 @@ formats as presets, and the to-dos left after an event.
 | EV4 | To-dos and wrapped up           | `eventTodos.ts` (C-5); `runOfShowSteps` reads it for the steps they share. No new screen.                                                                                                                                                                                                                        |
 | EV5 | Past cards link to the event    | A past event's results card links to `/events/:id` (Info tab), as upcoming and awaiting cards do.                                                                                                                                                                                                                |
 | EV6 | Record when a spot is cancelled | Migration: `registrations.cancelled_at timestamptz`, stamped by a trigger (`registrations_stamp_cancelled`) whenever a row becomes `cancelled`, so no cancel path can forget it. Once set it doesn't move; a check allows it only on cancelled rows. No backfill. DB test through every path that cancels today. |
-| EV7 | Played a rated event            | Migration: `private.has_played_night` counts only `tournament` and `seed` rating events; a spot in a finished event no longer counts (EV-D8). Name and callers unchanged. DB tests updated: King of the Court and an unrated Americano are not a played night.                                                   |
+| EV7 | Played a rated event            | Migration: `private.has_played_night` counts only `tournament` and `seed` rating events; a spot in a finished event no longer counts (EV-D8). Name and callers unchanged. Ratings only. DB tests updated: King of the Court and an unrated Americano are not a rated event.                                      |
 
 **Order:** EV0 first (EV1 and EV6 cite it). EV1 and EV2 in parallel → EV3
 (after EV2, and after EV1's release) → EV4. EV5 and EV6 any time. EV7
@@ -131,10 +131,10 @@ after EV1's release.
   without the spot branch. Keep the name: `levelling_start_stands` and
   `complete_levelling` call it, and neither changes.
 - DB tests: in `event_finished_readers.sql`, a past King of the Court and an
-  Americano before ratings are not a played night; a `tournament` rating
-  event makes one. In `levelling.sql` (8b), a player with no level whose only
-  night was a King of the Court gets the walls start; a seeded player keeps
-  their learned rating.
-- **Production check (read-only):** count players who have a played night
-  only through a spot, and of those, how many have no level or a levelling
-  start (the only players either rule reaches). Expected: none.
+  Americano before ratings are applied are not a rated event; a `tournament`
+  rating event makes one. In `levelling.sql` (8b), a player with no level
+  whose only night was a King of the Court gets the walls start; a seeded
+  player keeps their learned rating.
+- **Production check (read-only):** count players for whom `has_played_night`
+  holds only through a spot, and of those, how many have no level or a
+  levelling start (the only players either rule reaches). Expected: none.

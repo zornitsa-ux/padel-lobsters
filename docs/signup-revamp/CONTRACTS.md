@@ -62,8 +62,8 @@ SELECT (filtered by RLS), nothing for `anon`. Added to
   transaction): insert `player_levelling`, replacing an answers-only row; set
   `mm_rating`, `mm_sigma`, `mm_rating_updated_at`; when a level is given, set
   `playtomic_level`, `adjusted_level`, `playtomic_updated_at`; insert one
-  `rating_events` row (C-4). For a caller with a played night, only the
-  `player_levelling` row and the level are written: the rating is kept.
+  `rating_events` row (C-4). For a caller who has played a rated event, only
+  the `player_levelling` row and the level are written: the rating is kept.
 - **Anyone else** (they have a level): `already_levelled` if they have a
   row; else insert an answers-only row (`start_source` `none`, C-2) and
   return `ok`. Nothing else is written; `playtomic_level` in the input is
@@ -87,10 +87,11 @@ SELECT (filtered by RLS), nothing for `anon`. Added to
 
 ### `private.has_played_night(input_player_id uuid) returns boolean`
 
-- A `rating_events` row of kind `tournament` or `seed` (event-system EV-D8;
-  a spot in a finished event counted until then). Used by the reset guard
-  (C-7) and `complete_levelling`, which keeps the learned rating of a gated
-  player who has played (DESIGN §2.3). Revoked from all client roles.
+- Played a rated event: a `rating_events` row of kind `tournament` or `seed`
+  (event-system EV-D8; a spot in a finished event counted until then). Used
+  by the reset guard (C-7) and `complete_levelling`, which keeps the learned
+  rating of a gated player who has played one (DESIGN §2.3). Revoked from all
+  client roles.
 
 ### `public.register_for_tournament` (changed)
 
@@ -185,7 +186,7 @@ is skipped when:
 - the new level is 0 (the RPC `coalesce`s a null level to the old one, so
   clearing the field sends 0), or
 - the player has a `player_levelling` row with a start (not `none`) and no
-  played night (`private.levelling_start_stands`).
+  rated event (`private.levelling_start_stands`).
 
 `admin_update_player` logs kind `admin_edit`. It no longer writes
 `adjustment`; `adjusted_level` mirrors the level, as in `update_my_profile`.

@@ -1,12 +1,14 @@
 -- ============================================================================
--- Event system EV7: a played night is a rated event (docs/event-system/,
--- DESIGN §3, DECISIONS EV-D8).
+-- Event system EV7: played a rated event (docs/event-system/, DESIGN §3,
+-- DECISIONS EV-D8).
 --
--- A played night only drives two rating rules (signup-revamp C-7 and
--- complete_levelling), so it now means a rating was learned from play: a
--- tournament or seed rating event. A spot in a finished event no longer
--- counts: King of the Court and signup-only events write no rating events.
--- The name stays so its callers need no change. Body from
+-- has_played_night means "played a rated event": a tournament or seed rating
+-- event. It is a ratings rule only. It decides whether a learned rating is
+-- kept or replaced by a new start: when the Playtomic level changes
+-- (signup-revamp C-7) and when a player with no level answers the levelling
+-- questions (complete_levelling). A spot in a finished event no longer counts:
+-- King of the Court and signup-only events write no rating events. The name
+-- stays so its callers need no change. Body from
 -- 20261127120000_event_finished.sql, the spot branch dropped.
 -- ============================================================================
 

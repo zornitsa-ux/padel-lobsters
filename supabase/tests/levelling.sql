@@ -237,9 +237,9 @@ begin
   perform pg_temp.check(not private.levelling_start_stands(v_p[1]), '8o: answers are not a start');
   raise notice 'CHECK 8a ok: answers only';
 
-  -- ── 8b. No level but a played night: levels, keeps the learned rating ─────
-  -- A played night is a rated event (event-system EV-D8): a spot in a finished
-  -- King of the Court, with no rating event, gets a start like anyone new.
+  -- ── 8b. No level but played a rated event: keeps the learned rating ───────
+  -- has_played_night is "played a rated event" (event-system EV-D8): a spot in
+  -- a finished King of the Court writes no rating event, so it gets a start.
   update public.players set mm_rating = 2.2, mm_sigma = 0.4 where id in (v_p[2], v_p[5]);
   perform pg_temp.check(pg_temp.complete(v_p[2], pg_temp.answers('corners', 2.6)) = 'ok', '8f: seed, with level');
   perform pg_temp.check(pg_temp.complete(v_p[5], pg_temp.answers('lets_go')) = 'ok', '8g: team event, walls');
@@ -252,7 +252,7 @@ begin
     (select mm_rating = 1.0 and mm_sigma = 1.0 and playtomic_level is null from public.players where id = v_p[5])
     and exists (select 1 from public.rating_events where player_id = v_p[5] and kind = 'levelling')
     and (select start_source = 'walls' from public.player_levelling where player_id = v_p[5]),
-    '8h2: team event only: not a played night, the walls start applies');
+    '8h2: team event only: not a rated event, the walls start applies');
   perform pg_temp.check(
     not private.needs_levelling(v_p[2]) and not private.needs_levelling(v_p[5]), '8i: through the gate');
   raise notice 'CHECK 8b ok: played without a level';

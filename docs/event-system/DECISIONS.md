@@ -70,17 +70,20 @@ becomes `cancelled`, not by each cancel path.
 forgotten by the next one, and none of the large functions has to be
 recreated.
 
-## EV-D8 A played night is a rated event (2026-11-29)
+## EV-D8 Played a rated event (2026-11-29)
 
-**Decision:** a played night (`private.has_played_night`) is a `tournament`
-or `seed` rating event. A spot in a finished event no longer counts.
+**Decision:** `private.has_played_night` means **played a rated event**: a
+`tournament` or `seed` rating event. A spot in a finished event no longer
+counts. The function keeps its name.
 
-**Why:** a played night drives only two rating rules: a changed Playtomic
-level resets the learned rating (signup-revamp C-7), and a player with no
-level who answers the levelling questions keeps their learned rating. Both
-are about a rating learned from play. King of the Court and signup-only
-events write no rating events, so after EV1 a spot in them would have
-counted as play that taught the rating nothing.
+**Why:** it is a ratings rule only. It decides whether a learned rating is
+kept or replaced by a new start (value and uncertainty): when the Playtomic
+level changes, the rating is reset to it unless the player has a levelling
+start and hasn't played a rated event (signup-revamp C-7); and a player with
+no level who answers the levelling questions keeps their learned rating only
+if they have played one. King of the Court and signup-only events write no
+rating events, so after EV1 a spot in them would have protected a rating
+that play never taught.
 
 **Supersedes:** in DESIGN §3, "registered in a finished event" for
-`has_played_night`, and the played night counting from the end.
+`has_played_night`, and counting it from the event's end.

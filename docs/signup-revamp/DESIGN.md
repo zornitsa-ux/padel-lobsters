@@ -57,9 +57,9 @@ is the single definition, and the client reads it through `get_my_levelling`
 (C-3). Players who have a level are asked the five questions through a
 separate Home prompt that never blocks registering (S3c).
 
-A **played night** (`private.has_played_night`) still matters to the reset
-guard (§2.4, C-7): a `rating_events` row of kind `tournament` or `seed`. A
-spot in a finished event no longer counts (event-system EV-D8).
+**Played a rated event** (`private.has_played_night`) still matters to the
+reset guard (§2.4, C-7): a `rating_events` row of kind `tournament` or
+`seed`. A spot in a finished event no longer counts (event-system EV-D8).
 
 ### 2.2 The flow
 
@@ -104,13 +104,14 @@ spot in a finished event no longer counts (event-system EV-D8).
 - **Audit:** one `rating_events` row of kind `levelling`, `prior_mu`/
   `prior_sigma` from the current `mm_*` (or the Playtomic prior, as
   `update_my_profile` does), `breakdown` = `{ "source": "playtomic" | "walls" }`.
-- **Overwrites** an `mm_rating` left by an earlier `self_reset` (a player with
-  no played night who edited their level). The audit row keeps the prior.
+- **Overwrites** an `mm_rating` left by an earlier `self_reset` (a player
+  who edited their level before any rated event). The audit row keeps the
+  prior.
 - Levelling runs once. A second call returns `already_levelled`. Only a
   player the gate holds (`needs_levelling`, D-16) sets a start; anyone else
   answers only (§2.6), so a player with a level can't re-seed their rating.
-- **A gated player with a played night** (their level was cleared, or a
-  captain-added partner played a rated event without one) levels too: the
+- **A gated player who has played a rated event** (their level was
+  cleared, or a captain-added partner played one without a level) levels too: the
   answers and any Playtomic level are stored, but their learned `mm_rating`
   is kept and no `levelling` rating event is written.
 
@@ -119,13 +120,13 @@ spot in a finished event no longer counts (event-system EV-D8).
 `update_my_profile` and `admin_update_player` keep their D-002 reset, with
 two guards (the admin's reset was lost in August and restored in S6b, #182):
 
-- **No reset before the first played night of a levelled player.** The
+- **No reset before a levelled player's first rated event.** The
   levelling start stands; the Playtomic level on the profile still updates.
   Only a real start counts: answers alone (§2.6) don't stop the reset.
 - **No reset to 0.** Clearing the level (now allowed) never sets
   `mm_rating` := 0.
 
-Players with a played night keep today's behaviour.
+Players who have played a rated event keep today's behaviour.
 
 ### 2.5 The registration gate
 
