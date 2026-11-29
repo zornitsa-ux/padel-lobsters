@@ -87,10 +87,10 @@ SELECT (filtered by RLS), nothing for `anon`. Added to
 
 ### `private.has_played_night(input_player_id uuid) returns boolean`
 
-- A `rating_events` row of kind `tournament` or `seed`, or a `registered` row
-  in a `completed` tournament. Used by the reset guard (C-7) and
-  `complete_levelling`, which keeps the learned rating of a gated player who
-  has played (DESIGN §2.3). Revoked from all client roles.
+- A `rating_events` row of kind `tournament` or `seed` (event-system EV-D8;
+  a spot in a finished event counted until then). Used by the reset guard
+  (C-7) and `complete_levelling`, which keeps the learned rating of a gated
+  player who has played (DESIGN §2.3). Revoked from all client roles.
 
 ### `public.register_for_tournament` (changed)
 

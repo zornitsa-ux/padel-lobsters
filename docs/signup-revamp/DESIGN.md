@@ -58,8 +58,8 @@ is the single definition, and the client reads it through `get_my_levelling`
 separate Home prompt that never blocks registering (S3c).
 
 A **played night** (`private.has_played_night`) still matters to the reset
-guard (§2.4, C-7): a `rating_events` row of kind `tournament` or `seed`, or a
-`registered` row (a spot, not the waitlist) in a `completed` tournament.
+guard (§2.4, C-7): a `rating_events` row of kind `tournament` or `seed`. A
+spot in a finished event no longer counts (event-system EV-D8).
 
 ### 2.2 The flow
 
@@ -110,9 +110,9 @@ guard (§2.4, C-7): a `rating_events` row of kind `tournament` or `seed`, or a
   player the gate holds (`needs_levelling`, D-16) sets a start; anyone else
   answers only (§2.6), so a player with a level can't re-seed their rating.
 - **A gated player with a played night** (their level was cleared, or a
-  captain-added partner played without one) levels too: the answers and any
-  Playtomic level are stored, but their learned `mm_rating` is kept and no
-  `levelling` rating event is written.
+  captain-added partner played a rated event without one) levels too: the
+  answers and any Playtomic level are stored, but their learned `mm_rating`
+  is kept and no `levelling` rating event is written.
 
 ### 2.4 The Playtomic-edit reset after levelling
 
