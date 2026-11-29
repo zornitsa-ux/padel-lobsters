@@ -69,3 +69,24 @@ becomes `cancelled`, not by each cancel path.
 **Why:** seven functions write `cancelled` today. One trigger can't be
 forgotten by the next one, and none of the large functions has to be
 recreated.
+
+## EV-D8 Played a rated event (2026-11-29)
+
+**Decision:** `private.has_played_night` means **played a rated event**: a
+`tournament` or `seed` rating event. A spot in a finished event no longer
+counts. The function keeps its name.
+
+**Why:** it is a ratings rule only. It decides whether a learned rating is
+kept or replaced by a new start (value and uncertainty): when the Playtomic
+level changes, the rating is reset to it unless the player has a levelling
+start and hasn't played a rated event (signup-revamp C-7); and a player with
+no level who answers the levelling questions keeps their learned rating only
+if they have played one. King of the Court and signup-only events write no
+rating events, so after EV1 a spot in them would have protected a rating
+that play never taught.
+
+**Supersedes:** in DESIGN §3, "registered in a finished event" for
+`has_played_night`, and counting it from the event's end. The comment in
+`complete_levelling` (`20261124130000`) that a captain-added partner who
+played keeps their rating is out of date: a team night writes no rating
+event.

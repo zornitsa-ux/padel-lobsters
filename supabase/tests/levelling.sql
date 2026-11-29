@@ -237,18 +237,22 @@ begin
   perform pg_temp.check(not private.levelling_start_stands(v_p[1]), '8o: answers are not a start');
   raise notice 'CHECK 8a ok: answers only';
 
-  -- ── 8b. No level but a played night: levels, keeps the learned rating ─────
+  -- ── 8b. No level but played a rated event: keeps the learned rating ───────
+  -- has_played_night is "played a rated event" (event-system EV-D8): a spot in
+  -- a finished King of the Court writes no rating event, so it gets a start.
   update public.players set mm_rating = 2.2, mm_sigma = 0.4 where id in (v_p[2], v_p[5]);
   perform pg_temp.check(pg_temp.complete(v_p[2], pg_temp.answers('corners', 2.6)) = 'ok', '8f: seed, with level');
   perform pg_temp.check(pg_temp.complete(v_p[5], pg_temp.answers('lets_go')) = 'ok', '8g: team event, walls');
   perform pg_temp.check(
-    (select bool_and(mm_rating = 2.2 and mm_sigma = 0.4) from public.players where id in (v_p[2], v_p[5]))
-    and (select playtomic_level = 2.6 from public.players where id = v_p[2])
-    and (select playtomic_level is null from public.players where id = v_p[5])
-    and not exists (select 1 from public.rating_events
-                     where player_id in (v_p[2], v_p[5]) and kind = 'levelling')
+    (select mm_rating = 2.2 and mm_sigma = 0.4 and playtomic_level = 2.6 from public.players where id = v_p[2])
+    and not exists (select 1 from public.rating_events where player_id = v_p[2] and kind = 'levelling')
     and (select count(*) from public.player_levelling where player_id in (v_p[2], v_p[5])) = 2,
-    '8h: answers and level stored, rating untouched');
+    '8h: seed: answers and level stored, rating untouched');
+  perform pg_temp.check(
+    (select mm_rating = 1.0 and mm_sigma = 1.0 and playtomic_level is null from public.players where id = v_p[5])
+    and exists (select 1 from public.rating_events where player_id = v_p[5] and kind = 'levelling')
+    and (select start_source = 'walls' from public.player_levelling where player_id = v_p[5]),
+    '8h2: team event only: not a rated event, the walls start applies');
   perform pg_temp.check(
     not private.needs_levelling(v_p[2]) and not private.needs_levelling(v_p[5]), '8i: through the gate');
   raise notice 'CHECK 8b ok: played without a level';
@@ -314,6 +318,19 @@ begin
   perform pg_temp.check(
     (select prior_mu = 0 from public.rating_events where player_id = v_p[7] and kind = 'self_reset'),
     '9e: no-level prior');
+
+  -- Levelled, then only a King of the Court: no rated event (event-system
+  -- EV-D8), so the start stands.
+  insert into public.event_teams (tournament_id, captain_id) values (v_team_t, v_p[10])
+  returning id into v_team;
+  insert into public.registrations (tournament_id, player_id, status, team_id)
+  values (v_team_t, v_p[10], 'registered', v_team);
+  perform pg_temp.act_as(v_p[10]);
+  perform public.update_my_profile('{"playtomic_level": 3.3}');
+  perform pg_temp.check(
+    (select playtomic_level = 3.3 and mm_rating = 2.0 from public.players where id = v_p[10])
+    and not exists (select 1 from public.rating_events where player_id = v_p[10] and kind = 'self_reset'),
+    '9n: King of the Court only: the start stands');
 
   perform pg_temp.check(private.levelling_start_stands(v_p[8]), '9f: levelled, no night');
   perform pg_temp.check(not private.levelling_start_stands(v_p[9]), '9g: levelled, played since');

@@ -21,9 +21,9 @@ private.event_finished(input_tournament_id uuid, input_now timestamptz default n
   no grants to `anon` or `authenticated` (internal helpers, as
   `tournament_transfers_closed`).
 - Readers in DESIGN §3 call `private.event_finished` instead of reading
-  `status`. Set-based readers (`has_played_night`, deletion summaries) may
-  inline the same expression through `tournament_end_ts` for speed; the DB
-  test checks they agree.
+  `status`. Set-based readers (deletion summaries; `has_played_night` until
+  EV7) may inline the same expression through `tournament_end_ts` for speed;
+  the DB test checks they agree.
 
 ## C-2 Client: end and finished
 

@@ -117,8 +117,9 @@ begin
 
   -- 1. A King of the Court dated yesterday, never completed: finished.
   perform pg_temp.check(private.event_finished(v_kotc_past), 'K1: past KotC is finished');
-  perform pg_temp.check(private.has_played_night(v_ka) and private.has_played_night(v_kb),
-                        'K1: both players have a played night');
+  -- has_played_night is "played a rated event" (EV-D8); King of the Court writes none.
+  perform pg_temp.check(not private.has_played_night(v_ka) and not private.has_played_night(v_kb),
+                        'K1: finished, but not a rated event');
   perform pg_temp.check(not private.in_live_event(v_ka), 'K1: not in a live event');
 
   perform pg_temp.act(v_kb, false);
@@ -141,7 +142,7 @@ begin
                         and jsonb_array_length(v_summary -> 'team_events') = 0
                         and not (v_summary ->> 'in_live_event')::boolean,
                         'K1: the deletion summary has no upcoming spot');
-  raise notice 'K1 ok: past King of the Court counts as played, takes no player signups';
+  raise notice 'K1 ok: past King of the Court is finished, not a rated event, takes no player signups';
 
   -- 2. The same format today, before its end: live, open to signups.
   perform pg_temp.check(not private.event_finished(v_kotc_now), 'K2: not finished yet');
@@ -163,7 +164,11 @@ begin
 
   -- 3. An Americano past its end, not completed: finished; admin paths open.
   perform pg_temp.check(private.event_finished(v_amer_past), 'A3: past Americano is finished');
-  perform pg_temp.check(private.has_played_night(v_aa), 'A3: a played night');
+  perform pg_temp.check(not private.has_played_night(v_aa), 'A3: not a rated event before ratings are applied');
+  insert into public.rating_events (kind, player_id, tournament_id, prior_mu, prior_sigma, proposed_delta, applied_delta, breakdown)
+  values ('tournament', v_aa, v_amer_past, 3, 0.7, 0, 0, '[]');
+  perform pg_temp.check(private.has_played_night(v_aa), 'A3: a rated event once ratings are applied');
+  delete from public.rating_events where player_id = v_aa;
   perform pg_temp.act(v_ac, false);
   select * into v_r from public.register_for_tournament(v_amer_past, v_ac);
   perform pg_temp.check(v_r.status = 'event_finished', 'A3: a player cannot sign up, got ' || v_r.status);

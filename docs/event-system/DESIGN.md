@@ -52,16 +52,16 @@ so neither default changes any existing event.
 
 ### Database
 
-| Function                                                                                     | Today                                             | After                                                 |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------- |
-| `private.has_played_night`                                                                   | registered in a `completed` event                 | registered in a finished event                        |
-| `private.in_live_event`                                                                      | date ≤ today and not `completed`                  | date ≤ today and not finished                         |
-| `private.delete_account`, `private.deletion_summary`, `public.admin_list_deletion_followups` | spots in events not `completed` count as upcoming | spots in events not finished                          |
-| `public.get_my_team_invites`                                                                 | hides `completed` events                          | hides finished events                                 |
-| `public.register_for_tournament`                                                             | no check                                          | a player is refused once finished; an admin as today  |
-| `public.register_team_for_tournament`                                                        | refuses `completed`                               | a captain is refused once finished; an admin as today |
-| `private.send_tournament_reminders`                                                          | `status = 'upcoming'`                             | not finished                                          |
-| `public.tournament_start_ts`                                                                 | missing time → 00:00                              | missing time → 19:00, as the client                   |
+| Function                                                                                     | Today                                             | After                                                                                        |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `private.has_played_night`                                                                   | registered in a `completed` event                 | registered in a finished event; since EV7 a `tournament` or `seed` rating event only (EV-D8) |
+| `private.in_live_event`                                                                      | date ≤ today and not `completed`                  | date ≤ today and not finished                                                                |
+| `private.delete_account`, `private.deletion_summary`, `public.admin_list_deletion_followups` | spots in events not `completed` count as upcoming | spots in events not finished                                                                 |
+| `public.get_my_team_invites`                                                                 | hides `completed` events                          | hides finished events                                                                        |
+| `public.register_for_tournament`                                                             | no check                                          | a player is refused once finished; an admin as today                                         |
+| `public.register_team_for_tournament`                                                        | refuses `completed`                               | a captain is refused once finished; an admin as today                                        |
+| `private.send_tournament_reminders`                                                          | `status = 'upcoming'`                             | not finished                                                                                 |
+| `public.tournament_start_ts`                                                                 | missing time → 00:00                              | missing time → 19:00, as the client                                                          |
 
 **Admin paths keep today's gate** (`status = 'completed'`, so ratings applied):
 `admin_transfer_registration`, the admin side of `change_team_partner`,
@@ -69,11 +69,12 @@ so neither default changes any existing event.
 still need to fix who played before applying ratings: the rating update
 refuses a player who isn't registered.
 
-**Ratings start between the end and applying ratings.** A played night now
-counts from the end. A player whose Playtomic level changes after the end but
-before ratings are applied gets the reset rule rather than the levelling start
-(signup-revamp D-6), as if ratings had been applied. Expected; it follows from
-the played night following the finish.
+**`has_played_night` means played a rated event (EV7, EV-D8).** It is a
+ratings rule only. From EV1 to EV7 it held from the end of any event. Since
+EV7 it holds once a `tournament` or `seed` rating event is written, so from
+applying ratings: a Playtomic level changed between the end and applying
+ratings leaves the levelling start in place (signup-revamp D-6), and King of
+the Court and signup-only events never count.
 
 **Known gap, left as is:** `send_tournament_reminders` (its window and the
 date in the email) and `private.auto_close_started_transfers` still read a
@@ -87,10 +88,12 @@ transfers, partner changes and team cancels close 12 hours before
 (`tournament_transfers_closed`); `respond_to_team_invite` refuses once
 started. `admin_apply_tournament_ratings` already refuses a second apply.
 
-After this, a past King of the Court left `upcoming` counts as a played night,
-takes no signups and no longer blocks account deletion. Deleting an account
-between the end and applying ratings is fine: the deleted-player trigger
-still lets ratings be written (account-deletion DESIGN §2).
+After this, a past King of the Court left `upcoming` takes no signups and no
+longer blocks account deletion. From EV1 until EV7 a spot in it also counted
+for `has_played_night`, as a spot in any completed event had before EV1
+(EV-D8). Deleting an account between the end and applying ratings is fine:
+the deleted-player trigger still lets ratings be written (account-deletion
+DESIGN §2).
 
 ### Client
 
