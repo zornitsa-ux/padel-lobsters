@@ -269,6 +269,30 @@ describe('MyTournament — still renders after completion', () => {
   })
 })
 
+describe('MyTournament — signup only (EV-D9, EV10)', () => {
+  it("hides a converted event's old matches: it records no play", () => {
+    registrations = [mkRegistration({ id: 'r1', playerId: 'p1', status: 'registered' })]
+    matches = [
+      mkMatch({
+        id: 'm1',
+        round: 1,
+        court: '2',
+        team1Ids: ['p1', 'p2'],
+        team2Ids: ['p3', 'p4'],
+        completed: true,
+        score1: 0,
+        score2: 0,
+      }),
+    ]
+    mockPhase = 'social'
+
+    renderMyTournament({ status: 'completed', resultsSharedAt: null, format: 'signup_only' })
+
+    expect(screen.queryByText(/your rounds/i)).toBeNull()
+    expect(screen.queryByText('0–0')).toBeNull()
+  })
+})
+
 describe('MyTournament — live score sync', () => {
   it('subscribes to the tournament channel while scores can still move', () => {
     registrations = [mkRegistration({ id: 'r1', playerId: 'p1', status: 'registered' })]

@@ -166,7 +166,7 @@ Organizers used an Americano and ignored its schedule. Decisions in EV-D9.
 | #    | Task                   | What ships                                                                                                                                                                                                                                                                  |
 | ---- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | EV9  | Signup-only preset     | Migration: `tournaments_format_check` allows `signup_only`; `tournaments_signup_only_is_individual` keeps it solo. `SIGNUP_ONLY_PRESET` and its parts (C-3). Form option "Signup only". No schedule, results, Oscars or format line for it (DESIGN §4). No to-dos. DB test. |
-| EV10 | Convert one past event | Convert one past event: a one-off data migration, after EV9's release.                                                                                                                                                                                                      |
+| EV10 | Convert one past event | A past Americano used for signup only becomes `signup_only`: a one-off data fix Jon runs, not a migration. Format only; its matches stay for now (EV-D10). The You tab shows rounds only for a preset that records matches.                                                 |
 
 **Order:** EV9, then its release (`npm run release`), then EV10. Until the
 release, saving a signup-only event fails at the format check (admins only).
@@ -210,5 +210,27 @@ release, saving a signup-only event fails at the format check (admins only).
 
 ### EV10
 
-- Not built with EV9. A one-off data fix, not a migration (repo CLAUDE.md):
-  SQL rehearsed locally and handed to Jon to run.
+- **The data fix.** Not a migration (repo CLAUDE.md): the SQL is drafted in
+  the scratchpad, rehearsed on a synced production copy, and handed to Jon,
+  who runs it against production. It matches the event by its date, format
+  `lobster_matching`, entry `individual` and no rating events, raises unless
+  exactly one row matches, and sets `format = 'signup_only'`. Everything else
+  stays: matches, status, completed and shared times, registrations, raffle
+  and Oscars rows. A second run raises.
+- **Nothing in the database refuses it.** The only trigger on `tournaments`
+  fires on an `entry_mode` change; the checks allow `signup_only` with
+  `individual` entry; no function reads `format`.
+- **Rehearsal** (`npm run rehearsal:sync`, then the SQL in a rolled-back
+  transaction): exactly one row changes, only its format; no change in
+  rating events, matches, registrations, raffle winners, Oscars sessions or
+  deletion follow-ups; `has_played_night`, `in_live_event` and
+  `deletion_summary` unchanged for every player; `event_finished` and the end
+  time unchanged for every event.
+- **Client.** The event has no to-dos, so it leaves the EV8 Admin list; no
+  Schedule, Results or Oscars tab (the routes redirect to Info); past card
+  "Event info" only; no format line. Its kept matches stay out of the event:
+  `MyTournament` shows rounds only when the preset records matches.
+- **Still read, as today:** the kept matches count in player stats (account
+  stats, the player page's record, partners, head-to-head and tournament
+  chips) and in the Lobster Review and its Admin breakdown, until they are
+  deleted.

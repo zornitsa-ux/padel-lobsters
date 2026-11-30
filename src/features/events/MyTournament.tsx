@@ -7,6 +7,7 @@ import { usePlayers } from '../players/usePlayers'
 import { useEventPhase } from './useEventPhase'
 import { useTournamentSync } from './useTournamentSync'
 import { hasLiveScores, isKingOfTheCourt } from './eventFormat'
+import { recordsMatches } from './presets'
 import { resultsWithheld } from './resultsPhase'
 import { splitRegistrationsByStatus, computePaymentConfig } from './registration/utils'
 import { SignInPrompt } from '../../components/ui/SignInPrompt'
@@ -192,23 +193,24 @@ export default function MyTournament({ tournament, onNavigate }: Props) {
     />
   )
 
-  const roundsSection = kingOfCourt ? (
-    kotc.myTeamId && (
-      <MyStartingCourtCard
-        key="rounds"
-        shown={kotc.shown}
-        startingCourt={kotc.startingCourt}
-        onSeeAll={() => onNavigate('schedule', tournament)}
-      />
-    )
-  ) : (
-    <MyRounds
-      key="rounds"
-      rounds={view.rounds}
-      currentRound={view.currentRound}
-      getPlayer={getPlayer}
-    />
-  )
+  const roundsSection = kingOfCourt
+    ? kotc.myTeamId && (
+        <MyStartingCourtCard
+          key="rounds"
+          shown={kotc.shown}
+          startingCourt={kotc.startingCourt}
+          onSeeAll={() => onNavigate('schedule', tournament)}
+        />
+      )
+    : // Signup only records no play (EV-D9), so a converted event's old matches stay hidden.
+      recordsMatches(tournament) && (
+        <MyRounds
+          key="rounds"
+          rounds={view.rounds}
+          currentRound={view.currentRound}
+          getPlayer={getPlayer}
+        />
+      )
 
   const placingSection = placing ? (
     <PlacingCard
