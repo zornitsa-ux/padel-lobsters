@@ -1,6 +1,3 @@
-import { formatOptionLabel } from './eventFormat'
-import { PRESETS } from './presets'
-
 // The only fields the App-level navigation shim reads off the payload. Callers
 // usually pass a whole NormalisedTournament, which satisfies this.
 export interface NavigateTarget {
@@ -37,20 +34,6 @@ export const formatDate = (d: string | number | Date | null | undefined): string
     month: 'short',
   })
 }
-
-// Formats from before presets (init.sql's old default and its siblings).
-const LEGACY_FORMAT_LABELS: Record<string, string> = {
-  americano: 'Americano',
-  mexicano: 'Mexicano',
-  roundrobin: 'Round Robin',
-  knockout: 'Knockout',
-}
-
-// A preset format reads as the event form names it.
-export const formatLabel = (f: string): string =>
-  PRESETS.some((p) => p.format === f)
-    ? formatOptionLabel({ format: f })
-    : LEGACY_FORMAT_LABELS[f] || f
 
 // Single source of truth for per-player price. Every surface that shows a
 // price (event cards, payments tab, registration payment sheet) must go

@@ -11,7 +11,7 @@
 //  with the player's device clock and doesn't require shipping a tzdb.
 // ============================================================================
 
-import { formatLabel } from '../features/events/eventHelpers'
+import { formatLabel } from './formatLabels'
 
 // The subset of a tournament the calendar helpers read.
 // NormalisedTournament satisfies it.

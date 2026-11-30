@@ -15,7 +15,7 @@ import EventAdminMenu from './EventAdminMenu'
 import EventFormModal from './EventFormModal'
 import { FORMAT_LOCKED_NOTE } from './eventFormModel'
 import { useEventForm } from './useEventForm'
-import { formatLabel } from './eventHelpers'
+import { formatLabel } from '../../lib/formatLabels'
 import {
   splitRegistrationsByStatus,
   getAvailablePlayers,

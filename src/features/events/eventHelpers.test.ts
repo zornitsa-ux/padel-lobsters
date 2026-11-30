@@ -1,11 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import {
-  parseLocalDate,
-  formatDate,
-  formatLabel,
-  pricePerEntry,
-  pricePerPlayer,
-} from './eventHelpers'
+import { parseLocalDate, formatDate, pricePerEntry, pricePerPlayer } from './eventHelpers'
 import { DEFAULT_EVENT_DESCRIPTION, emptyForm } from './eventConstants'
 import { shortName } from './scheduleHelpers'
 
@@ -42,18 +36,6 @@ describe('formatDate', () => {
   it('renders an em dash when there is no date', () => {
     expect(formatDate(null)).toBe('—')
     expect(formatDate('')).toBe('—')
-  })
-})
-
-describe('formatLabel', () => {
-  it('maps known format keys to display names', () => {
-    expect(formatLabel('lobster_matching')).toBe('Americano - Lobster Matching')
-    expect(formatLabel('king_of_court')).toBe('King of the Court')
-    expect(formatLabel('roundrobin')).toBe('Round Robin')
-  })
-
-  it('passes unknown keys straight through', () => {
-    expect(formatLabel('padel_royale')).toBe('padel_royale')
   })
 })
 

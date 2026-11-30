@@ -1,5 +1,6 @@
 import { fmtEur } from '../../lib/format'
-import { formatLabel, parseLocalDate, pricePerPlayer } from './eventHelpers'
+import { parseLocalDate, pricePerPlayer } from './eventHelpers'
+import { formatLabel } from '../../lib/formatLabels'
 import { spotsLabel } from './public/publicEventHelpers'
 import type { EntryMode } from '../../lib/normalise'
 
