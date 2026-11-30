@@ -108,3 +108,17 @@ up for and doesn't run (Jon):
 schedule, which left a Schedule tab, a results card and "Enter scores" to
 wrap up on an event that had none. A preset with no play, scoring or
 standings has no to-dos, so it wraps up when it ends.
+
+## EV-D10 Convert one past event by hand, matches kept (2026-11-30)
+
+**Decision:** one past Americano that was used for signup only becomes a
+signup-only event through a one-off data fix, not by loosening the form's
+format lock (Jon). Only its format changes. Its matches (all 0–0) stay until
+an organizer decides whether to delete them; meanwhile the event's own pages
+don't show them, and player stats still count them, as they do today.
+Nothing in the app can delete an event's matches once it is signup-only, so
+deleting them would be a second one-off fix Jon runs.
+
+**Why:** the format lock protects events people have signed up for; opening
+it for one event would open it for all. A one-off fix runs by hand (repo
+CLAUDE.md), rehearsed on a copy of production first.

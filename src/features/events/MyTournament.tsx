@@ -7,6 +7,7 @@ import { usePlayers } from '../players/usePlayers'
 import { useEventPhase } from './useEventPhase'
 import { useTournamentSync } from './useTournamentSync'
 import { hasLiveScores, isKingOfTheCourt } from './eventFormat'
+import { recordsMatches } from './presets'
 import { resultsWithheld } from './resultsPhase'
 import { splitRegistrationsByStatus, computePaymentConfig } from './registration/utils'
 import { SignInPrompt } from '../../components/ui/SignInPrompt'
@@ -95,14 +96,14 @@ export default function MyTournament({ tournament, onNavigate }: Props) {
   // King of the Court's saved standings are public at once (D-026).
   const placing = useMemo(() => {
     if (kingOfCourt) return kotc.placing
-    if (withheld || !claimedId) return null
+    if (withheld || !claimedId || !recordsMatches(tournament)) return null
     return myFinalPlacing({
       tournamentId: tournament.id,
       matches,
       playerId: claimedId,
       registeredPlayerIds: registered.map((r) => r.playerId),
     })
-  }, [kingOfCourt, kotc.placing, withheld, claimedId, tournament.id, matches, registered])
+  }, [kingOfCourt, kotc.placing, withheld, claimedId, tournament, matches, registered])
 
   const [tikkieClicked, setTikkieClicked] = useState(false)
   const [declaring, setDeclaring] = useState(false)
@@ -192,23 +193,24 @@ export default function MyTournament({ tournament, onNavigate }: Props) {
     />
   )
 
-  const roundsSection = kingOfCourt ? (
-    kotc.myTeamId && (
-      <MyStartingCourtCard
-        key="rounds"
-        shown={kotc.shown}
-        startingCourt={kotc.startingCourt}
-        onSeeAll={() => onNavigate('schedule', tournament)}
-      />
-    )
-  ) : (
-    <MyRounds
-      key="rounds"
-      rounds={view.rounds}
-      currentRound={view.currentRound}
-      getPlayer={getPlayer}
-    />
-  )
+  const roundsSection = kingOfCourt
+    ? kotc.myTeamId && (
+        <MyStartingCourtCard
+          key="rounds"
+          shown={kotc.shown}
+          startingCourt={kotc.startingCourt}
+          onSeeAll={() => onNavigate('schedule', tournament)}
+        />
+      )
+    : // Signup only records no play (EV-D9), so a converted event's old matches stay hidden.
+      recordsMatches(tournament) && (
+        <MyRounds
+          key="rounds"
+          rounds={view.rounds}
+          currentRound={view.currentRound}
+          getPlayer={getPlayer}
+        />
+      )
 
   const placingSection = placing ? (
     <PlacingCard
