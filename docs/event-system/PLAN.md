@@ -226,8 +226,9 @@ release, saving a signup-only event fails at the format check (admins only).
   transaction): exactly one row changes, only its format (whole-row compare);
   the rows of every event's matches, registrations, raffle winners, Oscars
   sessions and rating events, and the deletion follow-ups, unchanged by
-  checksum; a second run, or one of its matches given a score, raises; `has_played_night`, `in_live_event` and
-  `deletion_summary` unchanged for every player; `event_finished` and the end
+  checksum; a second run, or one of its matches given a score, raises;
+  `has_played_night`, `in_live_event` and `deletion_summary` unchanged for
+  every player; `event_finished` and the end
   time unchanged for every event.
 - **Client.** The event has no to-dos, so it leaves the EV8 Admin list; no
   Schedule, Results or Oscars tab (the routes redirect to Info); past card
