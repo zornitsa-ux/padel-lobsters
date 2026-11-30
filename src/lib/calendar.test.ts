@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { buildGoogleCalendarUrl, buildTournamentIcs, downloadTournamentIcs } from './calendar'
 
 describe('calendar helpers', () => {
+  it('names the format, not its stored value', () => {
+    const url = buildGoogleCalendarUrl({ id: 't3', date: '2026-06-22', format: 'lobster_matching' })
+    expect(new URL(url!).searchParams.get('details')).toContain(
+      'Format: Americano - Lobster Matching',
+    )
+  })
+
   it('returns null outputs when tournament date is missing', () => {
     expect(buildTournamentIcs({ id: 't1' })).toBeNull()
     expect(buildGoogleCalendarUrl({ id: 't1' })).toBeNull()

@@ -310,7 +310,7 @@ export default function Schedule({
   return (
     <div className="space-y-4">
       {/* Info */}
-      <div className="card flex items-center justify-between">
+      <div className="card flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm text-lob-slate">
           <Users size={15} className="text-lob-teal" />
           {registeredPlayers.length} players · {numCourts} court{numCourts > 1 ? 's' : ''}

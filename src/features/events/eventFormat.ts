@@ -25,7 +25,7 @@ export const formatOption = ({ format }: { format?: string | null }) =>
 
 // Each format as the event form names it.
 const PRESET_LABELS: Record<EventPreset['format'], string> = {
-  lobster_matching: 'Americano',
+  lobster_matching: 'Americano - Lobster Matching',
   king_of_court: 'King of the Court',
 }
 

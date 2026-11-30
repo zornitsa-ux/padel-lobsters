@@ -68,9 +68,11 @@ describe('EventFormModal — Americano', () => {
     expect(screen.getByText('Player Mix')).toBeTruthy()
     expect(screen.queryByText('Max Teams')).toBeNull()
     expect(screen.queryByText(/King court/)).toBeNull()
-    expect(screen.getByRole('button', { name: 'Americano' }).getAttribute('aria-pressed')).toBe(
-      'true',
-    )
+    expect(
+      screen
+        .getByRole('button', { name: 'Americano - Lobster Matching' })
+        .getAttribute('aria-pressed'),
+    ).toBe('true')
   })
 
   it('saves max players and total price as before', () => {
@@ -94,7 +96,7 @@ describe('EventFormModal — King of the Court', () => {
     fireEvent.click(screen.getByRole('button', { name: 'King of the Court' }))
     expect(latestForm).toMatchObject({ format: 'king_of_court', entryMode: 'team' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Americano' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Americano - Lobster Matching' }))
     expect(latestForm).toMatchObject({ format: 'lobster_matching', entryMode: 'individual' })
   })
 

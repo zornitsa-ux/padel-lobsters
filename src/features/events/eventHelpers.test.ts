@@ -47,7 +47,8 @@ describe('formatDate', () => {
 
 describe('formatLabel', () => {
   it('maps known format keys to display names', () => {
-    expect(formatLabel('lobster_matching')).toBe('Lobster Matching')
+    expect(formatLabel('lobster_matching')).toBe('Americano - Lobster Matching')
+    expect(formatLabel('king_of_court')).toBe('King of the Court')
     expect(formatLabel('roundrobin')).toBe('Round Robin')
   })
 

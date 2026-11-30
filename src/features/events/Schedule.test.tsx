@@ -150,7 +150,7 @@ describe('Schedule — V2 routing without a rollout flag (D-028)', () => {
   it('labels the format in prose, not the raw column value', () => {
     renderSchedule(lobsterEvent)
 
-    expect(screen.getByText('Lobster Matching')).toBeTruthy()
+    expect(screen.getByText('Americano - Lobster Matching')).toBeTruthy()
     expect(screen.queryByText('lobster_matching')).toBeNull()
   })
 
