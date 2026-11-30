@@ -1,5 +1,5 @@
 import { ImageResponse } from '@vercel/og'
-import { formatLabel } from '../src/features/events/eventHelpers.js'
+import { formatLabel } from '../src/lib/formatLabels.js'
 import { coral, cream, teal, tealDark } from '../brandColors.js'
 import { SITE_IMAGE_PATH, SITE_NAME } from '../siteMeta.js'
 import {

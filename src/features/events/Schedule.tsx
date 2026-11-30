@@ -5,7 +5,7 @@ import { useMatches, useMatchActions } from './useMatches'
 import { useRegistrations } from './useRegistrations'
 import { Shuffle, AlertCircle, Trophy, Users, Download, ArrowRight } from 'lucide-react'
 import validateSchedule from './validateSchedule'
-import { formatLabel } from './eventHelpers'
+import { formatLabel } from '../../lib/formatLabels'
 import { shortName } from './scheduleHelpers'
 import ScoreEntry from './ScoreEntry'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -310,7 +310,7 @@ export default function Schedule({
   return (
     <div className="space-y-4">
       {/* Info */}
-      <div className="card flex items-center justify-between">
+      <div className="card flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm text-lob-slate">
           <Users size={15} className="text-lob-teal" />
           {registeredPlayers.length} players · {numCourts} court{numCourts > 1 ? 's' : ''}

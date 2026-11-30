@@ -149,8 +149,8 @@ describe('AdminTools events not wrapped up', () => {
 
     const rows = await screen.findAllByRole('link', { name: /Americano/ })
     expect(rows.map((row) => row.textContent)).toEqual([
-      '26 Jul AmericanoReveal the results',
-      '12 Jul AmericanoEnter scores',
+      '26 Jul Americano - Lobster MatchingReveal the results',
+      '12 Jul Americano - Lobster MatchingEnter scores',
     ])
     expect(rows.map((row) => row.getAttribute('href'))).toEqual([
       '/events/newer/manage',

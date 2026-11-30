@@ -35,17 +35,6 @@ export const formatDate = (d: string | number | Date | null | undefined): string
   })
 }
 
-const FORMAT_LABELS: Record<string, string> = {
-  americano: 'Americano',
-  mexicano: 'Mexicano',
-  roundrobin: 'Round Robin',
-  knockout: 'Knockout',
-  lobster_matching: 'Lobster Matching',
-  king_of_court: 'King of the Court',
-}
-
-export const formatLabel = (f: string): string => FORMAT_LABELS[f] || f
-
 // Single source of truth for per-player price. Every surface that shows a
 // price (event cards, payments tab, registration payment sheet) must go
 // through this, or the same event shows different amounts in each place.

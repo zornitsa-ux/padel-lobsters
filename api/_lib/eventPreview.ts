@@ -1,4 +1,4 @@
-import { formatLabel } from '../../src/features/events/eventHelpers.js'
+import { formatLabel } from '../../src/lib/formatLabels.js'
 import { SITE_NAME } from '../../siteMeta.js'
 
 // Link previews for shared event links. Event facts only: no player data,

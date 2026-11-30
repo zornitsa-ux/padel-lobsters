@@ -11,6 +11,8 @@
 //  with the player's device clock and doesn't require shipping a tzdb.
 // ============================================================================
 
+import { formatLabel } from './formatLabels'
+
 // The subset of a tournament the calendar helpers read.
 // NormalisedTournament satisfies it.
 export interface CalendarEvent {
@@ -23,6 +25,19 @@ export interface CalendarEvent {
   maxPlayers?: number | string | null
   notes?: string | null
   location?: string | null
+}
+
+function eventDescription({ tournament }: { tournament: CalendarEvent }): string {
+  return [
+    'Padel Lobsters tournament 🦞',
+    tournament.format ? `Format: ${formatLabel(tournament.format)}` : null,
+    tournament.maxPlayers ? `Max players: ${tournament.maxPlayers}` : null,
+    tournament.notes || null,
+    '',
+    'See you on court!',
+  ]
+    .filter(Boolean)
+    .join('\n')
 }
 
 // Escape a string for safe inclusion in an ICS TEXT property.
@@ -78,16 +93,7 @@ export function buildTournamentIcs(tournament: CalendarEvent): string | null {
   const now = new Date()
   const uid = `tournament-${tournament.id || 'x'}@padellobsters.app`
 
-  const descParts = [
-    'Padel Lobsters tournament 🦞',
-    tournament.format ? `Format: ${tournament.format}` : null,
-    tournament.maxPlayers ? `Max players: ${tournament.maxPlayers}` : null,
-    tournament.notes || null,
-    '',
-    'See you on court!',
-  ]
-    .filter(Boolean)
-    .join('\n')
+  const descParts = eventDescription({ tournament })
 
   // iOS Calendar reliability notes:
   //   • TRIGGER must include RELATED=START — Samsung / Google / Outlook treat
@@ -152,16 +158,7 @@ export function buildGoogleCalendarUrl(tournament: CalendarEvent): string | null
       .replace(/\.\d{3}/, '')
   const dates = `${fmt(start)}/${fmt(end)}`
 
-  const descParts = [
-    'Padel Lobsters tournament 🦞',
-    tournament.format ? `Format: ${tournament.format}` : null,
-    tournament.maxPlayers ? `Max players: ${tournament.maxPlayers}` : null,
-    tournament.notes || null,
-    '',
-    'See you on court!',
-  ]
-    .filter(Boolean)
-    .join('\n')
+  const descParts = eventDescription({ tournament })
 
   const params = new URLSearchParams({
     action: 'TEMPLATE',

@@ -1,6 +1,7 @@
 import { Badge } from '../../../components/ui/Badge'
 import { fmtEur } from '../../../lib/format'
-import { formatLabel, pricePerEntry } from '../eventHelpers'
+import { pricePerEntry } from '../eventHelpers'
+import { formatLabel } from '../../../lib/formatLabels'
 import { EventHeading } from '../EventHeading'
 import type { PublicEvent } from './publicEventQueries'
 import { isFull, spotsLabel } from './publicEventHelpers'
