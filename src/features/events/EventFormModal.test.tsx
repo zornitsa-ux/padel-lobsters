@@ -205,6 +205,13 @@ describe('EventFormModal — Signup only (EV-D9)', () => {
     })
   })
 
+  it('takes any number of players, not only courts of four', () => {
+    render(<Harness initial={{ ...baseForm, format: 'signup_only' }} />)
+    const max = screen.getByText('Max Players').nextElementSibling as HTMLElement
+    expect([max.getAttribute('min'), max.getAttribute('step')]).toEqual(['1', '1'])
+    expect(screen.queryByText(/Schedule will balance gender/)).toBeNull()
+  })
+
   it('shows a saved signup-only event as Signup only when edited', () => {
     render(<Harness initial={{ ...baseForm, format: 'signup_only' }} />)
 

@@ -10,6 +10,7 @@ let matches: unknown[] = []
 let registrations: unknown[] = []
 let oscarRows: unknown[] = []
 let raffleWinners: unknown[] = []
+let oscarsPending = false
 
 const players = [
   { id: 'p1', name: 'Ada Lovelace' },
@@ -25,7 +26,9 @@ vi.mock('../players/usePlayers', () => ({ usePlayers: () => ({ data: players }) 
 vi.mock('./useMatches', () => ({ useMatches: () => ({ data: matches }) }))
 vi.mock('./useRegistrations', () => ({ useRegistrations: () => ({ data: registrations }) }))
 vi.mock('./useTournamentSync', () => ({ useTournamentSync: vi.fn() }))
-vi.mock('../oscars/useOscarResults', () => ({ useOscarResults: () => ({ data: oscarRows }) }))
+vi.mock('../oscars/useOscarResults', () => ({
+  useOscarResults: () => ({ data: oscarRows, isPending: oscarsPending }),
+}))
 vi.mock('../raffle/useRaffle', () => ({ useRaffleWinners: () => ({ data: raffleWinners }) }))
 vi.mock('./kingOfCourt/KingOfCourtResults', () => ({
   default: () => <div data-testid="kotc-results" />,
@@ -73,6 +76,7 @@ beforeEach(() => {
   ]
   oscarRows = []
   raffleWinners = []
+  oscarsPending = false
 })
 afterEach(cleanup)
 
@@ -209,6 +213,31 @@ describe('Scores — signup only ranks nobody (EV-D9)', () => {
     renderScores(signupOnly)
     expect(tabNames()).toEqual(['🎁 Prize Raffle'])
     expect(screen.queryByText(/final ranking/i)).toBeNull()
+  })
+
+  it('waits for the Oscars results before sending the viewer away', async () => {
+    const { MemoryRouter, Route, Routes } = await import('react-router-dom')
+    matches = []
+    oscarsPending = true
+    render(
+      <MemoryRouter initialEntries={['/events/t1/results']}>
+        <Routes>
+          <Route
+            path="/events/t1/results"
+            element={
+              <Scores
+                tournament={
+                  { ...baseTournament, format: 'signup_only' } as unknown as NormalisedTournament
+                }
+                onNavigate={vi.fn()}
+              />
+            }
+          />
+          <Route path="/events/t1/info" element={<div>EVENT INFO</div>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.queryByText('EVENT INFO')).toBeNull()
   })
 
   it('sends the viewer to the event info when there is nothing to show', async () => {

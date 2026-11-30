@@ -166,4 +166,25 @@ describe('PastEventResults links back to the event (event-system EV5)', () => {
     expect(screen.getByRole('button', { name: 'Event info' })).toBeTruthy()
     expect(screen.queryByText(/standings|results|podium/i)).toBeNull()
   })
+
+  it('links a signup-only event to its Results once raffle winners are published', () => {
+    const signupOnly = {
+      id: 's2',
+      name: 'Friday raffle',
+      status: 'upcoming',
+      format: 'signup_only',
+      date: '2026-01-16',
+      time: '19:00',
+      duration: 90,
+      resultsSharedAt: null,
+      rafflePublishedAt: '2026-01-16T21:00:00Z',
+      courts: [],
+    }
+    const onNavigate = vi.fn()
+    render(<PastEventResults tournaments={[signupOnly] as never} onNavigate={onNavigate} />)
+    fireEvent.click(screen.getByText('Friday raffle'))
+
+    fireEvent.click(screen.getByRole('button', { name: 'View event results →' }))
+    expect(onNavigate).toHaveBeenCalledWith('scores', expect.objectContaining({ id: 's2' }))
+  })
 })

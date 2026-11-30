@@ -201,6 +201,9 @@ release, saving a signup-only event fails at the format check (admins only).
   `signup_only`; each caller drops its line, badge or pill (event card, Info,
   signed-out badge, share message, calendar, link preview, share image). The
   form names it "Signup only" (`formatOptionLabel`).
+- **Form.** Max Players takes any number for Signup only (no courts of four:
+  that only serves a drawn schedule), and the gender-balance caption under
+  Player Mix shows only for a preset with a schedule.
 - `isKingOfTheCourt` stays where it means King of the Court itself: the form's
   team fields, team capacity, starting courts, team results, Home's
   King-of-the-Court line.

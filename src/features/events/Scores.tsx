@@ -59,7 +59,7 @@ export default function Scores({ tournament, onNavigate }: ScoresProps) {
   // `lobster_oscars_get_results` returns nothing until the session's `shared_at`
   // is set, for admins too — the Oscars gate is server-side, so a non-empty
   // result set IS the reveal.
-  const { data: oscarRows = [] } = useOscarResults(tournament?.id)
+  const { data: oscarRows = [], isPending: oscarsPending } = useOscarResults(tournament?.id)
   const hasGameResults = oscarRows.length > 0
 
   const { data: raffleWinners = [], isPending: rafflePending } = useRaffleWinners(tournament?.id)
@@ -126,7 +126,8 @@ export default function Scores({ tournament, onNavigate }: ScoresProps) {
   }
 
   // Nothing to show yet (signup only before a raffle is published): the event's Info.
-  if (!firstTab && !rafflePending) return <Navigate to={`/events/${tournament.id}/info`} replace />
+  if (!firstTab && !rafflePending && !oscarsPending)
+    return <Navigate to={`/events/${tournament.id}/info`} replace />
 
   // D-029: players see their own match scores live; the final ranking/podium is
   // embargoed until the admin reveals it (EV-D5). Admins always see it.

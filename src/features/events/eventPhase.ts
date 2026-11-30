@@ -149,7 +149,7 @@ function unrecordedPhase({
   if (dayReached && hasFinalStandings && savesPlacings(tournament)) return 'revealed'
   if (isEventFinished({ tournament, now })) return 'social'
   if (dayReached) return 'live'
-  return tournament.startingCourtsPublishedAt ? 'set' : 'open'
+  return hasSchedule(tournament) && tournament.startingCourtsPublishedAt ? 'set' : 'open'
 }
 
 export { eventEndMs, isEventFinished, isRosterLocked, type OverTournament } from './eventFinished'

@@ -270,9 +270,14 @@ export default function PastEventResults({ tournaments, onNavigate }: PastEventR
                     </Button>
                   ))
 
-                // Signup only ranks nobody (EV-D9): its card opens to the event's info.
+                // Signup only ranks nobody (EV-D9): its card opens to the event's info,
+                // and to Results once raffle winners are published there.
                 if (!ranksEntries(t)) {
-                  return <div className="mt-4 space-y-3">{eventLinks()}</div>
+                  return (
+                    <div className="mt-4 space-y-3">
+                      {eventLinks(t.rafflePublishedAt ? 'View event results →' : undefined)}
+                    </div>
+                  )
                 }
 
                 // King of the Court ranks teams, has no matches (D-006) and no

@@ -781,6 +781,11 @@ describe('Signup only (EV-D9)', () => {
     expect(phase(signupOnly({ date: TODAY }), at(12))).toBe('social')
   })
 
+  it('stays open after a switch from King of the Court with starting courts shown', () => {
+    const switched = { ...signupOnly(), startingCourtsPublishedAt: SHARED }
+    expect(eventPhase({ tournament: switched, matches: [], now: NOW })).toBe('open')
+  })
+
   it('has no Schedule or Oscars tab, for admins too', () => {
     const tabs = visibleEventTabs({
       phase: 'live',
