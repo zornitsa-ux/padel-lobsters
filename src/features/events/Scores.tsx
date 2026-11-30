@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import { useApp } from '../../context/useApp'
 import { usePlayers } from '../players/usePlayers'
 import { useMatches } from './useMatches'
@@ -10,7 +11,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { Section } from '../../components/ui/Section'
 import { useTournamentSync } from './useTournamentSync'
 import { hasLiveScores } from './eventFormat'
-import { recordsMatches, savesPlacings } from './presets'
+import { ranksEntries, recordsMatches, savesPlacings } from './presets'
 import { useOscarResults } from '../oscars/useOscarResults'
 import { useRaffleWinners } from '../raffle/useRaffle'
 import { groupOscarResultsByCategory } from '../oscars/oscarResults'
@@ -61,7 +62,7 @@ export default function Scores({ tournament, onNavigate }: ScoresProps) {
   const { data: oscarRows = [] } = useOscarResults(tournament?.id)
   const hasGameResults = oscarRows.length > 0
 
-  const { data: raffleWinners = [] } = useRaffleWinners(tournament?.id)
+  const { data: raffleWinners = [], isPending: rafflePending } = useRaffleWinners(tournament?.id)
 
   // Admins see drawn-but-unpublished winners (the block labels them as such),
   // which mirrors how they see standings before the reveal.
@@ -75,11 +76,24 @@ export default function Scores({ tournament, onNavigate }: ScoresProps) {
   // rather than render a blank panel. This resets `tab` itself, not just what
   // gets displayed: leaving the dead value in state meant a later refetch that
   // re-populated the tab would snap the viewer back onto it unprompted.
+  // Signup only ranks nobody (EV-D9), so its Results holds the raffle alone.
+  const tabs: { id: ScoresTabId; label: string }[] =
+    tournament == null
+      ? []
+      : [
+          ...(ranksEntries(tournament)
+            ? [{ id: 'ranking' as const, label: '🥇 Final Ranking' }]
+            : []),
+          ...(recordsMatches(tournament) ? [{ id: 'matches' as const, label: '📋 Matches' }] : []),
+          ...(hasGameResults ? [{ id: 'games' as const, label: '🦞 Lobster Games' }] : []),
+          ...(hasRaffleResults ? [{ id: 'raffle' as const, label: '🎁 Prize Raffle' }] : []),
+        ]
+  const firstTab = tabs[0]?.id
+  const tabExists = tabs.some((t) => t.id === tab)
+
   useEffect(() => {
-    if ((tab === 'games' && !hasGameResults) || (tab === 'raffle' && !hasRaffleResults)) {
-      setTab('ranking')
-    }
-  }, [tab, hasGameResults, hasRaffleResults])
+    if (!tabExists && firstTab) setTab(firstTab)
+  }, [tabExists, firstTab])
 
   const matches = allMatches.filter((m) => m.completed)
   const regs = regsData.filter((r) => r.status === 'registered')
@@ -111,6 +125,9 @@ export default function Scores({ tournament, onNavigate }: ScoresProps) {
     )
   }
 
+  // Nothing to show yet (signup only before a raffle is published): the event's Info.
+  if (!firstTab && !rafflePending) return <Navigate to={`/events/${tournament.id}/info`} replace />
+
   // D-029: players see their own match scores live; the final ranking/podium is
   // embargoed until the admin reveals it (EV-D5). Admins always see it.
   const withheld = resultsWithheld({ tournament, isAdmin })
@@ -118,23 +135,15 @@ export default function Scores({ tournament, onNavigate }: ScoresProps) {
 
   // Guards the frame between the tab disappearing and the effect above
   // committing the reset, so the panel is never blank in between.
-  const activeTab: ScoresTabId =
-    (tab === 'games' && !hasGameResults) || (tab === 'raffle' && !hasRaffleResults)
-      ? 'ranking'
-      : tab
+  const activeTab = tabExists ? tab : firstTab
 
   return (
     <div className="space-y-4">
       {/* Tab switcher — Ranking | Matches | Lobster Games | Prize Raffle.
           Games and Raffle appear only once their own reveal has landed. */}
       <TabSwitcher
-        tabs={[
-          { id: 'ranking', label: '🥇 Final Ranking' },
-          ...(recordsMatches(tournament) ? [{ id: 'matches', label: '📋 Matches' }] : []),
-          ...(hasGameResults ? [{ id: 'games', label: '🦞 Lobster Games' }] : []),
-          ...(hasRaffleResults ? [{ id: 'raffle', label: '🎁 Prize Raffle' }] : []),
-        ]}
-        value={activeTab}
+        tabs={tabs}
+        value={activeTab ?? ''}
         onChange={(id) => setTab(id as ScoresTabId)}
         className="overflow-x-auto"
       />

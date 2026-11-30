@@ -199,3 +199,39 @@ describe('Scores — King of the Court', () => {
     expect(screen.queryByText(/pending/i)).toBeNull()
   })
 })
+
+describe('Scores — signup only ranks nobody (EV-D9)', () => {
+  const signupOnly = { format: 'signup_only', rafflePublishedAt: '2026-07-29T21:00:00Z' }
+
+  it('holds only the published raffle', () => {
+    matches = []
+    raffleWinners = [{ id: 'w1', playerId: 'p1', prize: 'Racket', drawnAt: '2026-07-29T21:00:00Z' }]
+    renderScores(signupOnly)
+    expect(tabNames()).toEqual(['🎁 Prize Raffle'])
+    expect(screen.queryByText(/final ranking/i)).toBeNull()
+  })
+
+  it('sends the viewer to the event info when there is nothing to show', async () => {
+    const { MemoryRouter, Route, Routes } = await import('react-router-dom')
+    matches = []
+    render(
+      <MemoryRouter initialEntries={['/events/t1/results']}>
+        <Routes>
+          <Route
+            path="/events/t1/results"
+            element={
+              <Scores
+                tournament={
+                  { ...baseTournament, format: 'signup_only' } as unknown as NormalisedTournament
+                }
+                onNavigate={vi.fn()}
+              />
+            }
+          />
+          <Route path="/events/t1/info" element={<div>EVENT INFO</div>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('EVENT INFO')).toBeTruthy()
+  })
+})

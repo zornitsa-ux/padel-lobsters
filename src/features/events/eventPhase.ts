@@ -17,7 +17,7 @@
    ════════════════════════════════════════════════════════════════════════════ */
 
 import { isEventDayReached, localDateString } from '../../lib/tournamentDate'
-import { ratingsOn, recordsMatches, savesPlacings } from './presets'
+import { hasSchedule, ratingsOn, recordsMatches, runsOscars, savesPlacings } from './presets'
 import { eventEndMs, isEventFinished, type OverTournament } from './eventFinished'
 import type { OscarsPhase } from '../oscars/oscarsPhase'
 
@@ -35,7 +35,8 @@ import type { OscarsPhase } from '../oscars/oscarsPhase'
  *
  * King of the Court has no matches, no ratings and no Reveal (D-026): it is
  * `live` on the event day, `social` once finished, and `revealed` as soon as
- * final standings are saved.
+ * final standings are saved. Signup only (EV-D9) runs the same way, with no
+ * starting courts or standings: `open`, `live` on the day, `social` once over.
  */
 export type EventPhase = 'open' | 'set' | 'live' | 'sealed' | 'social' | 'revealed'
 
@@ -105,8 +106,8 @@ export function eventPhase({
   hasFinalStandings?: boolean
   now?: Date
 }): EventPhase {
-  if (savesPlacings(tournament)) {
-    return kingOfTheCourtPhase({ tournament, hasFinalStandings, now })
+  if (!recordsMatches(tournament)) {
+    return unrecordedPhase({ tournament, hasFinalStandings, now })
   }
   if (isEventFinished({ tournament, now })) {
     if (tournament.resultsSharedAt) return 'revealed'
@@ -135,7 +136,7 @@ function isOverrunning({
   return end != null && now.getTime() < end + OVERRUN_MS && !allMatchesScored(matches)
 }
 
-function kingOfTheCourtPhase({
+function unrecordedPhase({
   tournament,
   hasFinalStandings,
   now,
@@ -145,7 +146,7 @@ function kingOfTheCourtPhase({
   now: Date
 }): EventPhase {
   const dayReached = isEventDayReached({ date: tournament.date ?? '', now })
-  if (dayReached && hasFinalStandings) return 'revealed'
+  if (dayReached && hasFinalStandings && savesPlacings(tournament)) return 'revealed'
   if (isEventFinished({ tournament, now })) return 'social'
   if (dayReached) return 'live'
   return tournament.startingCourtsPublishedAt ? 'set' : 'open'
@@ -263,16 +264,18 @@ export function visibleEventTabs({
   isAdmin,
   oscarsPhase = 'not_created',
   rafflePublished = false,
+  format,
 }: {
   phase: EventPhase
   isAdmin: boolean
   oscarsPhase?: OscarsPhase
   rafflePublished?: boolean
+  format?: string | null
 }): EventTab[] {
   const tabs: EventTab[] = ['info', 'me']
 
   // Admins reach Schedule from `open` because that is where they build it.
-  if (isAdmin || isPhaseAtLeast(phase, 'set')) tabs.push('schedule')
+  if (hasSchedule({ format }) && (isAdmin || isPhaseAtLeast(phase, 'set'))) tabs.push('schedule')
 
   // Results opens as soon as ANY of its three reveals has landed, for everyone
   // including admins — the door is one gate, and each sub-tab inside then keeps
@@ -282,7 +285,7 @@ export function visibleEventTabs({
   // since the route itself is not phase-gated.
   if (anyResultsRevealed({ phase, oscarsPhase, rafflePublished })) tabs.push('results')
 
-  if (isOscarsTabVisible({ oscarsPhase, isAdmin })) tabs.push('oscars')
+  if (runsOscars({ format }) && isOscarsTabVisible({ oscarsPhase, isAdmin })) tabs.push('oscars')
 
   if (isAdmin) tabs.push('manage')
 

@@ -1,6 +1,7 @@
 import React from 'react'
 import { resultsWithheld } from '../events/resultsPhase'
 import { isKingOfTheCourt } from '../events/eventFormat'
+import { ranksEntries } from '../events/presets'
 import { eventClimbers, eventWinner, teamResultLabel } from '../events/kingOfCourt/kotcPlayer'
 import type { TeamResultsByEvent } from '../events/kingOfCourt/kotcPlayer'
 import BiggestClimberLine from '../events/kingOfCourt/BiggestClimberLine'
@@ -48,6 +49,8 @@ export default function RecentlyCompletedBanners<T extends CompletedTournament>(
   return (
     <>
       {recentlyCompleted.map((t) => {
+        // Signup only has no results to celebrate (EV-D9).
+        if (!ranksEntries(t)) return null
         if (isKingOfTheCourt(t)) {
           // Held back while loading, so it never offers the no-standings link first.
           if (!teamResults) return null

@@ -62,6 +62,18 @@ describe('guest event page', () => {
     )
   })
 
+  it('badges the format, except for a signup-only event (EV-D9)', () => {
+    loaded([event({ format: 'lobster_matching' }, 2)])
+    renderAt('/events/evt-1/info')
+    expect(screen.getByText('Americano - Lobster Matching')).toBeTruthy()
+    cleanup()
+
+    loaded([event({ format: 'signup_only' }, 2)])
+    renderAt('/events/evt-1/info')
+    expect(screen.queryByText('Signup only')).toBeNull()
+    expect(screen.getByText('€10.00 pp')).toBeTruthy()
+  })
+
   it('offers the waitlist when full', () => {
     loaded([event({}, 20)])
     renderAt('/events/evt-1/info')

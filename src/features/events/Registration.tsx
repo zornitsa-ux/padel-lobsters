@@ -484,10 +484,12 @@ export default function Registration({
           <EventAdminMenu isAdmin={isAdmin} onEdit={openEdit} />
         </div>
         <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-lob-line">
-          <p className="caption">
-            Format:{' '}
-            <span className="font-medium text-lob-slate">{formatLabel(tournament.format)}</span>
-          </p>
+          {formatLabel(tournament.format) && (
+            <p className="caption">
+              Format:{' '}
+              <span className="font-medium text-lob-slate">{formatLabel(tournament.format)}</span>
+            </p>
+          )}
           {/* Calendar sits with the date and time it acts on. Share is in the event header. */}
           <AddToCalendarButton tournament={tournament} variant="compact" />
         </div>

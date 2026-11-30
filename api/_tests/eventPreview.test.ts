@@ -44,6 +44,13 @@ describe('event preview', () => {
     })
   })
 
+  it('leaves the format out for a signup-only event (EV-D9)', () => {
+    const event = { ...EVENT, name: 'Friday session', format: 'signup_only' }
+    expect(previewText({ event, today: TODAY }).description).toBe(
+      'Sunday 15 November · 10:00 · Padel Club Amsterdam. See the details and join on Padel Lobsters.',
+    )
+  })
+
   it('says sign-ups are closed once an event has started, finished or passed', () => {
     expect(isClosed({ event: EVENT, today: TODAY })).toBe(false)
     expect(isClosed({ event: { ...EVENT, status: 'active' }, today: TODAY })).toBe(true)

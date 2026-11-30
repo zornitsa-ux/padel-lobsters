@@ -83,6 +83,53 @@ describe('useEventForm', () => {
     expect(result.current.created).toBeNull()
   })
 
+  it('creates a signup-only event as a solo event', async () => {
+    m.add.mockResolvedValue({ id: 'new' })
+    const { result } = renderHook(() => useEventForm())
+    act(() => result.current.openNew())
+    act(() =>
+      result.current.modalProps.setForm((f) => ({
+        ...f,
+        name: 'Friday session',
+        date: '2099-11-15',
+        format: 'signup_only',
+        entryMode: 'individual',
+      })),
+    )
+
+    await act(async () => {
+      await result.current.save()
+    })
+
+    expect(m.add).toHaveBeenCalledWith(
+      expect.objectContaining({ format: 'signup_only', entryMode: 'individual' }),
+    )
+  })
+
+  it('edits a signup-only event and keeps its format', async () => {
+    m.update.mockResolvedValue(undefined)
+    const { result } = renderHook(() => useEventForm())
+    act(() =>
+      result.current.openEdit({
+        ...kotc,
+        format: 'signup_only',
+        entryMode: 'individual',
+      } as NormalisedTournament),
+    )
+    expect(result.current.modalProps.form.format).toBe('signup_only')
+
+    await act(async () => {
+      await result.current.save()
+    })
+
+    expect(m.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 't1',
+        data: expect.objectContaining({ format: 'signup_only', entryMode: 'individual' }),
+      }),
+    )
+  })
+
   it('saves an edit and closes', async () => {
     m.update.mockResolvedValue(undefined)
     const { result } = renderHook(() => useEventForm())

@@ -41,6 +41,35 @@ describe('event-image handler', () => {
     expect(res.headers.get('cache-control')).toContain('immutable')
   })
 
+  it('shows the format pill, except for a signup-only event (EV-D9)', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://db.example')
+    vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon')
+    const rendered = async (format: string) => {
+      const event = { ...EVENT, format }
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response(JSON.stringify([event]))),
+      )
+      ImageResponse.mockClear()
+      await handler.fetch(
+        new Request(
+          `https://padelobsters.nl/api/event-image?id=${ID}&v=${imageVersion({ event })}`,
+        ),
+      )
+      const el = ImageResponse.mock.calls[0][0] as {
+        type: (props: unknown) => unknown
+        props: unknown
+      }
+      return JSON.stringify(el.type(el.props))
+    }
+    const americano = await rendered('lobster_matching')
+    expect(americano).toContain('Americano - Lobster Matching')
+    expect(americano).toContain('backgroundColor":"#')
+    const signupOnly = await rendered('signup_only')
+    expect(signupOnly).not.toContain('Signup only')
+    expect(signupOnly).not.toContain('backgroundColor":"#')
+  })
+
   it('redirects any other version to the current one without rendering', async () => {
     vi.stubEnv('VITE_SUPABASE_URL', 'https://db.example')
     vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon')

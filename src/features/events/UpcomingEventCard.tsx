@@ -19,6 +19,7 @@ import { AlertBox } from '../../components/ui/AlertBox'
 import { TextButton } from '../../components/ui/TextButton'
 import { Badge } from '../../components/ui/Badge'
 import { plural } from '../../lib/plural'
+import { hasSchedule } from './presets'
 
 function InfoChip({ icon, label, warn }: { icon: ReactNode; label: string; warn?: boolean }) {
   return (
@@ -209,10 +210,11 @@ export default function UpcomingEventCard({
         </div>
       )}
 
-      {/* Format chip */}
-      <p className="caption mb-3">
-        Format: <span className="font-medium text-lob-slate">{formatLabel(t.format)}</span>
-      </p>
+      {formatLabel(t.format) && (
+        <p className="caption mb-3">
+          Format: <span className="font-medium text-lob-slate">{formatLabel(t.format)}</span>
+        </p>
+      )}
 
       {/* Actions */}
       <div className="flex gap-2 pt-2 border-t border-lob-line">
@@ -221,9 +223,11 @@ export default function UpcomingEventCard({
             <Button variant="secondary" size="sm" onClick={() => onNavigate('registration', t)}>
               Registrations
             </Button>
-            <Button variant="neutral" size="sm" onClick={() => onNavigate('schedule', t)}>
-              Schedule
-            </Button>
+            {hasSchedule(t) && (
+              <Button variant="neutral" size="sm" onClick={() => onNavigate('schedule', t)}>
+                Schedule
+              </Button>
+            )}
           </ActionRow>
         </div>
         <EventAdminMenu
