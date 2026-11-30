@@ -38,6 +38,12 @@ describe('LinkCard', () => {
     expect(screen.getByText('Sub')).toBeTruthy()
     expect(screen.getByText('Badge')).toBeTruthy()
   })
+
+  it('wraps a long title to two lines before cutting it off', () => {
+    renderCard()
+    expect(screen.getByText('Title').className).toContain('line-clamp-2')
+    expect(screen.getByText('Title').className).not.toContain('truncate')
+  })
 })
 
 describe('LinkCard as an action', () => {

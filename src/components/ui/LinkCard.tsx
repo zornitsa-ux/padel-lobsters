@@ -28,7 +28,7 @@ export function LinkCardContent({ title, subtitle, leading, trailing }: LinkCard
     <>
       {leading}
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-lob-dark truncate">{title}</p>
+        <p className="text-sm font-semibold text-lob-dark line-clamp-2 break-words">{title}</p>
         {subtitle && <div className="caption mt-0.5">{subtitle}</div>}
       </div>
       {trailing && <div className="flex items-center gap-1 flex-shrink-0">{trailing}</div>}
