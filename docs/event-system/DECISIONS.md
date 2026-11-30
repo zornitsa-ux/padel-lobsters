@@ -116,6 +116,8 @@ signup-only event through a one-off data fix, not by loosening the form's
 format lock (Jon). Only its format changes. Its matches (all 0–0) stay until
 an organizer decides whether to delete them; meanwhile the event's own pages
 don't show them, and player stats still count them, as they do today.
+Nothing in the app can delete an event's matches once it is signup-only, so
+deleting them would be a second one-off fix Jon runs.
 
 **Why:** the format lock protects events people have signed up for; opening
 it for one event would open it for all. A one-off fix runs by hand (repo

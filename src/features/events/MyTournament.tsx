@@ -96,14 +96,14 @@ export default function MyTournament({ tournament, onNavigate }: Props) {
   // King of the Court's saved standings are public at once (D-026).
   const placing = useMemo(() => {
     if (kingOfCourt) return kotc.placing
-    if (withheld || !claimedId) return null
+    if (withheld || !claimedId || !recordsMatches(tournament)) return null
     return myFinalPlacing({
       tournamentId: tournament.id,
       matches,
       playerId: claimedId,
       registeredPlayerIds: registered.map((r) => r.playerId),
     })
-  }, [kingOfCourt, kotc.placing, withheld, claimedId, tournament.id, matches, registered])
+  }, [kingOfCourt, kotc.placing, withheld, claimedId, tournament, matches, registered])
 
   const [tikkieClicked, setTikkieClicked] = useState(false)
   const [declaring, setDeclaring] = useState(false)
