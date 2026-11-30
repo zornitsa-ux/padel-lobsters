@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Badge } from '../../../components/ui/Badge'
 import { TextButton } from '../../../components/ui/TextButton'
+import { formatDayMonth } from '../../../lib/tournamentDate'
 import { resolveTeamName } from '../domain/teamDisplay'
 import type { LeagueMatch, LeagueTeam } from '../domain/types'
 
@@ -16,10 +17,6 @@ interface LeagueMatchRowProps {
 }
 
 type Side = 't1' | 't2'
-
-// `played_on` is a date column; without a time it would parse as UTC midnight.
-const formatDate = (date: string) =>
-  new Date(`${date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
 function resultText({ match, winner }: { match: LeagueMatch; winner: LeagueTeam | undefined }) {
   const sets = (match.set_scores ?? []).map((set) => `${set.t1}-${set.t2}`).join(', ')
@@ -83,7 +80,11 @@ export function LeagueMatchRow({
 }: LeagueMatchRowProps) {
   const isBye = match.team2_id === null
   const decided = match.winner_id !== null
-  const details = [label, match.played_on && formatDate(match.played_on), match.location]
+  const details = [
+    label,
+    match.played_on && formatDayMonth({ date: match.played_on }),
+    match.location,
+  ]
     .filter(Boolean)
     .join(' · ')
   const result = resultText({

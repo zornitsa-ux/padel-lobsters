@@ -34,9 +34,10 @@ formats as presets, and the to-dos left after an event.
 | EV5 | Past cards link to the event    | A past event's results card links to `/events/:id` (Info tab), as upcoming and awaiting cards do.                                                                                                                                                                                                                |
 | EV6 | Record when a spot is cancelled | Migration: `registrations.cancelled_at timestamptz`, stamped by a trigger (`registrations_stamp_cancelled`) whenever a row becomes `cancelled`, so no cancel path can forget it. Once set it doesn't move; a check allows it only on cancelled rows. No backfill. DB test through every path that cancels today. |
 | EV7 | Played a rated event            | Migration: `private.has_played_night` counts only `tournament` and `seed` rating events; a spot in a finished event no longer counts (EV-D8). Name and callers unchanged. Ratings only. DB tests updated: King of the Court and an unrated Americano are not a rated event.                                      |
+| EV8 | Not wrapped up, on Admin        | `eventsToWrapUp` (C-5). Admin's "Needs attention" lists each finished event not wrapped up, newest first, above the unpaid and merch rows: date and format, then the first open required to-do as its run-of-show step. Links to `/events/:id/manage`. No migration.                                             |
 
 **Order:** EV0 first (EV1 and EV6 cite it). EV1 and EV2 in parallel → EV3
-(after EV2, and after EV1's release) → EV4. EV5 and EV6 any time. EV7
+(after EV2, and after EV1's release) → EV4 → EV8. EV5 and EV6 any time. EV7
 after EV1's release.
 
 - **EV1 ships on its own:** merge, `npm run release`, then
@@ -47,6 +48,7 @@ after EV1's release.
   the same PR: either alone would show unrevealed rankings or keep finished
   Americanos under Upcoming.
 - **EV4 after EV3:** to-dos need "finished".
+- **EV8 after EV4:** it lists what `isWrappedUp` leaves out.
 
 ## How to do each task
 
@@ -138,3 +140,17 @@ after EV1's release.
 - **Production check (read-only):** count players for whom `has_played_night`
   holds only through a spot, and of those, how many have no level or a
   levelling start (the only players either rule reaches). Expected: none.
+
+### EV8
+
+- `eventsToWrapUp({ tournaments, matches, now })` in `eventTodos.ts`, built
+  on `eventTodos` and `isWrappedUp`; no second rule. AdminTools already loads
+  `useTournaments` and `useAllMatches`, so no new query.
+- One row per event, not a summary row. Title: `formatDayMonth` and the
+  format as the event form names it (`formatOptionLabel` in `eventFormat.ts`,
+  which `FORMAT_OPTIONS` shares). Subtitle: the first open required to-do,
+  named by the run-of-show step that closes it (`todoStepTitle`, from
+  `STEP_TITLES`).
+- Follows from the rule, no special cases: King of the Court never shows (its
+  only to-do is optional); an Americano with no schedule stays listed with
+  "Enter scores" until the signup-only preset.

@@ -25,3 +25,11 @@ export function isTournamentPast(
 export function isEventDayReached({ date, now = new Date() }: { date: string; now?: Date }) {
   return date <= localDateString(now)
 }
+
+// "26 Jul" for a "YYYY-MM-DD" date column, read as local midnight.
+export function formatDayMonth({ date }: { date: string }): string {
+  return new Date(`${date}T00:00:00`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+  })
+}

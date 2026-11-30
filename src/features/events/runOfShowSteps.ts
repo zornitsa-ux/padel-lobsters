@@ -40,6 +40,30 @@ export type RunOfShowStepId =
 
 export type RunOfShowStepState = 'done' | 'available' | 'locked'
 
+export const STEP_TITLES: Record<RunOfShowStepId, string> = {
+  enter_scores: 'Enter scores',
+  apply_ratings: 'Apply ratings',
+  resolve_flags: 'Resolve flagged ratings',
+  open_voting: 'Open Oscars voting',
+  close_voting: 'Close voting',
+  reveal: 'Reveal the results',
+  draw_raffle: 'Draw the raffle',
+  publish_raffle: 'Publish raffle winners',
+}
+
+// The run-of-show step that closes out each required to-do.
+const TODO_STEPS: Partial<Record<EventTodoId, RunOfShowStepId>> = {
+  enter_scores: 'enter_scores',
+  apply_ratings: 'apply_ratings',
+  reveal_standings: 'reveal',
+}
+
+/** A to-do named as its run-of-show step; undefined where the run of show has none. */
+export function todoStepTitle({ id }: { id: EventTodoId }): string | undefined {
+  const step = TODO_STEPS[id]
+  return step && STEP_TITLES[step]
+}
+
 export type RunOfShowStep = {
   id: RunOfShowStepId
   title: string
@@ -129,7 +153,7 @@ export function runOfShowSteps({
   const steps: RunOfShowStep[] = [
     {
       id: 'enter_scores',
-      title: 'Enter scores',
+      title: STEP_TITLES.enter_scores,
       state: allScored ? 'done' : 'available',
       detail:
         matches.length === 0 ? 'No schedule yet' : `${scored} of ${matches.length} matches scored`,
@@ -137,7 +161,7 @@ export function runOfShowSteps({
     },
     {
       id: 'apply_ratings',
-      title: 'Apply ratings',
+      title: STEP_TITLES.apply_ratings,
       state: finishState,
       detail: isCompleted
         ? 'Ratings applied, scores locked'
@@ -147,7 +171,7 @@ export function runOfShowSteps({
     },
     {
       id: 'resolve_flags',
-      title: 'Resolve flagged ratings',
+      title: STEP_TITLES.resolve_flags,
       // Skippable by design (D-029): it never gates the reveal below.
       state: flagsState,
       detail:
@@ -162,7 +186,7 @@ export function runOfShowSteps({
     },
     {
       id: 'open_voting',
-      title: 'Open Oscars voting',
+      title: STEP_TITLES.open_voting,
       // Reads only the Oscars session. Never `tournaments.status` — coupling
       // those is what locked players out of voting after Finish.
       state: openVotingState,
@@ -178,7 +202,7 @@ export function runOfShowSteps({
     },
     {
       id: 'close_voting',
-      title: 'Close voting',
+      title: STEP_TITLES.close_voting,
       state: closeVotingState,
       detail: turnout
         ? `${turnout.voted} of ${turnout.total} players voted`
@@ -189,7 +213,7 @@ export function runOfShowSteps({
     },
     {
       id: 'reveal',
-      title: 'Reveal the results',
+      title: STEP_TITLES.reveal,
       // Gated on completion only — standings do not exist before ratings are
       // applied. Deliberately NOT gated on `flaggedCount` (D-029) and not on
       // voting being closed: it reveals standings either way, and folds in the
@@ -214,7 +238,7 @@ export function runOfShowSteps({
     },
     {
       id: 'draw_raffle',
-      title: 'Draw the raffle',
+      title: STEP_TITLES.draw_raffle,
       state: hasRaffleWinners ? 'done' : 'available',
       detail: hasRaffleWinners ? 'Winners drawn' : 'Server-side fair draw, with cooldown',
       playersSee: 'Nothing — the draw is not published yet',
@@ -222,7 +246,7 @@ export function runOfShowSteps({
     },
     {
       id: 'publish_raffle',
-      title: 'Publish raffle winners',
+      title: STEP_TITLES.publish_raffle,
       state: publishState,
       detail: isRafflePublished
         ? 'Winners are public'

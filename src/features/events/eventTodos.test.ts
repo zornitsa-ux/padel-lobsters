@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eventTodos, isWrappedUp } from './eventTodos'
+import { eventTodos, eventsToWrapUp, isWrappedUp } from './eventTodos'
 
 const scored = { completed: true, score1: 6, score2: 3 }
 const unscored = { completed: false, score1: null, score2: null }
@@ -69,5 +69,64 @@ describe('isWrappedUp', () => {
   it('wraps up King of the Court at its end, placings saved or not', () => {
     expect(isWrappedUp({ tournament: kotc(), matches: [], now: DURING })).toBe(false)
     expect(isWrappedUp({ tournament: kotc(), matches: [], now: AFTER })).toBe(true)
+  })
+})
+
+describe('eventsToWrapUp', () => {
+  const event = (id: string, over: Record<string, unknown> = {}) => ({ id, ...americano(over) })
+  const of = (tournamentId: string, match: typeof scored | typeof unscored) => ({
+    tournamentId,
+    ...match,
+  })
+  const wrapUp = (
+    tournaments: ReturnType<typeof event>[],
+    matches: ReturnType<typeof of>[] = [],
+    now = AFTER,
+  ) => eventsToWrapUp({ tournaments, matches, now })
+  const open = (tournaments: ReturnType<typeof event>[], matches: ReturnType<typeof of>[] = []) =>
+    wrapUp(tournaments, matches).map((e) => [e.tournament.id, ids(e.openTodos)])
+
+  it('lists each required to-do while it is open, in order', () => {
+    expect(open([event('a')], [of('a', unscored)])).toEqual([
+      ['a', ['enter_scores', 'apply_ratings', 'reveal_standings']],
+    ])
+    expect(open([event('a')], [of('a', scored)])).toEqual([
+      ['a', ['apply_ratings', 'reveal_standings']],
+    ])
+    expect(open([event('a', { status: 'completed' })], [of('a', scored)])).toEqual([
+      ['a', ['reveal_standings']],
+    ])
+  })
+
+  it('leaves out a wrapped up event', () => {
+    const done = event('a', { status: 'completed', resultsSharedAt: SHARED })
+    expect(wrapUp([done], [of('a', scored)])).toEqual([])
+  })
+
+  it('leaves out an event not finished yet', () => {
+    expect(eventsToWrapUp({ tournaments: [event('a')], matches: [], now: DURING })).toEqual([])
+  })
+
+  it('never lists King of the Court, whose placings are optional', () => {
+    expect(wrapUp([{ id: 'k', ...kotc() }])).toEqual([])
+  })
+
+  it('lists an Americano with no schedule, scores still to enter', () => {
+    expect(open([event('a')])).toEqual([
+      ['a', ['enter_scores', 'apply_ratings', 'reveal_standings']],
+    ])
+  })
+
+  it('reads only its own matches', () => {
+    expect(open([event('a'), event('b', { date: '2026-07-28' })], [of('a', scored)])).toEqual([
+      ['a', ['apply_ratings', 'reveal_standings']],
+      ['b', ['enter_scores', 'apply_ratings', 'reveal_standings']],
+    ])
+  })
+
+  it('puts the newest event first', () => {
+    const older = event('older', { date: '2026-07-01' })
+    const newer = event('newer', { date: '2026-07-15' })
+    expect(wrapUp([older, newer]).map((e) => e.tournament.id)).toEqual(['newer', 'older'])
   })
 })

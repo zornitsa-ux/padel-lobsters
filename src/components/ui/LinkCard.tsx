@@ -39,17 +39,20 @@ export function LinkCardContent({ title, subtitle, leading, trailing }: LinkCard
 
 interface LinkCardIconProps {
   children: ReactNode
-  className?: string
+  /** `warning` flags a row that needs attention. */
+  tone?: 'default' | 'warning'
 }
 
-/** Standard leading tile for LinkCard; pass colour classes to override the cream default. */
-export function LinkCardIcon({
-  children,
-  className = 'bg-lob-cream text-lob-teal',
-}: LinkCardIconProps) {
+const ICON_TONES = {
+  default: 'bg-lob-cream text-lob-teal',
+  warning: 'bg-lob-warning-light text-lob-warning',
+}
+
+/** Standard leading tile for LinkCard. */
+export function LinkCardIcon({ children, tone = 'default' }: LinkCardIconProps) {
   return (
     <div
-      className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${className}`}
+      className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${ICON_TONES[tone]}`}
       aria-hidden="true"
     >
       {children}

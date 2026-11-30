@@ -18,6 +18,7 @@ import {
   Wrench,
   Info,
   Trophy,
+  ListChecks,
 } from 'lucide-react'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { LinkCardIcon } from '../../components/ui/LinkCard'
@@ -30,17 +31,41 @@ import { upcomingEvents } from '../home/homeHelpers'
 import { GROUP_SETTINGS_PATH } from '../settings/settingsHelpers'
 import { useTeamResultsByEvent } from '../events/kingOfCourt/useTeamResultsByEvent'
 import { owesPayment } from '../events/paymentStatus'
+import { eventsToWrapUp, type EventToWrapUp, type WrapUpTournament } from '../events/eventTodos'
+import { todoStepTitle } from '../events/runOfShowSteps'
+import { formatOptionLabel } from '../events/eventFormat'
+import { formatDayMonth } from '../../lib/tournamentDate'
 
 type AdminToolsProps = {
   onNavigate?: EventNavigate
 }
+
+type RowAction = { to: string } | { onClick: () => void }
 
 type ToolCard = {
   id: string
   title: string
   description: string
   icon: LucideIcon
-} & ({ to: string } | { onClick: () => void })
+} & RowAction
+
+type AttentionRow = {
+  id: string
+  title: string
+  subtitle?: string
+  icon: LucideIcon
+} & RowAction
+
+function wrapUpRow({ tournament, openTodos }: EventToWrapUp<WrapUpTournament>): AttentionRow {
+  const date = tournament.date && formatDayMonth({ date: tournament.date })
+  return {
+    id: `wrap-up-${tournament.id}`,
+    title: [date, formatOptionLabel(tournament)].filter(Boolean).join(' '),
+    subtitle: openTodos[0] && todoStepTitle(openTodos[0]),
+    icon: ListChecks,
+    to: `/events/${tournament.id}/manage`,
+  }
+}
 
 export default function AdminTools({ onNavigate }: AdminToolsProps) {
   const { data: tournaments = [] } = useTournaments()
@@ -75,23 +100,34 @@ export default function AdminTools({ onNavigate }: AdminToolsProps) {
     return interests.filter((o) => (o.created_at || '') >= lastChecked).length
   }, [interests])
 
-  const attention = [
-    {
-      id: 'unpaid',
-      count: unpaidForNextEvent,
-      title: `${plural({ count: unpaidForNextEvent, one: 'unpaid registration' })} for next event`,
-      icon: Wallet,
-      target: 'payments',
-      event: nextEvent,
-    },
-    {
-      id: 'orders',
-      count: newOrdersCount,
-      title: plural({ count: newOrdersCount, one: 'new merch order' }),
-      icon: ShoppingBag,
-      target: 'merch-orders',
-    },
-  ].filter((item) => item.count > 0)
+  const wrapUpRows = useMemo(
+    () => eventsToWrapUp({ tournaments, matches: allMatches }).map(wrapUpRow),
+    [tournaments, allMatches],
+  )
+
+  const attention: AttentionRow[] = [
+    ...wrapUpRows,
+    ...(unpaidForNextEvent > 0
+      ? [
+          {
+            id: 'unpaid',
+            title: `${plural({ count: unpaidForNextEvent, one: 'unpaid registration' })} for next event`,
+            icon: Wallet,
+            onClick: () => onNavigate?.('payments', nextEvent),
+          },
+        ]
+      : []),
+    ...(newOrdersCount > 0
+      ? [
+          {
+            id: 'orders',
+            title: plural({ count: newOrdersCount, one: 'new merch order' }),
+            icon: ShoppingBag,
+            onClick: () => onNavigate?.('merch-orders'),
+          },
+        ]
+      : []),
+  ]
 
   const activePlayers = useMemo(
     () => players.filter((p) => (p.status || 'active') === 'active'),
@@ -181,16 +217,15 @@ export default function AdminTools({ onNavigate }: AdminToolsProps) {
         {attention.length > 0 && (
           <Section title="Needs attention" icon={<AlertCircle />}>
             <ListCard>
-              {attention.map(({ id, title, icon: Icon, target, event }) => (
+              {attention.map(({ id, icon: Icon, ...row }) => (
                 <LinkRow
                   key={id}
-                  onClick={() => onNavigate?.(target, event)}
+                  {...row}
                   leading={
-                    <LinkCardIcon className="bg-lob-warning-light text-lob-warning">
+                    <LinkCardIcon tone="warning">
                       <Icon size={16} />
                     </LinkCardIcon>
                   }
-                  title={title}
                 />
               ))}
             </ListCard>
