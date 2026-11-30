@@ -10,7 +10,7 @@ import {
   teamsWithoutCourt,
   teamTotal,
 } from './eventFormModel'
-import { formatOption, isKingOfTheCourt } from './eventFormat'
+import { FORMAT_OPTIONS, formatOption, isKingOfTheCourt } from './eventFormat'
 import type { EventFormCourt, EventFormValues } from './eventConstants'
 import { Button } from '../../components/ui/Button'
 import { IconButton } from '../../components/ui/IconButton'
@@ -124,10 +124,7 @@ export default function EventFormModal({
           <SegmentedControl
             ariaLabel="Format"
             disabled={formatLocked}
-            options={[
-              { value: 'lobster_matching', label: 'Americano' },
-              { value: 'king_of_court', label: 'King of the Court' },
-            ]}
+            options={FORMAT_OPTIONS}
             value={form.format}
             onChange={(format) => setForm((f) => ({ ...f, ...formatOption({ format }) }))}
           />

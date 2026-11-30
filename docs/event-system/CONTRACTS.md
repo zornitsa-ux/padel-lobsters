@@ -108,11 +108,20 @@ export type EventTodo = { id: EventTodoId; required: boolean; done: boolean }
 
 export function eventTodos({ tournament, matches, hasFinalStandings }: {...}): EventTodo[]
 export function isWrappedUp({ tournament, matches, hasFinalStandings, now }: {...}): boolean
+
+export type EventToWrapUp<T> = { tournament: T; openTodos: EventTodo[] }
+export function eventsToWrapUp<T extends WrapUpTournament>({ tournaments, matches, now }: {
+  tournaments: readonly T[]
+  matches: readonly WrapUpMatch[] // PhaseMatch & { tournamentId }
+  now?: Date
+}): EventToWrapUp<T>[]
 ```
 
 - Rows follow DESIGN §5. Oscars and raffle stay in `runOfShowSteps`, which
   reads `eventTodos` for the steps they share.
 - `isWrappedUp` = `isEventFinished` and every required to-do done.
+- `eventsToWrapUp`: the finished events `isWrappedUp` leaves out, each with
+  its open required to-dos in to-do order, newest (latest end) first.
 
 ## C-6 Standings visibility
 

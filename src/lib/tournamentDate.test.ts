@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { localDateString, isTournamentPast, isEventDayReached } from './tournamentDate'
+import {
+  localDateString,
+  isTournamentPast,
+  isEventDayReached,
+  formatDayMonth,
+} from './tournamentDate'
 
 describe('localDateString', () => {
   it('formats a known date correctly', () => {
@@ -58,5 +63,11 @@ describe('isEventDayReached', () => {
     expect(isEventDayReached({ date: '2026-11-16', now })).toBe(false)
     expect(isEventDayReached({ date: '2026-11-15', now })).toBe(true)
     expect(isEventDayReached({ date: '2026-11-14', now })).toBe(true)
+  })
+})
+
+describe('formatDayMonth', () => {
+  it('reads a date column as its own day, not UTC midnight', () => {
+    expect(formatDayMonth({ date: '2026-07-26' })).toBe('26 Jul')
   })
 })

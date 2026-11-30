@@ -3,7 +3,7 @@
 // parts; Oscars and the raffle stay in the run of show as optional steps.
 
 import { allMatchesScored, type PhaseMatch } from './eventPhase'
-import { isEventFinished, type OverTournament } from './eventFinished'
+import { eventEndMs, isEventFinished, type OverTournament } from './eventFinished'
 import { ratingsOn, recordsMatches, revealsStandings, savesPlacings } from './presets'
 
 export type EventTodoId = 'enter_scores' | 'apply_ratings' | 'reveal_standings' | 'save_placings'
@@ -62,3 +62,46 @@ export function isWrappedUp({
     .filter((t) => t.required)
     .every((t) => t.done)
 }
+
+export type WrapUpTournament = TodoTournament & { id: string }
+export type WrapUpMatch = PhaseMatch & { tournamentId: string }
+export type EventToWrapUp<T extends WrapUpTournament> = { tournament: T; openTodos: EventTodo[] }
+
+/**
+ * Finished events not wrapped up, each with its open required to-dos in order,
+ * newest first. King of the Court never shows: its only to-do is optional.
+ */
+export function eventsToWrapUp<T extends WrapUpTournament>({
+  tournaments,
+  matches,
+  now = new Date(),
+}: {
+  tournaments: readonly T[]
+  matches: readonly WrapUpMatch[]
+  now?: Date
+}): EventToWrapUp<T>[] {
+  const byEvent = matchesByEvent({ matches })
+  return tournaments
+    .map((tournament) => ({ tournament, matches: byEvent.get(tournament.id) ?? [] }))
+    .filter(
+      ({ tournament, matches }) =>
+        isEventFinished({ tournament, now }) && !isWrappedUp({ tournament, matches, now }),
+    )
+    .map(({ tournament, matches }) => ({
+      tournament,
+      openTodos: eventTodos({ tournament, matches }).filter((t) => t.required && !t.done),
+    }))
+    .sort((a, b) => endOrZero(b.tournament) - endOrZero(a.tournament))
+}
+
+function matchesByEvent({ matches }: { matches: readonly WrapUpMatch[] }) {
+  const byEvent = new Map<string, WrapUpMatch[]>()
+  for (const m of matches) {
+    const own = byEvent.get(m.tournamentId)
+    if (own) own.push(m)
+    else byEvent.set(m.tournamentId, [m])
+  }
+  return byEvent
+}
+
+const endOrZero = (tournament: OverTournament) => eventEndMs({ tournament }) ?? 0

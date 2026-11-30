@@ -156,6 +156,8 @@ Other format branches (draws, forms, cards) move when a new preset needs them.
 | Oscars, raffle            | run and publish      | no       | as the run of show today   |
 
 - **Wrapped up:** finished, and every required to-do done.
+- Admin's "Needs attention" lists each finished event not wrapped up, one row
+  per event, linking to its run of show.
 - The run of show lists the to-dos. Its order and the Oscars and raffle
   steps stay as they are; only "Finish tournament" becomes "Apply ratings".
 - An unscored match blocks "Apply ratings", as it blocks Finish today.

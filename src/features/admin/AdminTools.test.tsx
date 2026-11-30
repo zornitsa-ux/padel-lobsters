@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({ fetchMerchInterests: vi.fn(), fetchMerchItems: vi.
 
 let mockTournaments: unknown[] = []
 let mockRegistrations: unknown[] = []
+let mockMatches: unknown[] = []
 
 vi.mock('../merch/merchQueries', () => h)
 vi.mock('../../supabase', () => mockSupabase())
@@ -24,7 +25,7 @@ vi.mock('../players/usePlayers', () => ({ usePlayers: () => ({ data: [] }) }))
 vi.mock('../events/useRegistrations', () => ({
   useAllRegistrations: () => ({ data: mockRegistrations }),
 }))
-vi.mock('../events/useMatches', () => ({ useAllMatches: () => ({ data: [] }) }))
+vi.mock('../events/useMatches', () => ({ useAllMatches: () => ({ data: mockMatches }) }))
 
 import { MemoryRouter } from 'react-router-dom'
 import AdminTools from './AdminTools'
@@ -53,6 +54,7 @@ beforeEach(() => {
   localStorage.clear()
   mockTournaments = []
   mockRegistrations = []
+  mockMatches = []
   h.fetchMerchItems.mockResolvedValue([])
 })
 
@@ -118,5 +120,66 @@ describe('AdminTools unpaid registrations row', () => {
     fireEvent.click(await screen.findByRole('button', { name: /unpaid registration/ }))
 
     expect(onNavigate).toHaveBeenCalledWith('payments', event)
+  })
+})
+
+describe('AdminTools events not wrapped up', () => {
+  const past = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    status: 'upcoming',
+    format: 'lobster_matching',
+    date: '2025-07-26',
+    time: '19:00',
+    duration: 120,
+    resultsSharedAt: null,
+    ...over,
+  })
+  const scored = (tournamentId: string) => ({ tournamentId, completed: true, score1: 6, score2: 3 })
+
+  it('lists one row per event, newest first, linking to its run of show', async () => {
+    mockTournaments = [
+      past('older', { date: '2025-07-12' }),
+      past('newer', { status: 'completed' }),
+      past('kotc', { format: 'king_of_court' }),
+    ]
+    mockMatches = [scored('newer')]
+    h.fetchMerchInterests.mockResolvedValue([])
+
+    renderAdminTools()
+
+    const rows = await screen.findAllByRole('link', { name: /Americano/ })
+    expect(rows.map((row) => row.textContent)).toEqual([
+      '26 Jul AmericanoReveal the results',
+      '12 Jul AmericanoEnter scores',
+    ])
+    expect(rows.map((row) => row.getAttribute('href'))).toEqual([
+      '/events/newer/manage',
+      '/events/older/manage',
+    ])
+    expect(screen.queryByRole('link', { name: /King of the Court/ })).toBeNull()
+  })
+
+  it('puts them above the merch row', async () => {
+    mockTournaments = [past('a')]
+    h.fetchMerchInterests.mockResolvedValue([order(1, '2026-07-02T12:00:00.000Z')])
+
+    renderAdminTools()
+
+    const merch = await screen.findByRole('button', { name: '1 new merch order' })
+    const event = screen.getByRole('link', { name: /Americano/ })
+    expect(event.compareDocumentPosition(merch) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('shows no section when every event is wrapped up', async () => {
+    mockTournaments = [
+      past('done', { status: 'completed', resultsSharedAt: '2025-07-27T10:00:00Z' }),
+    ]
+    mockMatches = [scored('done')]
+    h.fetchMerchInterests.mockResolvedValue([])
+
+    renderAdminTools()
+
+    await waitFor(() => expect(h.fetchMerchInterests).toHaveBeenCalled())
+    expect(screen.queryByRole('heading', { name: 'Needs attention' })).toBeNull()
   })
 })

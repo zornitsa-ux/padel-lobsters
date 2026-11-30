@@ -1,6 +1,7 @@
 import {
   AMERICANO_PRESET,
   KING_OF_THE_COURT_PRESET,
+  PRESETS,
   presetFor,
   recordsMatches,
   type EventPreset,
@@ -21,6 +22,20 @@ export const isKingOfTheCourt = ({ format }: { format?: string | null }) =>
 
 export const formatOption = ({ format }: { format?: string | null }) =>
   formFields({ preset: presetFor({ format }) })
+
+// Each format as the event form names it.
+const PRESET_LABELS: Record<EventPreset['format'], string> = {
+  lobster_matching: 'Americano',
+  king_of_court: 'King of the Court',
+}
+
+export const FORMAT_OPTIONS = PRESETS.map(({ format }) => ({
+  value: format,
+  label: PRESET_LABELS[format],
+}))
+
+export const formatOptionLabel = ({ format }: { format?: string | null }): string =>
+  PRESET_LABELS[presetFor({ format }).format]
 
 export type EventKind = { entryMode?: string | null; format?: string | null }
 
