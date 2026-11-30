@@ -56,7 +56,6 @@ type AttentionRow = {
   icon: LucideIcon
 } & RowAction
 
-// "26 Jul Americano", then the first open to-do as its run-of-show step.
 function wrapUpRow({ tournament, openTodos }: EventToWrapUp<WrapUpTournament>): AttentionRow {
   const date = tournament.date && formatDayMonth({ date: tournament.date })
   return {
@@ -101,8 +100,13 @@ export default function AdminTools({ onNavigate }: AdminToolsProps) {
     return interests.filter((o) => (o.created_at || '') >= lastChecked).length
   }, [interests])
 
+  const wrapUpRows = useMemo(
+    () => eventsToWrapUp({ tournaments, matches: allMatches }).map(wrapUpRow),
+    [tournaments, allMatches],
+  )
+
   const attention: AttentionRow[] = [
-    ...eventsToWrapUp({ tournaments, matches: allMatches }).map(wrapUpRow),
+    ...wrapUpRows,
     ...(unpaidForNextEvent > 0
       ? [
           {
@@ -218,7 +222,7 @@ export default function AdminTools({ onNavigate }: AdminToolsProps) {
                   key={id}
                   {...row}
                   leading={
-                    <LinkCardIcon className="bg-lob-warning-light text-lob-warning">
+                    <LinkCardIcon tone="warning">
                       <Icon size={16} />
                     </LinkCardIcon>
                   }

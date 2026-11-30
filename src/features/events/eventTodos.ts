@@ -91,7 +91,9 @@ export function eventsToWrapUp<T extends WrapUpTournament>({
       tournament,
       openTodos: eventTodos({ tournament, matches }).filter((t) => t.required && !t.done),
     }))
-    .sort((a, b) => endOrZero(b.tournament) - endOrZero(a.tournament))
+    .sort(
+      (a, b) => endOrZero({ tournament: b.tournament }) - endOrZero({ tournament: a.tournament }),
+    )
 }
 
 function matchesByEvent({ matches }: { matches: readonly WrapUpMatch[] }) {
@@ -104,4 +106,5 @@ function matchesByEvent({ matches }: { matches: readonly WrapUpMatch[] }) {
   return byEvent
 }
 
-const endOrZero = (tournament: OverTournament) => eventEndMs({ tournament }) ?? 0
+const endOrZero = ({ tournament }: { tournament: OverTournament }) =>
+  eventEndMs({ tournament }) ?? 0

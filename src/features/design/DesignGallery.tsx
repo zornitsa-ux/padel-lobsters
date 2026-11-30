@@ -785,7 +785,7 @@ function SectionListSection() {
             <LinkRow
               onClick={() => {}}
               leading={
-                <LinkCardIcon className="bg-lob-warning-light text-lob-warning">
+                <LinkCardIcon tone="warning">
                   <Users size={16} />
                 </LinkCardIcon>
               }
