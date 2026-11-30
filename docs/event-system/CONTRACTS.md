@@ -56,27 +56,41 @@ export function isEventFinished({
 
 ```ts
 export type EventPreset = {
-  id: 'americano' | 'king_of_the_court'
-  format: 'lobster_matching' | 'king_of_court'
+  id: 'americano' | 'king_of_the_court' | 'signup_only'
+  format: 'lobster_matching' | 'king_of_court' | 'signup_only'
   entry: 'individual' | 'team' // the stored entry_mode values
-  play: 'rounds_drawn_up_front' | 'not_recorded'
-  scoring: 'points_per_match' | 'final_placings'
-  standingsShown: 'on_reveal' | 'on_save'
+  play: 'rounds_drawn_up_front' | 'not_recorded' | 'none'
+  scoring: 'points_per_match' | 'final_placings' | 'none'
+  standingsShown: 'on_reveal' | 'on_save' | 'none'
   ratings: 'on' | 'off'
+  oscars: boolean
 }
 
-export const PRESETS: readonly EventPreset[]
+export const PRESETS: readonly EventPreset[] // Americano, King of the Court, Signup only
 export function presetFor({ format }: { format?: string | null }): EventPreset
-export const recordsMatches: (p: EventPreset) => boolean // play !== 'not_recorded'
-export const ratingsOn: (p: EventPreset) => boolean
+export const recordsMatches: ({ format }) => boolean // play === 'rounds_drawn_up_front'
+export const hasSchedule: ({ format }) => boolean // play !== 'none'
+export const ratingsOn: ({ format }) => boolean
 export const revealsStandings: ({ format }) => boolean // standingsShown === 'on_reveal'
 export const savesPlacings: ({ format }) => boolean // scoring === 'final_placings'
+export const ranksEntries: ({ format }) => boolean // scoring !== 'none'
+export const runsOscars: ({ format }) => boolean // oscars
+```
+
+`src/lib/formatLabels.ts` (no imports; the `api/` functions load it):
+
+```ts
+export const PRESET_FORMAT_LABELS // the form's name per preset format
+export const formatLabel: (format: string) => string // '' for signup_only
 ```
 
 - `presetFor` falls back to Americano for an unknown or missing format, as
   `formatOption` does today.
 - `AMERICANO`, `KING_OF_THE_COURT` and `formatOption` in `eventFormat.ts` read
   from `PRESETS` (format and entry mode stay where the form expects them).
+- `formatLabel` is what players see. It returns `''` for a format they aren't
+  shown (Signup only, EV-D9), and every caller drops its format line, badge or
+  pill on `''`. The form uses `formatOptionLabel`, which names every preset.
 
 ## C-4 Shared cases
 

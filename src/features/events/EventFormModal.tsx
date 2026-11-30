@@ -11,6 +11,7 @@ import {
   teamTotal,
 } from './eventFormModel'
 import { FORMAT_OPTIONS, formatOption, isKingOfTheCourt } from './eventFormat'
+import { hasSchedule, recordsMatches } from './presets'
 import type { EventFormCourt, EventFormValues } from './eventConstants'
 import { Button } from '../../components/ui/Button'
 import { IconButton } from '../../components/ui/IconButton'
@@ -145,11 +146,12 @@ export default function EventFormModal({
         ) : (
           <div>
             <label className="label">Max Players</label>
+            {/* Courts of four for a drawn schedule; any number for Signup only (EV-D9). */}
             <input
               type="number"
-              min="4"
+              min={recordsMatches(form) ? 4 : 1}
               max="64"
-              step="4"
+              step={recordsMatches(form) ? 4 : 1}
               className="input"
               value={form.maxPlayers}
               onChange={(e) => setForm((f) => ({ ...f, maxPlayers: e.target.value }))}
@@ -185,7 +187,7 @@ export default function EventFormModal({
             value={form.genderMode}
             onChange={(val) => setForm((f) => ({ ...f, genderMode: val }))}
           />
-          {form.genderMode === 'mixed' && (
+          {form.genderMode === 'mixed' && hasSchedule(form) && (
             <p className="caption mt-1">
               Schedule will balance gender per court and keep left-handed players on opposite teams
             </p>

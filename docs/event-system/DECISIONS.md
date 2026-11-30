@@ -90,3 +90,21 @@ that play never taught.
 `complete_levelling` (`20261124130000`) that a captain-added partner who
 played keeps their rating is out of date: a team night writes no rating
 event.
+
+## EV-D9 Signup only (2026-11-30)
+
+**Decision:** a third preset, `signup_only`, for events the app signs people
+up for and doesn't run (Jon):
+
+- **Solo only for now.** Pair entry comes later, when an event needs it. The
+  database refuses `entry_mode = 'team'` for it.
+- **Named "Signup only" in the event form,** with no format line shown to
+  players: cards, Info, the signed-out page, the share message, calendar
+  invites, the link preview and the share image all leave it out.
+- **The raffle only, no Oscars.** A preset part (`oscars`) says so, and the
+  tabs and run of show ask it.
+
+**Why:** organizers were creating an Americano for these and ignoring its
+schedule, which left a Schedule tab, a results card and "Enter scores" to
+wrap up on an event that had none. A preset with no play, scoring or
+standings has no to-dos, so it wraps up when it ends.

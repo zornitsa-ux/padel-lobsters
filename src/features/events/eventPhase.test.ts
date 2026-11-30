@@ -760,3 +760,58 @@ describe('isRunOfShowVisible', () => {
     }
   })
 })
+
+describe('Signup only (EV-D9)', () => {
+  // NOW is 2026-07-29 00:00 local; a 10:00 start with 120 minutes ends at 12:00.
+  const signupOnly = ({ date = TOMORROW, status = 'upcoming' } = {}) => ({
+    format: 'signup_only',
+    status,
+    date,
+    time: '10:00',
+    duration: 120,
+    resultsSharedAt: null,
+  })
+  const at = (hour: number) => new Date(2026, 6, 29, hour)
+  const phase = (tournament: ReturnType<typeof signupOnly>, now = NOW) =>
+    eventPhase({ tournament, matches: [], hasFinalStandings: true, now })
+
+  it('is open before the day, live on it, and social once over; never revealed', () => {
+    expect(phase(signupOnly())).toBe('open')
+    expect(phase(signupOnly({ date: TODAY }), at(9))).toBe('live')
+    expect(phase(signupOnly({ date: TODAY }), at(12))).toBe('social')
+  })
+
+  it('stays open after a switch from King of the Court with starting courts shown', () => {
+    const switched = { ...signupOnly(), startingCourtsPublishedAt: SHARED }
+    expect(eventPhase({ tournament: switched, matches: [], now: NOW })).toBe('open')
+  })
+
+  it('has no Schedule or Oscars tab, for admins too', () => {
+    const tabs = visibleEventTabs({
+      phase: 'live',
+      isAdmin: true,
+      oscarsPhase: 'active',
+      format: 'signup_only',
+    })
+    expect(tabs).toEqual(['info', 'me', 'manage'])
+  })
+
+  it('opens Results only for published raffle winners', () => {
+    const tabs = (rafflePublished: boolean) =>
+      visibleEventTabs({ phase: 'social', isAdmin: false, rafflePublished, format: 'signup_only' })
+    expect(tabs(false)).toEqual(['info', 'me'])
+    expect(tabs(true)).toEqual(['info', 'me', 'results'])
+  })
+
+  it('shows the run of show from the event day, for the raffle', () => {
+    const format = 'signup_only'
+    expect(isRunOfShowVisible({ phase: 'open', isAdmin: true, format })).toBe(false)
+    expect(isRunOfShowVisible({ phase: 'live', isAdmin: true, format })).toBe(true)
+  })
+
+  it('goes straight to Past once over, with nothing to apply', () => {
+    expect(eventTimeGroup({ tournament: signupOnly({ date: YESTERDAY }), now: NOW })).toBe(
+      'finished',
+    )
+  })
+})

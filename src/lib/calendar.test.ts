@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { buildGoogleCalendarUrl, buildTournamentIcs, downloadTournamentIcs } from './calendar'
 
 describe('calendar helpers', () => {
+  it('has no format line for a signup-only event (EV-D9)', () => {
+    const url = buildGoogleCalendarUrl({ id: 't4', date: '2026-06-22', format: 'signup_only' })
+    expect(new URL(url!).searchParams.get('details')).not.toContain('Format')
+    const ics = buildTournamentIcs({ id: 't4', date: '2026-06-22', format: 'signup_only' })
+    expect(ics).not.toContain('Format')
+  })
+
   it('names the format, not its stored value', () => {
     const url = buildGoogleCalendarUrl({ id: 't3', date: '2026-06-22', format: 'lobster_matching' })
     expect(new URL(url!).searchParams.get('details')).toContain(

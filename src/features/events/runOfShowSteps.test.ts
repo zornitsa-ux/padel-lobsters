@@ -450,3 +450,27 @@ describe('votingTurnout', () => {
     })
   })
 })
+
+describe('Signup only (EV-D9)', () => {
+  const signupOnly = (over: Partial<RunOfShowInput> = {}) =>
+    build({
+      tournament: { status: 'upcoming', resultsSharedAt: null, format: 'signup_only' },
+      matches: [],
+      oscarsPhase: 'active',
+      ...over,
+    })
+
+  it('runs the raffle and nothing else, all optional', () => {
+    const steps = signupOnly()
+    expect(steps.map((s) => s.id)).toEqual(['draw_raffle', 'publish_raffle'])
+    expect(runOfShowProgress(steps)).toEqual({ done: 0, total: 0, allDone: true })
+  })
+
+  it('draws, then publishes, like every other event', () => {
+    expect(signupOnly().map((s) => s.state)).toEqual(['available', 'locked'])
+    expect(signupOnly({ hasRaffleWinners: true }).map((s) => s.state)).toEqual([
+      'done',
+      'available',
+    ])
+  })
+})

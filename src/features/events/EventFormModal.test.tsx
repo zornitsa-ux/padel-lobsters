@@ -186,6 +186,41 @@ describe('EventFormModal — King of the Court', () => {
   })
 })
 
+describe('EventFormModal — Signup only (EV-D9)', () => {
+  it('offers Signup only and saves it as a solo event with the Americano fields', () => {
+    render(<Harness />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Signup only' }))
+    expect(latestForm).toMatchObject({ format: 'signup_only', entryMode: 'individual' })
+    expect(screen.getByText('Max Players')).toBeTruthy()
+    expect(screen.getByText('Duration')).toBeTruthy()
+    expect(screen.queryByText('Max Teams')).toBeNull()
+
+    const data = buildEventData({ form: { ...latestForm, maxPlayers: '10', pricePerPerson: '8' } })
+    expect(data).toMatchObject({
+      format: 'signup_only',
+      entryMode: 'individual',
+      maxPlayers: 10,
+      totalPrice: 80,
+    })
+  })
+
+  it('takes any number of players, not only courts of four', () => {
+    render(<Harness initial={{ ...baseForm, format: 'signup_only' }} />)
+    const max = screen.getByText('Max Players').nextElementSibling as HTMLElement
+    expect([max.getAttribute('min'), max.getAttribute('step')]).toEqual(['1', '1'])
+    expect(screen.queryByText(/Schedule will balance gender/)).toBeNull()
+  })
+
+  it('shows a saved signup-only event as Signup only when edited', () => {
+    render(<Harness initial={{ ...baseForm, format: 'signup_only' }} />)
+
+    expect(screen.getByRole('button', { name: 'Signup only' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
+  })
+})
+
 describe('EventFormModal — format lock', () => {
   it('disables the picker with a note when people have signed up', () => {
     render(<Harness formatLocked />)

@@ -30,7 +30,9 @@ export interface CalendarEvent {
 function eventDescription({ tournament }: { tournament: CalendarEvent }): string {
   return [
     'Padel Lobsters tournament 🦞',
-    tournament.format ? `Format: ${formatLabel(tournament.format)}` : null,
+    tournament.format && formatLabel(tournament.format)
+      ? `Format: ${formatLabel(tournament.format)}`
+      : null,
     tournament.maxPlayers ? `Max players: ${tournament.maxPlayers}` : null,
     tournament.notes || null,
     '',

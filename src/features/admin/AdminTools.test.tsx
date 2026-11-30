@@ -170,6 +170,16 @@ describe('AdminTools events not wrapped up', () => {
     expect(event.compareDocumentPosition(merch) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('never lists a finished signup-only event: it has no to-dos (EV-D9)', async () => {
+    mockTournaments = [past('signup', { format: 'signup_only' })]
+    h.fetchMerchInterests.mockResolvedValue([])
+
+    renderAdminTools()
+
+    await waitFor(() => expect(h.fetchMerchInterests).toHaveBeenCalled())
+    expect(screen.queryByRole('heading', { name: 'Needs attention' })).toBeNull()
+  })
+
   it('shows no section when every event is wrapped up', async () => {
     mockTournaments = [
       past('done', { status: 'completed', resultsSharedAt: '2025-07-27T10:00:00Z' }),

@@ -154,3 +154,61 @@ after EV1's release.
 - Follows from the rule, no special cases: King of the Court never shows (its
   only to-do is optional); an Americano with no schedule stays listed with
   "Enter scores" until the signup-only preset.
+
+---
+
+## Step 2: Signup only
+
+A preset for events the app signs people up for but doesn't run: training,
+outings, Friday sessions, nights in a format the app doesn't have yet.
+Organizers used an Americano and ignored its schedule. Decisions in EV-D9.
+
+| #    | Task                   | What ships                                                                                                                                                                                                                                                                  |
+| ---- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EV9  | Signup-only preset     | Migration: `tournaments_format_check` allows `signup_only`; `tournaments_signup_only_is_individual` keeps it solo. `SIGNUP_ONLY_PRESET` and its parts (C-3). Form option "Signup only". No schedule, results, Oscars or format line for it (DESIGN §4). No to-dos. DB test. |
+| EV10 | Convert one past event | Convert one past event: a one-off data migration, after EV9's release.                                                                                                                                                                                                      |
+
+**Order:** EV9, then its release (`npm run release`), then EV10. Until the
+release, saving a signup-only event fails at the format check (admins only).
+
+### EV9
+
+- **Preset (C-3).** `play`, `scoring` and `standingsShown` gain `none`;
+  `oscars` is a new part. `recordsMatches` becomes
+  `play === 'rounds_drawn_up_front'`, so `none` isn't read as recorded play.
+  New parts: `hasSchedule` (play isn't `none`), `ranksEntries` (scoring isn't
+  `none`), `runsOscars`.
+- **Database.** Registration RPCs key on `entry_mode`, and no function reads
+  `format` (checked against the live definitions), so signup, waitlist,
+  payments, transfers and cancels are unchanged. `has_played_night` counts
+  rating events only (EV7): nothing to change. DB test
+  `supabase/tests/signup_only.sql`: one registers, the next waits, team entry
+  and an unknown format are refused.
+- **Phase.** Every preset without recorded matches runs on the clock: `open`,
+  `live` on the event day, `social` once over; `revealed` only when placings
+  are saved. The run of show shows from `live`, with the raffle steps only.
+- **Callers ask parts:**
+  - Tabs: `visibleEventTabs` takes `format`; Schedule needs `hasSchedule`,
+    Oscars `runsOscars`. `/schedule` and `/oscars` redirect to Info without
+    them.
+  - Results (`Scores`): Final Ranking needs `ranksEntries`; with no tab to
+    show, it redirects to Info.
+  - Schedule buttons (event card, Home next event): `hasSchedule`.
+  - Past cards: `ranksEntries`, else the "Event info" link only.
+  - Home results banners: `ranksEntries`.
+  - Manage: the Scored tile and scoring progress already ask `recordsMatches`.
+- **No format line for players.** `formatLabel` returns `''` for
+  `signup_only`; each caller drops its line, badge or pill (event card, Info,
+  signed-out badge, share message, calendar, link preview, share image). The
+  form names it "Signup only" (`formatOptionLabel`).
+- **Form.** Max Players takes any number for Signup only (no courts of four:
+  that only serves a drawn schedule), and the gender-balance caption under
+  Player Mix shows only for a preset with a schedule.
+- `isKingOfTheCourt` stays where it means King of the Court itself: the form's
+  team fields, team capacity, starting courts, team results, Home's
+  King-of-the-Court line.
+
+### EV10
+
+- Not built with EV9. A one-off data fix, not a migration (repo CLAUDE.md):
+  SQL rehearsed locally and handed to Jon to run.

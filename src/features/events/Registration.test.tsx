@@ -179,6 +179,13 @@ describe('Info tab — the event, and only the event', () => {
     expect(screen.queryByText(/format:/i)).not.toBeNull()
   })
 
+  it('shows no format line for a signup-only event (EV-D9)', () => {
+    renderInfo({ format: 'signup_only' })
+
+    expect(screen.queryByText(/format:/i)).toBeNull()
+    expect(screen.queryByText('Padel Inc')).not.toBeNull()
+  })
+
   it('reduces the roster to two numbers', () => {
     renderInfo()
 

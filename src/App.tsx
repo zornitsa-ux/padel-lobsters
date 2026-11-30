@@ -31,6 +31,7 @@ import { DESIGN_GALLERY_ENABLED, DESIGN_GALLERY_PATH } from './lib/designGallery
 import { GROUP_SETTINGS_PATH } from './features/settings/settingsHelpers'
 import { useApp } from './context/useApp'
 import { GOODBYE_PATH } from './features/account-deletion/accountDeletionRoutes'
+import { hasSchedule, runsOscars } from './features/events/presets'
 
 // Code-split every route off the first paint. The app shell (Layout,
 // VerificationGate) and the landing (Dashboard, GuestHome) stay
@@ -300,7 +301,13 @@ function EventScheduleRoute() {
   const onNavigate = useLegacyNavigate()
   return (
     <EventRouteGuard>
-      {(tournament) => <Schedule tournament={tournament} onNavigate={onNavigate} />}
+      {(tournament) =>
+        hasSchedule(tournament) ? (
+          <Schedule tournament={tournament} onNavigate={onNavigate} />
+        ) : (
+          <Navigate to="../info" replace />
+        )
+      }
     </EventRouteGuard>
   )
 }
@@ -318,7 +325,13 @@ function EventOscarsRoute() {
   const onNavigate = useLegacyNavigate()
   return (
     <EventRouteGuard>
-      {(tournament) => <Game tournament={tournament} onNavigate={onNavigate} />}
+      {(tournament) =>
+        runsOscars(tournament) ? (
+          <Game tournament={tournament} onNavigate={onNavigate} />
+        ) : (
+          <Navigate to="../info" replace />
+        )
+      }
     </EventRouteGuard>
   )
 }

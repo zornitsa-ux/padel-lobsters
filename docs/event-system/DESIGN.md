@@ -131,15 +131,19 @@ shared rule.
 
 ## 4. Presets
 
-A preset is a fixed set of parts (C-3). Today's two formats:
+A preset is a fixed set of parts (C-3):
 
-| Part            | Americano (`lobster_matching`)            | King of the Court (`king_of_court`) |
-| --------------- | ----------------------------------------- | ----------------------------------- |
-| Entry           | solo                                      | team (pair)                         |
-| Play            | rounds, rotating partners, drawn up front | not recorded in the app             |
-| Scoring         | points per match                          | final placings                      |
-| Standings shown | on reveal                                 | on save                             |
-| Ratings         | on                                        | off                                 |
+| Part            | Americano (`lobster_matching`)            | King of the Court (`king_of_court`) | Signup only (`signup_only`) |
+| --------------- | ----------------------------------------- | ----------------------------------- | --------------------------- |
+| Entry           | solo                                      | team (pair)                         | solo                        |
+| Play            | rounds, rotating partners, drawn up front | not recorded in the app             | none                        |
+| Scoring         | points per match                          | final placings                      | none                        |
+| Standings shown | on reveal                                 | on save                             | none                        |
+| Ratings         | on                                        | off                                 | off                         |
+| Extras          | Oscars, raffle                            | Oscars, raffle                      | raffle                      |
+
+Signup only (EV-D9) is an event the app signs people up for and nothing
+else: no Schedule, Results ranking or Oscars, and players see no format line.
 
 Code that today asks `isKingOfTheCourt` to decide a lifecycle question asks
 the preset part instead (`ratingsOn`, `standingsShown`, `recordsMatches`).
@@ -154,6 +158,8 @@ Other format branches (draws, forms, cards) move when a new preset needs them.
 | standings shown on reveal | reveal standings     | yes      | `results_shared_at` set    |
 | final placings            | save placings        | no       | some team has a final rank |
 | Oscars, raffle            | run and publish      | no       | as the run of show today   |
+
+Signup only has no to-dos: it is wrapped up once finished.
 
 - **Wrapped up:** finished, and every required to-do done.
 - Admin's "Needs attention" lists each finished event not wrapped up, one row
