@@ -5,6 +5,7 @@ import {
   PRESETS,
   SIGNUP_ONLY_PRESET,
   hasSchedule,
+  playsOnCourt,
   presetFor,
   ranksEntries,
   ratingsOn,
@@ -48,6 +49,12 @@ describe('presets', () => {
       false,
       true,
     ])
+  })
+
+  it('plays Americano and King of the Court on court, and not Signup only', () => {
+    expect(playsOnCourt(AMERICANO_PRESET)).toBe(true)
+    expect(playsOnCourt(KING_OF_THE_COURT_PRESET)).toBe(true)
+    expect(playsOnCourt(SIGNUP_ONLY_PRESET)).toBe(false)
   })
 
   it('describes Signup only as a solo event the app only signs people up for', () => {

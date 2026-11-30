@@ -292,10 +292,7 @@ export default function EventFormModal({
         {/* Description */}
         <div>
           <label className="label">Description</label>
-          <p className="caption mb-2">
-            Shown to players on the home screen and event page. Feel free to edit — the default
-            covers check-in, what's included, and pairings.
-          </p>
+          <p className="caption mb-2">Shown to players on the home screen and event page.</p>
           <textarea
             className="input resize-none"
             rows={5}

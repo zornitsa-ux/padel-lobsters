@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { parseLocalDate, formatDate, pricePerEntry, pricePerPlayer } from './eventHelpers'
-import { DEFAULT_EVENT_DESCRIPTION, emptyForm } from './eventConstants'
+import { emptyForm } from './eventConstants'
 import { shortName } from './scheduleHelpers'
 
 describe('parseLocalDate', () => {
@@ -63,8 +63,8 @@ describe('emptyForm', () => {
     expect(emptyForm.format).toBe('lobster_matching')
   })
 
-  it('prefills the shared description and one blank court', () => {
-    expect(emptyForm.notes).toBe(DEFAULT_EVENT_DESCRIPTION)
+  it('starts with no description and one blank court', () => {
+    expect(emptyForm.notes).toBe('')
     expect(emptyForm.courts).toEqual([{ name: '', booked: false }])
   })
 })

@@ -1,14 +1,76 @@
 import { describe, expect, it } from 'vitest'
 import { buildGoogleCalendarUrl, buildTournamentIcs, downloadTournamentIcs } from './calendar'
 
-describe('calendar helpers', () => {
-  it('has no format line for a signup-only event (EV-D9)', () => {
-    const url = buildGoogleCalendarUrl({ id: 't4', date: '2026-06-22', format: 'signup_only' })
-    expect(new URL(url!).searchParams.get('details')).not.toContain('Format')
-    const ics = buildTournamentIcs({ id: 't4', date: '2026-06-22', format: 'signup_only' })
-    expect(ics).not.toContain('Format')
+const friday = {
+  id: 't9',
+  name: 'Friday Americano',
+  date: '2026-06-26',
+  time: '19:00',
+  duration: 90,
+  location: 'Padel Club',
+  format: 'lobster_matching',
+  maxPlayers: 16,
+  notes: 'Bring a towel.',
+}
+
+const details = (event: Parameters<typeof buildGoogleCalendarUrl>[0]) =>
+  new URL(buildGoogleCalendarUrl(event)!).searchParams.get('details')
+
+describe('calendar invites describe the event', () => {
+  it("opens with the event's name, not a generic line", () => {
+    expect(details(friday)).toBe(
+      [
+        'Friday Americano',
+        'Format: Americano - Lobster Matching',
+        'Max players: 16',
+        'Bring a towel.',
+        '',
+        'See you on court!',
+      ].join('\n'),
+    )
   })
 
+  it('names the event in both alarms', () => {
+    const ics = buildTournamentIcs(friday)!
+    expect(ics).toContain('DESCRIPTION:Friday Americano is tomorrow')
+    expect(ics).toContain('DESCRIPTION:Friday Americano starts in 2 hours')
+    expect(ics).not.toContain('Padel Lobsters tournament')
+    expect(ics).not.toContain('grab your gear')
+  })
+
+  it('takes the title, times, place and length from the event', () => {
+    const url = new URL(buildGoogleCalendarUrl(friday)!)
+    expect(url.searchParams.get('text')).toBe('🦞 Friday Americano')
+    expect(url.searchParams.get('location')).toBe('Padel Club')
+    const start = new Date(2026, 5, 26, 19, 0)
+    const end = new Date(start.getTime() + 90 * 60_000)
+    const utc = (d: Date) =>
+      d
+        .toISOString()
+        .replace(/[-:]/g, '')
+        .replace(/\.\d{3}/, '')
+    expect(url.searchParams.get('dates')).toBe(`${utc(start)}/${utc(end)}`)
+  })
+
+  it('describes a signup-only event with no format line and no "See you on court!"', () => {
+    const outing = {
+      ...friday,
+      name: 'Lobster outing',
+      format: 'signup_only',
+      notes: 'Meet at the dock.',
+    }
+    expect(details(outing)).toBe(
+      ['Lobster outing', 'Max players: 16', 'Meet at the dock.'].join('\n'),
+    )
+    const ics = buildTournamentIcs(outing)!
+    expect(ics).not.toContain('Format')
+    expect(ics).not.toContain('See you on court!')
+    expect(ics).toContain('DESCRIPTION:Lobster outing is tomorrow')
+    expect(ics).toContain('DESCRIPTION:Lobster outing starts in 2 hours')
+  })
+})
+
+describe('calendar helpers', () => {
   it('names the format, not its stored value', () => {
     const url = buildGoogleCalendarUrl({ id: 't3', date: '2026-06-22', format: 'lobster_matching' })
     expect(new URL(url!).searchParams.get('details')).toContain(
