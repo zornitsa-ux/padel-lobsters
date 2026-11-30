@@ -6,7 +6,6 @@ import { useEventForm } from './useEventForm'
 import { Plus, Trophy, Clock } from 'lucide-react'
 import PastEventResults from '../pastEvents/PastEventResults'
 import AdminTransferPanel from '../../components/AdminTransferPanel'
-import { DEFAULT_EVENT_DESCRIPTION } from './eventConstants'
 import EventFormModal from './EventFormModal'
 import { EventShareSheet } from './ShareEventButton'
 import UpcomingEventCard from './UpcomingEventCard'
@@ -25,8 +24,6 @@ import { Button } from '../../components/ui/Button'
 import { AlertBox } from '../../components/ui/AlertBox'
 import { Spinner } from '../../components/ui/Spinner'
 import { loadFailed } from '../../lib/queryState'
-
-export { DEFAULT_EVENT_DESCRIPTION }
 
 export default function Tournament({ onNavigate }: { onNavigate: EventNavigate }) {
   const confirm = useConfirm()

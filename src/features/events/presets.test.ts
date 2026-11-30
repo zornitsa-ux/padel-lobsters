@@ -3,6 +3,7 @@ import {
   AMERICANO_PRESET,
   KING_OF_THE_COURT_PRESET,
   PRESETS,
+  playsOnCourt,
   presetFor,
   ratingsOn,
   recordsMatches,
@@ -33,6 +34,11 @@ describe('presets', () => {
       false,
       true,
     ])
+  })
+
+  it('plays Americano and King of the Court on court', () => {
+    expect(playsOnCourt(AMERICANO_PRESET)).toBe(true)
+    expect(playsOnCourt(KING_OF_THE_COURT_PRESET)).toBe(true)
   })
 
   it.each([undefined, null, '', 'mexicano'])('falls back to Americano for format %s', (format) => {

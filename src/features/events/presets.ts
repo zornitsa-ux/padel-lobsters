@@ -53,3 +53,10 @@ export const savesPlacings = ({ format }: HasFormat) =>
 
 export const revealsStandings = ({ format }: HasFormat) =>
   presetFor({ format }).standingsShown === 'on_reveal'
+
+// Played on court, whether or not the app keeps the scores. A preset the app
+// has no part in the play of (an outing, say) is not.
+const PLAYED_ON_COURT: readonly EventPreset['play'][] = ['rounds_drawn_up_front', 'not_recorded']
+
+export const playsOnCourt = ({ format }: HasFormat) =>
+  PLAYED_ON_COURT.includes(presetFor({ format }).play)

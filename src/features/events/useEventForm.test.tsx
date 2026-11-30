@@ -43,6 +43,12 @@ beforeEach(() => {
 })
 
 describe('useEventForm', () => {
+  it('starts a new event with an empty description', () => {
+    const { result } = renderHook(() => useEventForm())
+    act(() => result.current.openNew())
+    expect(result.current.modalProps.form.notes).toBe('')
+  })
+
   it('holds a created event for the share prompt until dismissed', async () => {
     const upcoming = { ...kotc, status: 'upcoming', date: '2099-06-01' }
     m.add.mockResolvedValue(upcoming)

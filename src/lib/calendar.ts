@@ -12,6 +12,7 @@
 // ============================================================================
 
 import { formatLabel } from './formatLabels'
+import { playsOnCourt } from '../features/events/presets'
 
 // The subset of a tournament the calendar helpers read.
 // NormalisedTournament satisfies it.
@@ -27,17 +28,21 @@ export interface CalendarEvent {
   location?: string | null
 }
 
+const eventName = ({ tournament }: { tournament: CalendarEvent }) =>
+  tournament.name || 'Padel Lobsters'
+
+// This event's own facts, nothing generic.
 function eventDescription({ tournament }: { tournament: CalendarEvent }): string {
-  return [
-    'Padel Lobsters tournament 🦞',
-    tournament.format ? `Format: ${formatLabel(tournament.format)}` : null,
+  const facts = [
+    eventName({ tournament }),
+    tournament.format && formatLabel(tournament.format)
+      ? `Format: ${formatLabel(tournament.format)}`
+      : null,
     tournament.maxPlayers ? `Max players: ${tournament.maxPlayers}` : null,
     tournament.notes || null,
-    '',
-    'See you on court!',
-  ]
-    .filter(Boolean)
-    .join('\n')
+  ].filter(Boolean)
+  const signOff = playsOnCourt(tournament) ? ['', 'See you on court!'] : []
+  return [...facts, ...signOff].join('\n')
 }
 
 // Escape a string for safe inclusion in an ICS TEXT property.
@@ -114,7 +119,7 @@ export function buildTournamentIcs(tournament: CalendarEvent): string | null {
     `DTSTAMP:${toIcsUtc(now)}`,
     `DTSTART:${toIcsUtc(start)}`,
     `DTEND:${toIcsUtc(end)}`,
-    `SUMMARY:${icsEscape('🦞 ' + (tournament.name || 'Padel Lobsters'))}`,
+    `SUMMARY:${icsEscape('🦞 ' + eventName({ tournament }))}`,
     tournament.location ? `LOCATION:${icsEscape(tournament.location)}` : null,
     `DESCRIPTION:${icsEscape(descParts)}`,
     // 24h before — one-day heads-up
@@ -122,7 +127,7 @@ export function buildTournamentIcs(tournament: CalendarEvent): string | null {
     `UID:alarm-1d-${tournament.id || 'x'}@padellobsters.app`,
     `X-WR-ALARMUID:alarm-1d-${tournament.id || 'x'}@padellobsters.app`,
     'ACTION:DISPLAY',
-    `DESCRIPTION:${icsEscape('Your Padel Lobsters tournament is tomorrow 🦞')}`,
+    `DESCRIPTION:${icsEscape(`${eventName({ tournament })} is tomorrow`)}`,
     'TRIGGER;RELATED=START:-PT24H',
     'END:VALARM',
     // 2h before — grab-your-gear ping
@@ -130,7 +135,7 @@ export function buildTournamentIcs(tournament: CalendarEvent): string | null {
     `UID:alarm-2h-${tournament.id || 'x'}@padellobsters.app`,
     `X-WR-ALARMUID:alarm-2h-${tournament.id || 'x'}@padellobsters.app`,
     'ACTION:DISPLAY',
-    `DESCRIPTION:${icsEscape('Padel Lobsters in 2 hours — time to grab your gear!')}`,
+    `DESCRIPTION:${icsEscape(`${eventName({ tournament })} starts in 2 hours`)}`,
     'TRIGGER;RELATED=START:-PT2H',
     'END:VALARM',
     'END:VEVENT',
@@ -162,7 +167,7 @@ export function buildGoogleCalendarUrl(tournament: CalendarEvent): string | null
 
   const params = new URLSearchParams({
     action: 'TEMPLATE',
-    text: '🦞 ' + (tournament.name || 'Padel Lobsters'),
+    text: '🦞 ' + eventName({ tournament }),
     dates,
     details: descParts,
   })
