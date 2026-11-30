@@ -3,13 +3,16 @@
 // format adds a preset rather than a branch at every caller.
 
 export type EventPreset = {
-  id: 'americano' | 'king_of_the_court'
-  format: 'lobster_matching' | 'king_of_court'
+  id: 'americano' | 'king_of_the_court' | 'signup_only'
+  format: 'lobster_matching' | 'king_of_court' | 'signup_only'
   entry: 'individual' | 'team'
-  play: 'rounds_drawn_up_front' | 'not_recorded'
-  scoring: 'points_per_match' | 'final_placings'
-  standingsShown: 'on_reveal' | 'on_save'
+  // `not_recorded`: played to a draw the app shows, scores kept elsewhere.
+  // `none`: the app has no part in the play.
+  play: 'rounds_drawn_up_front' | 'not_recorded' | 'none'
+  scoring: 'points_per_match' | 'final_placings' | 'none'
+  standingsShown: 'on_reveal' | 'on_save' | 'none'
   ratings: 'on' | 'off'
+  oscars: boolean
 }
 
 export const AMERICANO_PRESET = {
@@ -20,6 +23,7 @@ export const AMERICANO_PRESET = {
   scoring: 'points_per_match',
   standingsShown: 'on_reveal',
   ratings: 'on',
+  oscars: true,
 } as const satisfies EventPreset
 
 export const KING_OF_THE_COURT_PRESET = {
@@ -30,9 +34,27 @@ export const KING_OF_THE_COURT_PRESET = {
   scoring: 'final_placings',
   standingsShown: 'on_save',
   ratings: 'off',
+  oscars: true,
 } as const satisfies EventPreset
 
-export const PRESETS: readonly EventPreset[] = [AMERICANO_PRESET, KING_OF_THE_COURT_PRESET]
+// An event the app signs people up for but doesn't run (EV-D9): training, an
+// outing, a format the app doesn't have yet. The raffle is its only extra.
+export const SIGNUP_ONLY_PRESET = {
+  id: 'signup_only',
+  format: 'signup_only',
+  entry: 'individual',
+  play: 'none',
+  scoring: 'none',
+  standingsShown: 'none',
+  ratings: 'off',
+  oscars: false,
+} as const satisfies EventPreset
+
+export const PRESETS: readonly EventPreset[] = [
+  AMERICANO_PRESET,
+  KING_OF_THE_COURT_PRESET,
+  SIGNUP_ONLY_PRESET,
+]
 
 // An unknown or missing format is Americano, the original format.
 export function presetFor({ format }: { format?: string | null }): EventPreset {
@@ -44,7 +66,15 @@ export function presetFor({ format }: { format?: string | null }): EventPreset {
 type HasFormat = { format?: string | null }
 
 export const recordsMatches = ({ format }: HasFormat) =>
-  presetFor({ format }).play !== 'not_recorded'
+  presetFor({ format }).play === 'rounds_drawn_up_front'
+
+// A Schedule tab: Americano's rounds, King of the Court's starting courts.
+export const hasSchedule = ({ format }: HasFormat) => presetFor({ format }).play !== 'none'
+
+// A Final Ranking: match points or placings.
+export const ranksEntries = ({ format }: HasFormat) => presetFor({ format }).scoring !== 'none'
+
+export const runsOscars = ({ format }: HasFormat) => presetFor({ format }).oscars
 
 export const ratingsOn = ({ format }: HasFormat) => presetFor({ format }).ratings === 'on'
 

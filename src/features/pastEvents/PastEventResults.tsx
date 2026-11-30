@@ -14,6 +14,7 @@ import { groupOscarResultsByCategory } from '../oscars/oscarResults'
 import { useOscarResultsFor } from '../oscars/useOscarResultsFor'
 import { resultsWithheld } from '../events/resultsPhase'
 import { isKingOfTheCourt } from '../events/eventFormat'
+import { ranksEntries } from '../events/presets'
 import { useTeamResultsByEvent } from '../events/kingOfCourt/useTeamResultsByEvent'
 import { teamResultLabel } from '../events/kingOfCourt/kotcPlayer'
 import { toCourts } from '../events/kingOfCourt/kotcInputs'
@@ -252,11 +253,11 @@ export default function PastEventResults({ tournaments, onNavigate }: PastEventR
                 // D-029: match scores stay visible (players already saw their own
                 // live), but the podium/final-ranking is embargoed until revealed.
                 const withheld = resultsWithheld({ tournament: t, isAdmin })
-                const eventLinks = (resultsLabel: string) =>
+                const eventLinks = (resultsLabel?: string) =>
                   onNavigate &&
                   [
                     { view: 'registration', label: 'Event info' },
-                    { view: 'scores', label: resultsLabel },
+                    ...(resultsLabel ? [{ view: 'scores', label: resultsLabel }] : []),
                   ].map(({ view, label }) => (
                     <Button
                       key={view}
@@ -268,6 +269,16 @@ export default function PastEventResults({ tournaments, onNavigate }: PastEventR
                       {label}
                     </Button>
                   ))
+
+                // Signup only ranks nobody (EV-D9): its card opens to the event's info,
+                // and to Results once raffle winners are published there.
+                if (!ranksEntries(t)) {
+                  return (
+                    <div className="mt-4 space-y-3">
+                      {eventLinks(t.rafflePublishedAt ? 'View event results →' : undefined)}
+                    </div>
+                  )
+                }
 
                 // King of the Court ranks teams, has no matches (D-006) and no
                 // reveal: saved standings are public at once (D-026).

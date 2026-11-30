@@ -18,12 +18,20 @@
 
    King of the Court has no matches, no ratings and no Finish or Reveal (D-006,
    D-009, D-026): it is over by the clock and its standings are public once
-   saved, so only the Oscars and raffle steps remain, all optional.
+   saved, so only the Oscars and raffle steps remain, all optional. Signup only
+   has no Oscars either (EV-D9): just the raffle.
    ════════════════════════════════════════════════════════════════════════════ */
 
 import { isMatchScored } from './eventPhase'
 import { eventTodos, type EventTodoId } from './eventTodos'
-import { presetFor, ratingsOn, recordsMatches, revealsStandings, type EventPreset } from './presets'
+import {
+  presetFor,
+  ratingsOn,
+  recordsMatches,
+  revealsStandings,
+  runsOscars,
+  type EventPreset,
+} from './presets'
 import { plural } from '../../lib/plural'
 import type { PhaseMatch } from './eventPhase'
 import type { OscarsPhase } from '../oscars/oscarsPhase'
@@ -264,6 +272,7 @@ function stepApplies({ id, preset }: { id: RunOfShowStepId; preset: EventPreset 
   if (id === 'enter_scores') return recordsMatches(preset)
   if (id === 'apply_ratings' || id === 'resolve_flags') return ratingsOn(preset)
   if (id === 'reveal') return revealsStandings(preset)
+  if (id === 'open_voting' || id === 'close_voting') return runsOscars(preset)
   return true
 }
 

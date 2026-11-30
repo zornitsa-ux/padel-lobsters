@@ -7,6 +7,10 @@ describe('formatLabel', () => {
     expect(formatLabel('king_of_court')).toBe('King of the Court')
   })
 
+  it('names no format for a signup-only event (EV-D9)', () => {
+    expect(formatLabel('signup_only')).toBe('')
+  })
+
   it('keeps the legacy names', () => {
     expect(formatLabel('roundrobin')).toBe('Round Robin')
   })

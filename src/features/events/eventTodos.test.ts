@@ -72,6 +72,25 @@ describe('isWrappedUp', () => {
   })
 })
 
+describe('Signup only (EV-D9)', () => {
+  const signupOnly = (over: Record<string, unknown> = {}) =>
+    americano({ format: 'signup_only', ...over })
+
+  it('leaves no to-dos', () => {
+    expect(eventTodos({ tournament: signupOnly(), matches: [] })).toEqual([])
+  })
+
+  it('wraps up at its end, by the clock alone', () => {
+    expect(isWrappedUp({ tournament: signupOnly(), matches: [], now: DURING })).toBe(false)
+    expect(isWrappedUp({ tournament: signupOnly(), matches: [], now: AFTER })).toBe(true)
+  })
+
+  it('never reaches the not-wrapped-up list', () => {
+    const tournaments = [{ id: 's', ...signupOnly() }]
+    expect(eventsToWrapUp({ tournaments, matches: [], now: AFTER })).toEqual([])
+  })
+})
+
 describe('eventsToWrapUp', () => {
   const event = (id: string, over: Record<string, unknown> = {}) => ({ id, ...americano(over) })
   const of = (tournamentId: string, match: typeof scored | typeof unscored) => ({

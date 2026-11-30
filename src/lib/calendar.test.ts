@@ -1,16 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { buildGoogleCalendarUrl, buildTournamentIcs, downloadTournamentIcs } from './calendar'
-
-// A stand-in format for a preset not played on court, until one exists.
-const OFF_COURT = 'off_court_test'
-vi.mock('../features/events/presets', async (load) => {
-  const presets = await load<typeof import('../features/events/presets')>()
-  return {
-    ...presets,
-    playsOnCourt: ({ format }: { format?: string | null }) =>
-      format !== OFF_COURT && presets.playsOnCourt({ format }),
-  }
-})
 
 const friday = {
   id: 't9',
@@ -63,10 +52,21 @@ describe('calendar invites describe the event', () => {
     expect(url.searchParams.get('dates')).toBe(`${utc(start)}/${utc(end)}`)
   })
 
-  it('leaves out "See you on court!" for a preset not played on court', () => {
-    const offCourt = { ...friday, format: OFF_COURT }
-    expect(details(offCourt)).not.toContain('See you on court!')
-    expect(buildTournamentIcs(offCourt)).not.toContain('See you on court!')
+  it('describes a signup-only event with no format line and no "See you on court!"', () => {
+    const outing = {
+      ...friday,
+      name: 'Lobster outing',
+      format: 'signup_only',
+      notes: 'Meet at the dock.',
+    }
+    expect(details(outing)).toBe(
+      ['Lobster outing', 'Max players: 16', 'Meet at the dock.'].join('\n'),
+    )
+    const ics = buildTournamentIcs(outing)!
+    expect(ics).not.toContain('Format')
+    expect(ics).not.toContain('See you on court!')
+    expect(ics).toContain('DESCRIPTION:Lobster outing is tomorrow')
+    expect(ics).toContain('DESCRIPTION:Lobster outing starts in 2 hours')
   })
 })
 

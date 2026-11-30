@@ -1,10 +1,11 @@
 import type { NormalisedRegistration } from '../../../lib/normalise'
+import type { EventPreset } from '../presets'
 
 // Contracts: docs/team-events/CONTRACTS.md §4. Status unions mirror the RPCs'
 // status values exactly.
 
 export type { EntryMode } from '../../../lib/normalise'
-export type EventFormat = 'lobster_matching' | 'king_of_court'
+export type EventFormat = EventPreset['format']
 
 export interface EventTeam {
   id: string

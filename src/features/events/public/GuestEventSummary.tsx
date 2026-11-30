@@ -18,7 +18,7 @@ export function GuestEventSummary({ event }: { event: PublicEvent }) {
     <div className="flex items-start gap-3">
       <EventHeading event={event} showDuration>
         <div className="flex flex-wrap gap-1.5 pt-2">
-          <Badge tone="neutral" label={formatLabel(event.format)} />
+          {formatLabel(event.format) && <Badge tone="neutral" label={formatLabel(event.format)} />}
           <Badge tone="neutral" label={priceLabel({ event })} />
           <Badge tone={isFull({ event }) ? 'warning' : 'success'} label={spotsLabel({ event })} />
         </div>

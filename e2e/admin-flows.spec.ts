@@ -94,6 +94,55 @@ test('create an event through the form', async ({ page }) => {
   }
 })
 
+test('create a signup-only event: a solo event with no schedule, Oscars or format line', async ({
+  page,
+}) => {
+  const name = `E2E signup only ${Date.now()}`
+  try {
+    await page.goto('/events')
+    await page.getByRole('button', { name: 'New', exact: true }).click()
+    const form = page.getByRole('dialog', { name: 'New Event' })
+    await form.getByPlaceholder('e.g. Lobsters Americano #12').fill(name)
+    await form.getByPlaceholder('e.g. Padel City Amsterdam').fill('E2E Court')
+    await fieldAfterLabel({ scope: form, label: 'Date *' }).fill('2030-06-02')
+    await form.getByRole('button', { name: 'Signup only' }).click()
+    await form.getByRole('button', { name: 'Create Event' }).click()
+    await expect(form).toBeHidden()
+    await page.keyboard.press('Escape')
+
+    await expect
+      .poll(async () => {
+        const { data } = await admin
+          .from('tournaments')
+          .select('format, entry_mode')
+          .eq('name', name)
+        return data
+      })
+      .toMatchObject([{ format: 'signup_only', entry_mode: 'individual' }])
+
+    const [{ id }] = await sql`select id from tournaments where name = ${name}`
+    await page.goto(`/events/${id}/info`)
+    await expect(page.getByRole('heading', { name })).toBeVisible()
+    const tab = (tabName: string) => page.getByRole('link', { name: tabName, exact: true })
+    await expect(tab('Manage')).toBeVisible()
+    await expect(tab('Schedule')).toHaveCount(0)
+    await expect(tab('Oscars')).toHaveCount(0)
+    await expect(page.getByText(/Format:/)).toHaveCount(0)
+
+    await page.goto(`/events/${id}/schedule`)
+    await expect(page).toHaveURL(new RegExp(`/events/${id}/info$`))
+  } finally {
+    const rows = await sql`select id from tournaments where name = ${name}`
+    await cleanUp(
+      ...rows.map(
+        ({ id }) =>
+          () =>
+            deleteEvent({ id }),
+      ),
+    )
+  }
+})
+
 test('add a player for someone else: the confirm and the payment sheet name them', async ({
   page,
 }) => {

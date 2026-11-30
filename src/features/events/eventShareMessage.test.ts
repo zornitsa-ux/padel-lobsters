@@ -17,6 +17,12 @@ const event = {
 }
 
 describe('buildEventShareMessage', () => {
+  it('has no format line for a signup-only event (EV-D9)', () => {
+    const message = buildEventShareMessage({ event: { ...event, format: 'signup_only' }, url })
+    expect(message).not.toContain('🎾')
+    expect(message).toContain('📍 Padel Club Amsterdam')
+  })
+
   it('lists the event facts, spots left and the sign-up link', () => {
     expect(buildEventShareMessage({ event, url, registeredCount: 12 })).toBe(
       [

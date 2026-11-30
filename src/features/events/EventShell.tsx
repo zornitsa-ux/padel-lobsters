@@ -43,6 +43,7 @@ export default function EventShell({ tournament }: Props) {
     isAdmin,
     oscarsPhase,
     rafflePublished: Boolean(tournament.rafflePublishedAt),
+    format: tournament.format,
   }).map((tab) => ({
     label: TAB_LABELS[tab],
     to: `${base}/${tab}`,

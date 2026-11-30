@@ -10,6 +10,7 @@ import type { NormalisedTournament } from '../../lib/normalise'
 import { perPersonCost } from './homeHelpers'
 import { Button } from '../../components/ui/Button'
 import { Badge } from '../../components/ui/Badge'
+import { hasSchedule } from '../events/presets'
 
 interface NextEventCardProps {
   upcoming: NormalisedTournament | undefined
@@ -141,14 +142,16 @@ export default function NextEventCard({
         <Button size="sm" grow onClick={() => onNavigate('registration', upcoming)}>
           Registrations
         </Button>
-        <Button
-          variant="neutral"
-          size="sm"
-          icon={<CalendarDays />}
-          onClick={() => onNavigate('schedule', upcoming)}
-        >
-          Schedule
-        </Button>
+        {hasSchedule(upcoming) && (
+          <Button
+            variant="neutral"
+            size="sm"
+            icon={<CalendarDays />}
+            onClick={() => onNavigate('schedule', upcoming)}
+          >
+            Schedule
+          </Button>
+        )}
         {isAdmin && (
           <Button
             variant="neutral"

@@ -138,3 +138,28 @@ describe('RecentlyCompletedBanners — King of the Court', () => {
     expect(onNavigate).toHaveBeenCalledWith('registration', kotc)
   })
 })
+
+describe('RecentlyCompletedBanners — signup only (EV-D9)', () => {
+  it('celebrates nothing for an event with no results', () => {
+    const { container } = render(
+      <RecentlyCompletedBanners
+        recentlyCompleted={[
+          {
+            id: 's1',
+            name: 'Friday session',
+            status: 'upcoming',
+            resultsSharedAt: null,
+            format: 'signup_only',
+          },
+        ]}
+        getTournamentMatches={() => []}
+        getTournamentRegistrations={() => registrations}
+        players={players}
+        teamResults={new Map()}
+        isAdmin
+        onNavigate={vi.fn()}
+      />,
+    )
+    expect(container.textContent).toBe('')
+  })
+})
