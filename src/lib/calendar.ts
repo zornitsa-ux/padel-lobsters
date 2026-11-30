@@ -31,7 +31,6 @@ export interface CalendarEvent {
 const eventName = ({ tournament }: { tournament: CalendarEvent }) =>
   tournament.name || 'Padel Lobsters'
 
-// This event's own facts, nothing generic.
 function eventDescription({ tournament }: { tournament: CalendarEvent }): string {
   const facts = [
     eventName({ tournament }),
