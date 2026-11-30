@@ -777,7 +777,7 @@ function SectionListSection() {
         </div>
       </Row>
       <Row
-        label="LinkRow with a LinkCardIcon; a status-toned tile flags what needs attention"
+        label="LinkRow with a LinkCardIcon; a status-toned tile flags what needs attention; a long title wraps to two lines, then truncates"
         block
       >
         <div className="rounded-2xl bg-lob-cream p-3">
@@ -790,6 +790,16 @@ function SectionListSection() {
                 </LinkCardIcon>
               }
               title="2 player signups awaiting approval"
+            />
+            <LinkRow
+              onClick={() => {}}
+              leading={
+                <LinkCardIcon tone="warning">
+                  <Users size={16} />
+                </LinkCardIcon>
+              }
+              title="12 player signups awaiting approval for the Sunday evening Americano at the club, plus waitlist"
+              subtitle="Enter scores"
             />
             <LinkRow
               to="/design"
