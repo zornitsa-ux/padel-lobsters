@@ -213,17 +213,20 @@ release, saving a signup-only event fails at the format check (admins only).
 - **The data fix.** Not a migration (repo CLAUDE.md): the SQL is drafted in
   the scratchpad, rehearsed on a synced production copy, and handed to Jon,
   who runs it against production. It matches the event by its date, format
-  `lobster_matching`, entry `individual` and no rating events, raises unless
-  exactly one row matches, and sets `format = 'signup_only'`. Everything else
-  stays: matches, status, completed and shared times, registrations, raffle
-  and Oscars rows. A second run raises.
+  `lobster_matching`, entry `individual`, status `completed`, results not
+  shared, no rating events and no match with a score (the premise: nothing
+  was played). It locks the row, raises unless exactly one row matches and
+  exactly one is updated, sets `format = 'signup_only'` and prints what it
+  converted. Everything else stays: matches, status, completed and shared
+  times, registrations, raffle and Oscars rows. A second run raises.
 - **Nothing in the database refuses it.** The only trigger on `tournaments`
   fires on an `entry_mode` change; the checks allow `signup_only` with
   `individual` entry; no function reads `format`.
 - **Rehearsal** (`npm run rehearsal:sync`, then the SQL in a rolled-back
-  transaction): exactly one row changes, only its format; no change in
-  rating events, matches, registrations, raffle winners, Oscars sessions or
-  deletion follow-ups; `has_played_night`, `in_live_event` and
+  transaction): exactly one row changes, only its format (whole-row compare);
+  the rows of every event's matches, registrations, raffle winners, Oscars
+  sessions and rating events, and the deletion follow-ups, unchanged by
+  checksum; a second run, or one of its matches given a score, raises; `has_played_night`, `in_live_event` and
   `deletion_summary` unchanged for every player; `event_finished` and the end
   time unchanged for every event.
 - **Client.** The event has no to-dos, so it leaves the EV8 Admin list; no
