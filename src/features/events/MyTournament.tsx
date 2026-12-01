@@ -156,7 +156,7 @@ export default function MyTournament({ tournament, onNavigate }: Props) {
       entry={myEntry}
       viewerId={claimedId}
       tournamentId={tournament.id}
-      isCompleted={isEventFinished({ tournament })}
+      isFinished={isEventFinished({ tournament })}
       locked={isEventLocked({ tournament })}
       candidates={candidates}
       getPlayer={getPlayer}

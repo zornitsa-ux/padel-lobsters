@@ -32,7 +32,6 @@ export interface ReplaceOptions {
 }
 
 interface RegisteredSectionProps {
-  hidden: boolean
   replace?: ReplaceOptions
   /** From the lock the list is frozen: no cancel or transfer (EV-D12). */
   locked: boolean
@@ -55,7 +54,6 @@ interface RegisteredSectionProps {
 }
 
 export default function RegisteredSection({
-  hidden,
   replace,
   locked,
   getPlayer,
@@ -71,7 +69,6 @@ export default function RegisteredSection({
   onStartTransfer,
 }: RegisteredSectionProps) {
   const [replacingId, setReplacingId] = useState<string | null>(null)
-  if (hidden) return null
 
   return (
     <Section

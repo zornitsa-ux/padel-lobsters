@@ -14,7 +14,7 @@ export default function MyTeamRegistration({
   entry,
   viewerId,
   tournamentId,
-  isCompleted,
+  isFinished,
   locked,
   candidates,
   getPlayer,
@@ -25,7 +25,7 @@ export default function MyTeamRegistration({
   entry: TeamEntry | null
   viewerId: string
   tournamentId: string
-  isCompleted: boolean
+  isFinished: boolean
   /** Past the lock (EV-D12): no signup, and the team card offers no changes. */
   locked: boolean
   candidates: Player[]
@@ -36,7 +36,7 @@ export default function MyTeamRegistration({
   onSignUp: () => void
 }) {
   if (!entry) {
-    if (isCompleted) return null
+    if (isFinished) return null
     if (locked) return <RegistrationClosedNotice />
     return (
       <div className="card space-y-3">

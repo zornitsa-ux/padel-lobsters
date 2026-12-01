@@ -18,7 +18,6 @@ const RESPOND_MESSAGES: Record<string, string> = {
   forbidden: 'This transfer is for a different player.',
   not_found: 'This transfer no longer exists.',
   not_pending: 'This transfer was already responded to or closed.',
-  tournament_started: 'Too late — the event has already started.',
   transfers_closed:
     'Transfers are closed for this event — reach out to the community admins for help.',
   to_already_registered:

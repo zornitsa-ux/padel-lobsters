@@ -1,11 +1,7 @@
 import type { Player } from '../../../lib/normalise'
 import type { NormalisedRegistration } from '../registrationQueries'
-import type { NormalisedMatch } from '../matchQueries'
 import type { NormalisedTransfer } from '../transferQueries'
 import { pricePerEntry } from '../eventHelpers'
-import { firstName } from '../../../lib/playerName'
-
-const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000
 
 // Lookups the Registration container hands down to every section.
 export type GetPlayer = (id: string | null | undefined) => Player | undefined
@@ -89,20 +85,6 @@ export interface PayableEvent {
   tikkieLink?: string | null
 }
 
-// One row of the per-tournament ranking table. `pf`/`pa` are game points
-// for/against, `pts` is the running total used as the primary sort key.
-export interface RankingRow {
-  player: Player
-  played: number
-  won: number
-  lost: number
-  pf: number
-  pa: number
-  pts: number
-}
-
-export type MatchesByRound = Record<number, NormalisedMatch[]>
-
 const byRegisteredAt = (a: NormalisedRegistration, b: NormalisedRegistration): number =>
   (a.registeredAt?.seconds || 0) - (b.registeredAt?.seconds || 0)
 
@@ -155,16 +137,6 @@ export const formatEventDate = (dateValue: string | number | Date | null | undef
   })
 }
 
-export const isWithinResultsWindow = (
-  tournamentDate: string | number | Date | null | undefined,
-): boolean => {
-  if (!tournamentDate) return false
-  const refMs = new Date(tournamentDate).getTime()
-  if (Number.isNaN(refMs)) return false
-  const elapsed = Date.now() - refMs
-  return elapsed >= -TWO_DAYS_MS && elapsed < TWO_DAYS_MS
-}
-
 export const getPendingTransfersForTournament = (
   transfers: NormalisedTransfer[] = [],
   tournamentId: string | number | null | undefined,
@@ -187,98 +159,3 @@ export const buildPendingByFromPlayerId = (
   pendingTransfers: NormalisedTransfer[] = [],
 ): Map<string, NormalisedTransfer> =>
   new Map(pendingTransfers.map((t) => [String(t.fromPlayerId), t]))
-
-const courtOrder = (label: string | null | undefined): number => {
-  const m = String(label ?? '').match(/(\d+)/)
-  return m ? parseInt(m[1], 10) : Number.MAX_SAFE_INTEGER
-}
-
-export const groupMatchesByRound = (matches: NormalisedMatch[] = []): MatchesByRound => {
-  const byRound: MatchesByRound = {}
-  matches.forEach((m) => {
-    const r = m.round || 1
-    if (!byRound[r]) byRound[r] = []
-    byRound[r].push(m)
-  })
-
-  Object.keys(byRound).forEach((r) => {
-    byRound[Number(r)].sort((a, b) => courtOrder(a.court) - courtOrder(b.court))
-  })
-
-  return byRound
-}
-
-export const getSortedRoundNumbers = (byRound: MatchesByRound = {}): number[] =>
-  Object.keys(byRound)
-    .map(Number)
-    .sort((a, b) => a - b)
-
-export const getPlayerFirstName = (
-  players: Player[] = [],
-  playerId: string | null | undefined,
-): string => {
-  const p = players.find((x) => x.id === playerId)
-  return firstName({ name: p?.name, fallback: '?' })
-}
-
-export const computeRankings = ({
-  matches = [],
-  regs = [],
-  players = [],
-}: {
-  matches?: NormalisedMatch[]
-  regs?: NormalisedRegistration[]
-  players?: Player[]
-}): RankingRow[] => {
-  const registeredRegs = regs.filter((r) => r.status === 'registered')
-  const regPlayerIds = registeredRegs.map((r) => r.playerId)
-
-  const stats: Record<string, RankingRow> = {}
-  regPlayerIds.forEach((id) => {
-    const p = players.find((x) => x.id === id)
-    if (p) stats[id] = { player: p, played: 0, won: 0, lost: 0, pf: 0, pa: 0, pts: 0 }
-  })
-
-  matches.forEach((m) => {
-    const s1 = m.score1
-    const s2 = m.score2
-    if (!m.completed || s1 == null || s2 == null) return
-    const t1won = s1 > s2
-    const t2won = s2 > s1
-
-    ;(m.team1Ids || []).forEach((id: string) => {
-      if (!stats[id]) return
-      stats[id].played++
-      stats[id].pf += s1
-      stats[id].pa += s2
-      stats[id].pts += s1
-      if (t1won) stats[id].won++
-      else if (t2won) stats[id].lost++
-    })
-    ;(m.team2Ids || []).forEach((id: string) => {
-      if (!stats[id]) return
-      stats[id].played++
-      stats[id].pf += s2
-      stats[id].pa += s1
-      stats[id].pts += s2
-      if (t2won) stats[id].won++
-      else if (t1won) stats[id].lost++
-    })
-  })
-
-  return Object.values(stats).sort((a, b) =>
-    b.pts !== a.pts ? b.pts - a.pts : b.won !== a.won ? b.won - a.won : b.pf - b.pa - (a.pf - a.pa),
-  )
-}
-
-export const isMatchVisibleForPlayer = (
-  match: NormalisedMatch,
-  claimedId: string | null | undefined,
-): boolean => {
-  const claimedStr = claimedId ? String(claimedId) : null
-  if (!claimedStr) return false
-  return (
-    (match.team1Ids || []).map(String).includes(claimedStr) ||
-    (match.team2Ids || []).map(String).includes(claimedStr)
-  )
-}

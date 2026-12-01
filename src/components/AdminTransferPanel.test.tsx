@@ -76,7 +76,7 @@ describe('AdminTransferPanel', () => {
   })
 
   it('shows a failed force-accept in its own row', async () => {
-    mockForceAccept.mockResolvedValue({ ok: false, status: 'tournament_started' })
+    mockForceAccept.mockResolvedValue({ ok: false, status: 'recipient_needs_level' })
     renderPanel()
 
     const rows = screen.getAllByRole('listitem')
@@ -84,7 +84,7 @@ describe('AdminTransferPanel', () => {
 
     await waitFor(() =>
       expect(within(rows[1]).getByRole('alert').textContent).toBe(
-        'Too late — the event has already started.',
+        'The recipient has no level yet. Add it on their page in Community, then try again. The offer stays open.',
       ),
     )
     expect(within(rows[0]).queryByRole('alert')).toBeNull()

@@ -60,7 +60,6 @@ const CREATE_ERRORS: Record<string, string> = {
   not_registered: 'That registration is no longer active.',
   target_already_registered: 'That player is already signed up for this event.',
   team_not_confirmed: 'Your partner needs to accept before spots can be transferred.',
-  tournament_started: 'Too late — the event has already started.',
   transfers_closed: 'Transfers are closed for this event.',
   tournament_completed: "This event is already completed — the spot can't be moved.",
   already_pending: 'There is already a pending transfer for this spot.',

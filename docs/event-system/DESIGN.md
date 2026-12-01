@@ -144,13 +144,14 @@ DESIGN §2).
 - **Home banners** for a rated event still wait for ratings to be applied
   (`eventTimeGroup` = `finished`): before that, standings are partial.
 - **Admin roster controls** (add player or team, cancel, transfer, team
-  lists) read one rule, `isRosterLocked` (EV-D3).
+  lists) close at the lock, `isEventLocked` (EV-D12, which replaced EV-D3's
+  admin gate). The lists are put away by `isRosterHidden`.
 - **The client reads the start in the viewer's own timezone**, the database
   in Europe/Amsterdam. Accepted: members are in the Netherlands, and the
   server decides.
 - **Start times are read the same on both sides:** `HH:MM` or `HH.MM`,
   00:00–23:59. Anything else (missing, blank, "7pm", "20") means 19:00. The
-  event form only saves `HH:MM`. `isTransferWindowClosed` uses the same parse.
+  event form only saves `HH:MM`. `isEventLocked` uses the same parse.
 - **The You tab** offers no Register, waitlist or Register again once the
   event is finished.
 - **An Americano with no schedule never wraps up** (scores to enter). The

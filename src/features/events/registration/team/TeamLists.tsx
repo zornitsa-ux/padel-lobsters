@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { CheckCircle, Clock } from 'lucide-react'
 import type { Player } from '../../../../lib/normalise'
-import { isEventLocked, isRosterHidden } from '../../eventPhase'
+import { isEventLocked } from '../../eventPhase'
 import { recordsMatches } from '../../presets'
 import { useConfirm } from '../../../../lib/confirmBus'
 import { useToast } from '../../../../lib/toastBus'
@@ -55,7 +55,6 @@ export default function TeamLists({
     [invites],
   )
 
-  if (isRosterHidden({ tournament })) return null
   const locked = isEventLocked({ tournament })
   // King of the Court has no schedule, so an admin partner change is its
   // replace after the lock (EV-D12).

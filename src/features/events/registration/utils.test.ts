@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { normalisePlayers } from '../../../lib/normalise'
-import type { NormalisedMatch, NormalisedRegistration } from '../../../lib/normalise'
-import { mkMatch, mkRegistration, mkTransfer } from '../../../test/factories'
+import type { NormalisedRegistration } from '../../../lib/normalise'
+import { mkRegistration, mkTransfer } from '../../../test/factories'
 import {
   splitRegistrationsByStatus,
   isActiveRegistration,
@@ -9,16 +9,10 @@ import {
   getAvailablePlayers,
   computePaymentConfig,
   formatEventDate,
-  isWithinResultsWindow,
   getPendingTransfersForTournament,
   getPendingFromPlayer,
   getIncomingForPlayer,
   buildPendingByFromPlayerId,
-  groupMatchesByRound,
-  getSortedRoundNumbers,
-  getPlayerFirstName,
-  computeRankings,
-  isMatchVisibleForPlayer,
   sheetForName,
 } from './utils'
 
@@ -42,15 +36,6 @@ const reg = (
     status,
     registeredAt: { seconds: seconds ?? 0 },
   })
-
-const mkMatches = (ms: (Partial<NormalisedMatch> & { id: string })[]): NormalisedMatch[] =>
-  ms.map(mkMatch)
-
-const DAY_MS = 24 * 60 * 60 * 1000
-
-afterEach(() => {
-  vi.useRealTimers()
-})
 
 describe('splitRegistrationsByStatus', () => {
   it('buckets by status and orders registered/waitlist by sign-up time', () => {
@@ -197,30 +182,6 @@ describe('formatEventDate', () => {
   })
 })
 
-describe('isWithinResultsWindow', () => {
-  it('is true from two days before to two days after the event', () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-08-01T12:00:00Z'))
-
-    expect(isWithinResultsWindow('2026-08-01T12:00:00Z')).toBe(true)
-    expect(isWithinResultsWindow(new Date(Date.now() + DAY_MS).toISOString())).toBe(true)
-    expect(isWithinResultsWindow(new Date(Date.now() - DAY_MS).toISOString())).toBe(true)
-  })
-
-  it('is false outside the window on either side', () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-08-01T12:00:00Z'))
-
-    expect(isWithinResultsWindow(new Date(Date.now() - 3 * DAY_MS).toISOString())).toBe(false)
-    expect(isWithinResultsWindow(new Date(Date.now() + 3 * DAY_MS).toISOString())).toBe(false)
-  })
-
-  it('is false for a missing or unparseable date', () => {
-    expect(isWithinResultsWindow(null)).toBe(false)
-    expect(isWithinResultsWindow('not-a-date')).toBe(false)
-  })
-})
-
 describe('transfer selectors', () => {
   const transfers = [
     { id: 't1', status: 'pending', tournamentId: '7', fromPlayerId: 'p1', toPlayerId: 'p2' },
@@ -256,162 +217,6 @@ describe('transfer selectors', () => {
 
     expect(byFrom.get('p1')?.id).toBe('t1')
     expect(byFrom.get('p3')).toBeUndefined()
-  })
-})
-
-describe('groupMatchesByRound', () => {
-  it('groups by round and orders each round by court number', () => {
-    const matches = mkMatches([
-      { id: 'm1', round: 2, court: 'Court 2' },
-      { id: 'm2', round: 1, court: 'Court 10' },
-      { id: 'm3', round: 1, court: 'Court 2' },
-      { id: 'm4', round: 2, court: 'Centre' },
-    ])
-
-    const byRound = groupMatchesByRound(matches)
-
-    expect(byRound[1].map((m) => m.id)).toEqual(['m3', 'm2'])
-    expect(byRound[2].map((m) => m.id)).toEqual(['m1', 'm4'])
-  })
-
-  it('treats a missing round as round 1', () => {
-    expect(groupMatchesByRound(mkMatches([{ id: 'm1' }]))[1].map((m) => m.id)).toEqual(['m1'])
-  })
-
-  it('returns rounds in ascending order', () => {
-    const byRound = groupMatchesByRound(
-      mkMatches([
-        { id: 'a', round: 3 },
-        { id: 'b', round: 1 },
-      ]),
-    )
-
-    expect(getSortedRoundNumbers(byRound)).toEqual([1, 3])
-    expect(getSortedRoundNumbers()).toEqual([])
-  })
-})
-
-describe('getPlayerFirstName', () => {
-  it('returns the first name', () => {
-    expect(getPlayerFirstName(players, 'p1')).toBe('Ada')
-  })
-
-  it('returns a question mark for an unknown player', () => {
-    expect(getPlayerFirstName(players, 'nope')).toBe('?')
-  })
-})
-
-describe('computeRankings', () => {
-  const regs = [
-    reg('r1', 'p1', 'registered'),
-    reg('r2', 'p2', 'registered'),
-    reg('r3', 'p4', 'registered'),
-    reg('r4', 'p3', 'waitlist'),
-  ]
-
-  it('seeds every registered player with a known profile at zero', () => {
-    const rankings = computeRankings({ matches: [], regs, players })
-
-    expect(rankings.map((r) => r.player.id).sort()).toEqual(['p1', 'p2', 'p4'])
-    expect(rankings.every((r) => r.played === 0 && r.pts === 0)).toBe(true)
-  })
-
-  it('ignores waitlisted players and registrations with no matching profile', () => {
-    const rankings = computeRankings({
-      matches: [],
-      regs: [...regs, reg('r5', 'ghost', 'registered')],
-      players,
-    })
-
-    expect(rankings.map((r) => r.player.id)).not.toContain('p3')
-    expect(rankings).toHaveLength(3)
-  })
-
-  it('accumulates points for and against and ranks on total points', () => {
-    const matches = mkMatches([
-      {
-        id: 'm1',
-        completed: true,
-        score1: 6,
-        score2: 3,
-        team1Ids: ['p1'],
-        team2Ids: ['p2'],
-      },
-      {
-        id: 'm2',
-        completed: true,
-        score1: 5,
-        score2: 4,
-        team1Ids: ['p4'],
-        team2Ids: ['p1'],
-      },
-    ])
-
-    const rankings = computeRankings({ matches, regs, players })
-
-    expect(rankings.map((r) => r.player.id)).toEqual(['p1', 'p4', 'p2'])
-    expect(rankings[0]).toMatchObject({ played: 2, won: 1, lost: 1, pf: 10, pa: 8, pts: 10 })
-    expect(rankings[1]).toMatchObject({ played: 1, won: 1, lost: 0, pf: 5, pa: 4, pts: 5 })
-  })
-
-  it('skips matches that are not completed or missing a score', () => {
-    const matches = mkMatches([
-      { id: 'm1', completed: false, score1: 6, score2: 3, team1Ids: ['p1'], team2Ids: ['p2'] },
-      { id: 'm2', completed: true, score1: null, score2: 3, team1Ids: ['p1'], team2Ids: ['p2'] },
-    ])
-
-    expect(computeRankings({ matches, regs, players }).every((r) => r.played === 0)).toBe(true)
-  })
-
-  it('a draw counts as played but neither won nor lost', () => {
-    const matches = mkMatches([
-      { id: 'm1', completed: true, score1: 4, score2: 4, team1Ids: ['p1'], team2Ids: ['p2'] },
-    ])
-
-    const p1 = computeRankings({ matches, regs, players }).find((r) => r.player.id === 'p1')
-
-    expect(p1).toMatchObject({ played: 1, won: 0, lost: 0, pts: 4 })
-  })
-
-  it('breaks a points tie on matches won, then on point difference', () => {
-    const matches = mkMatches([
-      { id: 'm1', completed: true, score1: 6, score2: 0, team1Ids: ['p1'], team2Ids: ['p2'] },
-      { id: 'm2', completed: true, score1: 3, score2: 3, team1Ids: ['p4'], team2Ids: ['p2'] },
-      { id: 'm3', completed: true, score1: 3, score2: 3, team1Ids: ['p4'], team2Ids: ['p2'] },
-    ])
-
-    // p1 and p4 both hold 6 points; p1 won a match, p4 drew twice.
-    const rankings = computeRankings({ matches, regs, players })
-
-    expect(rankings.map((r) => r.player.id)).toEqual(['p1', 'p4', 'p2'])
-  })
-
-  it('does not mutate its inputs', () => {
-    const matches = mkMatches([
-      { id: 'm1', completed: true, score1: 6, score2: 3, team1Ids: ['p1'], team2Ids: ['p2'] },
-    ])
-    const snapshot = JSON.stringify({ matches, regs, players })
-
-    computeRankings({ matches, regs, players })
-
-    expect(JSON.stringify({ matches, regs, players })).toBe(snapshot)
-  })
-})
-
-describe('isMatchVisibleForPlayer', () => {
-  const match = mkMatch({ id: 'm1', team1Ids: ['1', '2'], team2Ids: ['3', '4'] })
-
-  it('matches on either team, comparing ids as strings', () => {
-    expect(isMatchVisibleForPlayer(match, '1')).toBe(true)
-    expect(isMatchVisibleForPlayer(match, '4')).toBe(true)
-  })
-
-  it('is false for a player who is sitting out', () => {
-    expect(isMatchVisibleForPlayer(match, '9')).toBe(false)
-  })
-
-  it('is false when nobody is claimed', () => {
-    expect(isMatchVisibleForPlayer(match, null)).toBe(false)
   })
 })
 
