@@ -183,6 +183,13 @@ And, the same day:
 - These are the principles new event work is measured against, and how the
   event system is explained to admins.
 
+Added the same day (Jon): "Close them at the lock. From the lock onward only
+Admins can make changes." A player changes nothing from the lock: declining a
+transfer, withdrawing their own offer, and accepting or declining a team
+invite are refused too. Admins keep Replace (EV14), the King of the Court
+partner change, cancelling a pending offer, and payments. Payments stay open
+to players as well (Principle 6).
+
 **Why:** each action used to change the list, the schedule or both, at any
 time, so every new action multiplied the cases to patch (a cancel leaving a
 player in the matches, a transfer to a sub, a redraw bringing a no-show

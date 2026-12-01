@@ -244,22 +244,29 @@ private.event_locked(input_tournament_id uuid, input_now timestamptz default now
 
 ### What the lock closes (EV12)
 
-Checked on every call, for players and admins alike. Every refusal writes
-nothing.
+Checked on every call, for players and admins alike. From the lock a player
+changes nothing (EV-D12, Jon 1 Dec). A refusal writes nothing, except that
+answering an offer, or an admin force-accepting one, closes it
+(`auto_closed`, as before EV12).
 
-| RPC                                                                                                             | From the lock                                                                                             |
-| --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `register_for_tournament`                                                                                       | `registration_closed` (also once finished, so a `completed` event too)                                    |
-| `register_team_for_tournament`                                                                                  | `registration_closed`                                                                                     |
-| `cancel_registration`, `promote_waitlist_registration`                                                          | `registration_closed`                                                                                     |
-| `admin_cancel_team`, `admin_promote_team`                                                                       | `registration_closed`                                                                                     |
-| `create_transfer`, `respond_to_transfer` (accept), `admin_force_accept_transfer`, `admin_transfer_registration` | `transfers_closed`                                                                                        |
-| `cancel_my_team`                                                                                                | `cancel_closed`                                                                                           |
-| `change_team_partner`                                                                                           | `change_closed`, except an admin on a preset with no matches (King of the Court), where it is the replace |
+| RPC                                                                                                                                                                    | From the lock                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `register_for_tournament`                                                                                                                                              | `registration_closed` (also once finished, so a `completed` event too)                                    |
+| `register_team_for_tournament`                                                                                                                                         | `registration_closed`                                                                                     |
+| `cancel_registration`, `promote_waitlist_registration`                                                                                                                 | `registration_closed`                                                                                     |
+| `admin_cancel_team`, `admin_promote_team`                                                                                                                              | `registration_closed`                                                                                     |
+| `create_transfer`, `respond_to_transfer` (accept or decline), `cancel_transfer` (the player's own offer), `admin_force_accept_transfer`, `admin_transfer_registration` | `transfers_closed`                                                                                        |
+| `respond_to_team_invite` (accept or decline)                                                                                                                           | `registration_closed`                                                                                     |
+| `cancel_my_team`                                                                                                                                                       | `cancel_closed`                                                                                           |
+| `change_team_partner`                                                                                                                                                  | `change_closed`, except an admin on a preset with no matches (King of the Court), where it is the replace |
 
-- **Stays open:** `set_registration_payment` (Principle 6); account deletion,
-  which cancels through `private.cancel_registration_row` directly;
-  declining a transfer or a team invite (unchanged in EV12).
+- **Stays open to admins:** Replace (`admin_replace_player`, C-8), the King
+  of the Court partner change, cancelling a pending offer
+  (`admin_cancel_transfer`), payments.
+- **Stays open to players:** `set_registration_payment` (Principle 6). Account
+  deletion cancels through `private.cancel_registration_row` directly, and
+  `delete_my_account` refuses only once the event's day has come
+  (`in_live_event`): open question with Jon.
 - **No schedule before the lock:** `matches_refuse_before_lock`, a trigger
   before insert or delete on `matches`, raises `not_locked`. A save deletes
   then inserts, so a refused save leaves the schedule as it was; `saveMatches`

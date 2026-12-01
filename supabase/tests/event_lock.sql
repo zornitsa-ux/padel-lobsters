@@ -190,6 +190,42 @@ begin
                         'T2: no spot moved at the lock');
   raise notice 'T1/T2 ok: transfers close at the lock, for admins too';
 
+  -- From the lock players change nothing (Jon, 1 Dec): no decline, no
+  -- withdrawing their own offer. An admin can still cancel an offer.
+  v_e := pg_temp.event();
+  perform pg_temp.register(v_e, v_p[1]);
+  perform pg_temp.register(v_e, v_p[2]);
+  perform pg_temp.register(v_e, v_p[3]);
+  perform pg_temp.register(v_e, v_p[8], 'waitlist');
+  perform pg_temp.at(v_e, 'before');
+  perform pg_temp.act(v_p[1]);
+  select * into v_r from public.create_transfer(v_p[8], v_e);
+  perform pg_temp.act(v_p[2]);
+  select * into v_r from public.create_transfer(v_p[9], v_e);
+  v_xfer := v_r.transfer_id;
+  perform pg_temp.act(v_p[3]);
+  select * into v_r from public.create_transfer(v_p[10], v_e);
+  perform pg_temp.act(v_p[9]);
+  select * into v_r from public.respond_to_transfer(v_xfer, false);
+  perform pg_temp.is(v_r.status, 'declined', 'T3: a decline just before the lock');
+
+  perform pg_temp.at(v_e, 'lock');
+  perform pg_temp.act(v_p[8]);
+  select * into v_r from public.respond_to_transfer(
+    (select id from public.registration_transfers where tournament_id = v_e and from_player_id = v_p[1]), false);
+  perform pg_temp.is(v_r.status, 'transfers_closed', 'T3: a decline at the lock');
+  perform pg_temp.is((select r.status from public.registrations r where r.id = pg_temp.reg(v_e, v_p[8])),
+                     'waitlist', 'T3: the decline left the recipient''s waitlist spot alone');
+  perform pg_temp.act(v_p[3]);
+  select * into v_r from public.cancel_transfer(
+    (select id from public.registration_transfers where tournament_id = v_e and from_player_id = v_p[3]));
+  perform pg_temp.is(v_r.status, 'transfers_closed', 'T3: a player withdraws their offer at the lock');
+  perform pg_temp.act(v_admin, true);
+  select * into v_r from public.admin_cancel_transfer(
+    (select id from public.registration_transfers where tournament_id = v_e and from_player_id = v_p[3]));
+  perform pg_temp.is(v_r.status, 'cancelled', 'T3: an admin cancels a pending offer after the lock');
+  raise notice 'T3 ok: from the lock a player can''t decline or withdraw; an admin can cancel';
+
   -- ── Payments stand apart (Principle 6) ──────────────────────────────────
   perform pg_temp.act(v_p[1]);
   select * into v_r from public.set_registration_payment(pg_temp.reg(v_e, v_p[1]), 'pending_confirmation', 'tikkie');
@@ -249,6 +285,35 @@ begin
   set constraints all immediate;
   set constraints all deferred;
   raise notice 'K1-K3 ok: team signups, cancels and promotions close at the lock';
+
+  -- A partner's answer to an invite, either way, is refused from the lock.
+  v_e := pg_temp.event(input_max => 8, input_format => 'king_of_court', input_entry => 'team');
+  perform pg_temp.act(v_p[1]);
+  select * into v_r from public.register_team_for_tournament(v_e, v_p[1], v_p[2]);
+  perform pg_temp.act(v_p[3]);
+  select * into v_r from public.register_team_for_tournament(v_e, v_p[3], v_p[4]);
+  perform pg_temp.act(v_p[5]);
+  select * into v_r from public.register_team_for_tournament(v_e, v_p[5], v_p[6]);
+  perform pg_temp.at(v_e, 'before');
+  perform pg_temp.act(v_p[6]);
+  select * into v_r from public.respond_to_team_invite(
+    (select r.team_id from public.registrations r where r.tournament_id = v_e and r.player_id = v_p[6]), true);
+  perform pg_temp.is(v_r.status, 'accepted', 'K5: a partner accepts just before the lock');
+  perform pg_temp.at(v_e, 'lock');
+  perform pg_temp.act(v_p[2]);
+  select * into v_r from public.respond_to_team_invite(
+    (select r.team_id from public.registrations r where r.tournament_id = v_e and r.player_id = v_p[2]), true);
+  perform pg_temp.is(v_r.status, 'registration_closed', 'K5: accepting at the lock');
+  perform pg_temp.act(v_p[4]);
+  select * into v_r from public.respond_to_team_invite(
+    (select r.team_id from public.registrations r where r.tournament_id = v_e and r.player_id = v_p[4]), false);
+  perform pg_temp.is(v_r.status, 'registration_closed', 'K5: declining at the lock');
+  perform pg_temp.check((select count(*) from public.registrations r
+                          where r.tournament_id = v_e and r.status = 'registered') = 6,
+                        'K5: every team still in');
+  set constraints all immediate;
+  set constraints all deferred;
+  raise notice 'K5 ok: a partner can''t accept or decline from the lock';
 
   -- A team Americano has a schedule, so Replace covers it, not a partner change.
   v_e := pg_temp.event(input_max => 4, input_entry => 'team');

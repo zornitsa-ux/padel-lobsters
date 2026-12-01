@@ -126,6 +126,7 @@ export const RESPOND_INVITE_MESSAGES: Partial<Record<RespondInviteStatus | 'erro
   tournament_started: 'This event has already started.',
   account_not_acknowledged: 'Finish setting up your account first.',
   needs_level: 'Set your level first, then accept.',
+  registration_closed: 'Teams are fixed 12 hours before the start.',
 }
 
 export const CANCEL_TEAM_MESSAGES: Partial<Record<CancelTeamStatus | 'error', string>> = {

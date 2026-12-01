@@ -324,6 +324,20 @@ describe('Info tab — the lock (EV-D12)', () => {
     expect(screen.queryByRole('button', { name: /transfer spot/i })).toBeNull()
   })
 
+  it('leaves a player no offer to answer or withdraw after the lock', () => {
+    transfers = [
+      { id: 'x1', tournamentId: 't1', fromPlayerId: 'p1', toPlayerId: 'p0', status: 'pending' },
+      { id: 'x2', tournamentId: 't1', fromPlayerId: 'p0', toPlayerId: 'p3', status: 'pending' },
+    ]
+    atTheLock()
+
+    renderInfo()
+
+    expect(screen.getByText(/transfers are closed for this event/i)).not.toBeNull()
+    expect(screen.queryByRole('button', { name: /accept/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /cancel offer/i })).toBeNull()
+  })
+
   it('keeps a pending offer on screen for admins after the lock, with no new transfer', () => {
     transfers = [
       { id: 'x1', tournamentId: 't1', fromPlayerId: 'p1', toPlayerId: 'p2', status: 'pending' },

@@ -361,6 +361,30 @@ const theirs = ({ partnerAccepted }: { partnerAccepted: boolean }) => {
   m.teams = [team('tm1', 'p1', '2026-10-01T10:00:00Z')]
 }
 
+describe('team card from the lock (EV-D12, #236)', () => {
+  // 07:00 on the event day: 12 hours before its 19:00 start.
+  const atTheLock = () => vi.setSystemTime(new Date(2026, 11, 1, 7))
+
+  it('offers a captain no partner change or cancel', () => {
+    mine({ partnerAccepted: false })
+    atTheLock()
+    renderInfo()
+
+    expect(screen.getByText(/waiting for bob to accept/i)).not.toBeNull()
+    expect(screen.queryByRole('button', { name: 'Change partner' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Cancel team' })).toBeNull()
+  })
+
+  it('offers a pending partner no accept or decline', () => {
+    theirs({ partnerAccepted: false })
+    atTheLock()
+    renderInfo()
+
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /decline/i })).toBeNull()
+  })
+})
+
 describe('pending and confirmed team card', () => {
   it('lets a captain with a pending partner change partner or cancel the team', async () => {
     mine({ partnerAccepted: false })

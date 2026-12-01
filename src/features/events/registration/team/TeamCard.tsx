@@ -14,6 +14,8 @@ interface TeamCardProps {
   candidates: Player[]
   getPlayer: GetPlayer
   displayName: DisplayName
+  /** From the lock a player changes nothing (EV-D12): no partner change, cancel or answer. */
+  locked: boolean
 }
 
 const coverLabel = ({
@@ -31,6 +33,7 @@ export default function TeamCard({
   candidates,
   getPlayer,
   displayName,
+  locked,
 }: TeamCardProps) {
   const isCaptain = entry.captain.playerId === viewerId
   const other = isCaptain ? entry.partner : entry.captain
@@ -54,7 +57,7 @@ export default function TeamCard({
         )}
       </div>
       <TeamStatusLine entry={entry} isCaptain={isCaptain} otherName={otherName} />
-      {!entry.confirmed && isCaptain && (
+      {!locked && !entry.confirmed && isCaptain && (
         <CaptainPendingActions
           entry={entry}
           tournamentId={tournamentId}
@@ -63,7 +66,7 @@ export default function TeamCard({
           displayName={displayName}
         />
       )}
-      {!entry.confirmed && !isCaptain && (
+      {!locked && !entry.confirmed && !isCaptain && (
         <PartnerPendingActions entry={entry} tournamentId={tournamentId} otherName={otherName} />
       )}
     </div>

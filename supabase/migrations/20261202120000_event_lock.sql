@@ -122,6 +122,14 @@ begin
   if not found then return query select 'not_found'::text; return; end if;
   if v_xfer.to_player_id <> v_to_player_id then return query select 'forbidden'::text; return; end if;
   if v_xfer.status <> 'pending' then return query select 'not_pending'::text; return; end if;
+  -- From the lock only admins change anything, so a decline is refused too
+  -- (Jon, 1 Dec: EV-D12).
+  if private.event_locked(v_xfer.tournament_id) then
+    update public.registration_transfers
+       set status = 'auto_closed', closed_reason = 'transfers_closed', closed_at = now()
+     where id = v_xfer.id;
+    return query select 'transfers_closed'::text; return;
+  end if;
 
   if input_accept is not true then
     update public.registration_transfers set status = 'declined', responded_at = now() where id = v_xfer.id;
@@ -137,12 +145,6 @@ begin
     return query select 'declined'::text; return;
   end if;
 
-  if private.event_locked(v_xfer.tournament_id) then
-    update public.registration_transfers
-       set status = 'auto_closed', closed_reason = 'transfers_closed', closed_at = now()
-     where id = v_xfer.id;
-    return query select 'transfers_closed'::text; return;
-  end if;
 
   v_result := public.apply_registration_transfer(v_xfer.id);
   if v_result <> 'accepted' then
@@ -693,7 +695,94 @@ begin
 end
 $function$;
 
--- ── 4. No schedule before the lock ────────────────────────────────────────
+
+-- ── 4. Players change nothing from the lock (Jon, 1 Dec: EV-D12) ──────────
+
+-- Declining a transfer (above), withdrawing your own offer, and answering a
+-- team invite either way. Payments stay open (Principle 6).
+
+CREATE OR REPLACE FUNCTION public.cancel_transfer(input_transfer_id uuid)
+ RETURNS TABLE(status text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'extensions'
+AS $function$
+DECLARE
+  v_player_id uuid;
+  v_xfer public.registration_transfers%rowtype;
+BEGIN
+  SET LOCAL statement_timeout = '30s';
+  v_player_id := auth.uid();
+  IF v_player_id IS NULL THEN
+    RAISE EXCEPTION 'not_authenticated' USING errcode = 'P0001';
+  END IF;
+  SELECT * INTO v_xfer FROM public.registration_transfers WHERE id = input_transfer_id FOR UPDATE;
+  IF NOT FOUND THEN RETURN QUERY SELECT 'not_found'::text; RETURN; END IF;
+  IF v_xfer.from_player_id <> v_player_id THEN RETURN QUERY SELECT 'forbidden'::text; RETURN; END IF;
+  IF v_xfer.status <> 'pending' THEN RETURN QUERY SELECT 'not_pending'::text; RETURN; END IF;
+  -- An admin can still cancel it (admin_cancel_transfer).
+  IF private.event_locked(v_xfer.tournament_id) THEN
+    RETURN QUERY SELECT 'transfers_closed'::text; RETURN;
+  END IF;
+  UPDATE public.registration_transfers
+     SET status = 'cancelled', closed_reason = 'from_player_cancel', closed_at = now()
+   WHERE id = v_xfer.id;
+  RETURN QUERY SELECT 'cancelled'::text;
+END
+$function$;
+
+CREATE OR REPLACE FUNCTION public.respond_to_team_invite(input_team_id uuid, input_accept boolean)
+ RETURNS TABLE(status text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'extensions'
+AS $function$
+declare
+  v_lock record;
+begin
+  set local statement_timeout = '30s';
+  perform set_config('app.audit_source', 'respond_to_team_invite', true);
+
+  if auth.uid() is null then
+    raise exception 'not_authenticated' using errcode = 'P0001';
+  end if;
+
+  select * into v_lock from private.lock_team(input_team_id);
+  if v_lock.team is null or (v_lock.partner).player_id is distinct from auth.uid() then
+    return query select 'not_found'::text; return;
+  end if;
+  if (v_lock.partner).accepted_at is not null then
+    return query select 'not_pending'::text; return;
+  end if;
+  if private.event_locked((v_lock.tournament).id) then
+    return query select 'registration_closed'::text; return;
+  end if;
+  -- Accepting claims the account (D-021); declining never needs to (D-022).
+  if input_accept is true and exists (
+    select 1 from public.partner_invites pi
+     where pi.player_id = auth.uid() and pi.account_acknowledged_at is null
+  ) then
+    return query select 'account_not_acknowledged'::text; return;
+  end if;
+  if (v_lock.tournament).status = 'completed'
+     or coalesce(public.tournament_start_ts((v_lock.tournament).id) <= now(), false) then
+    return query select 'tournament_started'::text; return;
+  end if;
+  if input_accept is true and private.needs_levelling(auth.uid()) then
+    return query select 'needs_level'::text; return;
+  end if;
+
+  if input_accept is true then
+    update public.registrations r set accepted_at = now() where r.id = (v_lock.partner).id;
+    return query select 'accepted'::text; return;
+  end if;
+
+  perform private.cancel_team_rows(input_team_id, 'partner_declined');
+  return query select 'declined'::text;
+end
+$function$;
+
+-- ── 5. No schedule before the lock ────────────────────────────────────────
 
 -- The schedule is drawn from the final list, so nothing can leave it out of
 -- date. Deletes are refused too: a schedule save deletes then inserts, so a

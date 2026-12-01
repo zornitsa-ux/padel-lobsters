@@ -69,6 +69,7 @@ export default function TeamSignup({
           candidates={candidates}
           getPlayer={getPlayer}
           displayName={displayName}
+          locked={closed}
         />
       ) : closed ? (
         <RegistrationClosedNotice />

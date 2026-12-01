@@ -100,6 +100,7 @@ export type RespondInviteStatus =
   | 'tournament_started'
   | 'account_not_acknowledged'
   | 'needs_level'
+  | 'registration_closed'
 
 export interface TeamInvite {
   teamId: string

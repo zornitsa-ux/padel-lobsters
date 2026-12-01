@@ -21,7 +21,7 @@ import { useMyKingOfCourt } from './kingOfCourt/useKingOfCourtTeams'
 import MyStartingCourtCard from './kingOfCourt/MyStartingCourtCard'
 import { buildMyTournamentView, myFinalPlacing } from './nextMatch'
 import type { EventPhase } from './eventPhase'
-import { isEventFinished } from './eventPhase'
+import { isEventFinished, isEventLocked } from './eventPhase'
 import type { NormalisedTournament } from '../../lib/normalise'
 import type { EventNavigate } from './eventHelpers'
 import { Button } from '../../components/ui/Button'
@@ -156,6 +156,7 @@ export default function MyTournament({ tournament, onNavigate }: Props) {
       viewerId={claimedId}
       tournamentId={tournament.id}
       isCompleted={isEventFinished({ tournament })}
+      locked={isEventLocked({ tournament })}
       candidates={candidates}
       getPlayer={getPlayer}
       displayName={(p) => (p.name || '').trim()}

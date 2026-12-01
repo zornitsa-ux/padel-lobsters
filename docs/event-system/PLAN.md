@@ -305,6 +305,9 @@ cancels and transfers 12 hours earlier than today.
     (`change_team_partner`, admin side) stays open after the lock: it is
     that preset's replace until it gets one (EV-D12). A preset that records
     matches (a team Americano) closes it at the lock: Replace covers it.
+  - From the lock a player changes nothing (Jon, 1 Dec: EV-D12): declining
+    a transfer, withdrawing their own offer and answering a team invite are
+    refused too, and the Info tab hides those actions (#236).
   - The full list of codes is in C-9.
   - Payments (`set_registration_payment`) are untouched (Principle 6).
 - **No schedule before the lock.** A trigger on `matches` refuses an insert
