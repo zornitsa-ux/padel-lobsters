@@ -377,3 +377,92 @@ cancels and transfers 12 hours earlier than today.
   partner change (`change_team_partner`), not a replace.
 - **Linking a guest to an account** once they sign up.
 - **A level guess for guests,** for the Mexicano draw (step 3b).
+
+---
+
+## Step 3b: Mexicano
+
+A solo format drawn round by round from the standings (DESIGN §9). Decisions
+EV-D14 to EV-D19; interfaces C-10 to C-14.
+
+| #    | Task                  | What ships                                                                                                                                                                                                                                                                                       |
+| ---- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| EV15 | Mexicano preset       | Migration: `mexicano` allowed, solo only; `private.records_matches` in `admin_replace_player` and `change_team_partner` (C-10). Preset and parts, standings rule (C-14), scores up to 24 in total, live standings, phase and to-dos. Form option stays hidden. DB test. Needs `npm run release`. |
+| EV16 | Round-by-round draw   | `drawRound` (C-11) with tests; the draw screen; `admin_save_mexicano_round` (C-13) writing the round and its run (C-12); broadcast. The You tab and next-match say when the next round isn't drawn yet. Turns the form option on. DB test. Needs `npm run release`.                              |
+| EV17 | Mexicano player stats | `buildPlayerStats` counts Mexicano matches as played, won and lost, and leaves their points out (EV-D19). No migration.                                                                                                                                                                          |
+
+**Order:** after step 3a (EV14 released): Mexicano relies on the lock and on
+Replace. EV15, its release, then EV16 and its release. EV17 any time after
+EV15. Copy goes to Jon in review. The two open points in DESIGN §9 are
+Jon's before EV15 (standings) and EV16 (the draw).
+
+### EV15
+
+- **Migration.** `tournaments_format_check` adds `mexicano`;
+  `tournaments_mexicano_is_individual` (as `tournaments_signup_only_is_individual`).
+  `private.records_matches(format)` (C-10) replaces the `lobster_matching`
+  tests in `admin_replace_player` and `change_team_partner`. Grants, types.
+  DB test `supabase/tests/mexicano.sql`: a solo Mexicano saves, a team one is
+  refused; Replace works on it. `supabase/tests/signup_only.sql` uses
+  `mexicano` as its unknown format today: change it to another word.
+- **Preset (C-10).** `presets.test.ts` lists `mexicano` among the formats
+  that fall back to Americano: move it to its own preset. `formatLabels.ts`
+  already names it "Mexicano". `recordsMatches` covers both drawn plays, so
+  `hasLiveScores`, Scores' Matches tab, `MyTournament`'s rounds, Manage's
+  Scored tile and `EventFormModal`'s Max Players rule follow.
+- **Scores to 24.** `ScoreEntry` caps each side at `MAX_SCORE = 15`. For
+  `maxMatchTotal` 24: each side up to 24 and the two together up to 24; a
+  higher total is refused in the field, as today's cap is.
+- **Standings (C-14).** `computeMexicanoStandings` with unit tests (sit-outs,
+  a draw, a leaver, the head-to-head tie). `Scores.tsx` and
+  `ScoresRankingTab.tsx` pick it by preset; columns show the average.
+- **Live standings.** `resultsWithheld` (`resultsPhase.ts`) already shows
+  them, since `'live'` isn't `'on_reveal'`. Check the Results tab shows from
+  the first scored match.
+- **Phase** (`eventPhase.ts`, DESIGN §9): a preset that draws each round is
+  never `sealed`, and is `revealed` once finished. The overrun rule stays.
+  Tests beside the Americano ones.
+- **To-dos** (`eventTodos.ts`): enter missing scores only; `ratingsOn` and
+  `revealsStandings` already leave the other two out.
+- **Form.** No option yet. Gender mode (Player Mix) isn't asked for a
+  Mexicano (`EventFormModal`), for EV16 to use.
+
+### EV16
+
+- **Remove the dead path first.** `ScheduleGeneratorControls` still has a
+  `format === 'mexicano'` rounds picker from the deleted V1 generators
+  (matchmaking-v2 D-001); it goes, so a Mexicano never reaches the legacy
+  controls.
+- **`drawRound` (C-11)** in `src/features/events/mexicano/`, pure, with
+  tests: courts used, sit-outs (fewest first, never twice running when
+  avoidable, recorded seed), round 1 by level, later rounds by standings,
+  1+4 against 2+3, strongest on the first court, deterministic per seed.
+  Levels come from `toPlayerInput` (`generateSchedule.service.ts`) over
+  `useMmRatings`, as `Schedule.tsx` builds `v2Roster`.
+- **The draw screen** (Schedule tab, admin, from the lock: `Schedule.tsx`
+  shows the draw in place of `MatchmakingContainer` for this preset). Who's
+  in (DESIGN §9), ticks, "Draw round N", the preview, the existing swap mode
+  on the preview, Save. Before the lock it says when the draw opens (EV12).
+  Disabled with a reason while round N-1 has an unscored match.
+- **Save (C-13).** `admin_save_mexicano_round` writes the round and its run
+  together; then `broadcastSchedule` and invalidate the matches, as
+  `useMatches` does after `saveMatches`. DB test
+  `supabase/tests/mexicano_rounds.sql`: each refusal, append-only (earlier
+  rounds untouched), nobody twice in a round, the run row.
+- **Players.** `nextMatch.ts` (`currentRound`, `isSittingOutCurrentRound`)
+  and the You tab: between rounds, "the next round isn't drawn yet"; sitting
+  out this round. Wording to Jon.
+- **Turn the form option on** (`FORMAT_OPTIONS`), with Max Players as for an
+  Americano and no Player Mix.
+- e2e: a Mexicano past the lock, draw round 1, score it, draw round 2.
+
+### EV17
+
+- `src/lib/playerStats.ts`: `buildPlayerStats` takes the tournaments it
+  already reads and, for a Mexicano match, counts it in played, won, lost,
+  form and streaks, but adds nothing to points for and against or the
+  average. Tests for a player with both kinds of match.
+- Head to head and partner records count it as a result only. The Lobster
+  Review (`community/reviewScenarios.ts`) reads standings and points: check
+  what it should read for a Mexicano and ask Jon before changing it. All of
+  this is the stopgap in EV-D19.

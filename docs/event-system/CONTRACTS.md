@@ -245,3 +245,108 @@ private.event_locked(input_tournament_id uuid, input_now timestamptz default now
   it (EV-D12).
 - Client (EV12): `isEventLocked({ tournament, now })` beside `isEventFinished`,
   tested against shared cases, as C-4.
+
+## C-10 Mexicano preset (EV15)
+
+`presets.ts` gains:
+
+```ts
+export const MEXICANO_PRESET = {
+  id: 'mexicano',
+  format: 'mexicano',
+  entry: 'individual',
+  play: 'drawn_each_round',
+  scoring: 'points_to_24',
+  standingsShown: 'live',
+  ratings: 'off',
+  oscars: true,
+} as const satisfies EventPreset
+
+export const recordsMatches // play is 'rounds_drawn_up_front' or 'drawn_each_round'
+export const drawsEachRound: ({ format }) => boolean // play === 'drawn_each_round'
+export const maxMatchTotal: ({ format }) => number | null // 24 for points_to_24, else null
+```
+
+- `EventPreset` widens: `play` adds `'drawn_each_round'`, `scoring` adds
+  `'points_to_24'`, `standingsShown` adds `'live'`. `ranksEntries` and
+  `revealsStandings` need no change (`'live'` isn't `'on_reveal'`).
+- `FORMAT_OPTIONS` (`eventFormat.ts`) leaves Mexicano out until EV16 adds
+  it: the preset exists before the draw does.
+- **Database:** `tournaments_format_check` allows `mexicano`;
+  `tournaments_mexicano_is_individual` keeps it solo. A SQL helper
+  `private.records_matches(format text) returns boolean` (format in
+  `lobster_matching`, `mexicano`, or null) replaces the `lobster_matching`
+  tests in `admin_replace_player` (`no_matches`) and `change_team_partner`
+  (EV12), so Replace works on a Mexicano.
+
+## C-11 The draw (EV16)
+
+`src/features/events/mexicano/drawRound.ts`, pure:
+
+```ts
+export function drawRound(input: {
+  round: number // 1-based
+  inPlayerIds: string[] // who's in, after the organizer's ticks
+  courts: string[] // the event's court names, in order
+  levels: Record<string, number> // mu, from toPlayerInput (EV-D16)
+  standings: MexicanoStanding[] // C-14 order; empty for round 1
+  sitCounts: Record<string, number> // sit-outs so far, from the runs
+  satLastRound: string[] // from the last run
+  seed: number
+}): MexicanoDraw
+
+export type MexicanoDraw = {
+  round: number
+  seed: number
+  inPlayerIds: string[]
+  sitters: string[]
+  courts: { court: string; team1: [string, string]; team2: [string, string] }[]
+}
+```
+
+- Courts used: `min(courts.length, floor(in / 4))`; the rest sit.
+- Sitters: fewest `sitCounts` first; anyone in `satLastRound` only when
+  there's no other way; ties by the seeded shuffle (`createRng(seed)` from
+  the matchmaker's `rng.ts`).
+- Order of the players who play: round 1 by `levels` (high first); later by
+  `standings`, then level, then the shuffle. Cut into fours, the first four
+  on `courts[0]`. In each four: 1st and 4th against 2nd and 3rd.
+- Deterministic: the same input gives the same draw. Seed:
+  `hashSeed(`${tournamentId}:${round}`)`.
+
+## C-12 The run record (EV16)
+
+One `schedule_runs` row per saved round, through the RPC in C-13:
+`config = { "format": "mexicano", "round": N }`, `seed` as drawn, `report` =
+the `MexicanoDraw` (who was in, who sat, the courts as drawn). The next
+round's list and sit counts are read from these rows.
+
+## C-13 Saving a round (EV16)
+
+```sql
+public.admin_save_mexicano_round(input_tournament_id uuid, input_draw jsonb)
+  returns table(status text, round integer)
+```
+
+- Admin only; `app.audit_source` = `admin_save_mexicano_round`. Locks the
+  event row.
+- Refusals, in order: `not_found`; `not_mexicano` (format); `not_locked`
+  (C-9); `wrong_round` (N isn't one more than the highest saved round);
+  `round_unscored` (a match of round N-1 isn't scored, `private.match_scored`);
+  `invalid_draw` (a court not of four distinct players, a player not
+  registered and not in the event's matches, or a guest's id unknown).
+- On `saved`: inserts round N's matches (`completed = false`) and the run
+  row in one transaction. `matches_one_place_per_round` and
+  `matches_refuse_before_lock` (C-9) still hold.
+- The client broadcasts the schedule after a save (`broadcastSchedule`), as
+  `saveMatches` callers do.
+
+## C-14 Mexicano standings (EV15)
+
+`src/lib/standings.ts` gains `computeMexicanoStandings(tournamentId,
+matches, playerIds)`, beside `computeTournamentStandings`: the same rows
+(`played`, `won`, `lost`, points for and against) plus `average` and
+`winShare`, sorted by `average`, then `winShare` (a draw is half a win),
+then head to head. A player with no scored match: see DESIGN §9 "Open for
+Jon". Scores and the Results tab pick the function by preset
+(`scoring === 'points_to_24'`).

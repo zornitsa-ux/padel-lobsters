@@ -196,3 +196,53 @@ from the matches cover fixing who played), and the player signup gate in
 EV-D1 and C-7 (closed at the lock, not at the end). King of the Court has no
 schedule: until it gets one, an admin partner change after the lock is how
 it replaces a player (PLAN, step 3a "Later").
+
+## EV-D14 Mexicano: no rounds setting (2026-12-01)
+
+**Decision (Jon):** a Mexicano has no number of rounds. The event keeps its
+duration, and the organizer draws round by round until time is up.
+
+**Why:** each round is drawn from the standings after the last, so a count
+set ahead would only be a guess. Time is what the club books.
+
+## EV-D15 Mexicano: always to 24 points (2026-12-01)
+
+**Decision (Jon):** every match is played to 24 points in total; there is no
+setting. A total below 24 is accepted, for a match stopped at the time cap.
+
+**Why:** one rule everyone knows, and the time cap is how the night keeps
+to its booking.
+
+## EV-D16 Mexicano: round 1 by the matchmaker's level (2026-12-01)
+
+**Decision (Jon):** round 1 groups players by the level the Americano
+matchmaker uses: the learned rating, else the Playtomic level.
+
+**Why:** there are no standings before round 1, and the learned rating is
+the best guess the app has. One level for both formats.
+
+## EV-D17 Mexicano: sit-out ties broken by a recorded shuffle (2026-12-01)
+
+**Decision (Jon):** who sits out goes to those who have sat least. Ties are
+broken by a seeded shuffle, and the seed is recorded with the draw.
+
+**Why:** fair over the night, and a draw can be checked afterwards from its
+seed.
+
+## EV-D18 Mexicano: ranked by average points per match (2026-12-01)
+
+**Decision (Jon):** the standings, for the draw and for the final ranking,
+rank by average points per match, then win share (wins over matches played,
+a 12–12 draw counting half), then head to head.
+
+**Why:** sit-outs and players who leave early play different numbers of
+matches, so totals would reward staying on court rather than playing well.
+
+## EV-D19 Mexicano in player stats: results only, for now (2026-12-01)
+
+**Decision (Jon):** a Mexicano match counts in player stats as played, won
+or lost. Its points stay out of point totals and averages.
+
+**Why:** a match to 24 and an Americano match to a time limit score on
+different scales, so mixing their points would skew averages. A stopgap:
+Jon wants player stats revisited for the new event types later.

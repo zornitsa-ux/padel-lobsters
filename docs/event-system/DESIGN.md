@@ -164,14 +164,14 @@ shared rule.
 
 A preset is a fixed set of parts (C-3):
 
-| Part            | Americano (`lobster_matching`)            | King of the Court (`king_of_court`) | Signup only (`signup_only`) |
-| --------------- | ----------------------------------------- | ----------------------------------- | --------------------------- |
-| Entry           | solo                                      | team (pair)                         | solo                        |
-| Play            | rounds, rotating partners, drawn up front | not recorded in the app             | none                        |
-| Scoring         | points per match                          | final placings                      | none                        |
-| Standings shown | on reveal                                 | on save                             | none                        |
-| Ratings         | on                                        | off                                 | off                         |
-| Extras          | Oscars, raffle                            | Oscars, raffle                      | raffle                      |
+| Part            | Americano (`lobster_matching`)            | King of the Court (`king_of_court`) | Signup only (`signup_only`) | Mexicano (`mexicano`, step 3b)     |
+| --------------- | ----------------------------------------- | ----------------------------------- | --------------------------- | ---------------------------------- |
+| Entry           | solo                                      | team (pair)                         | solo                        | solo                               |
+| Play            | rounds, rotating partners, drawn up front | not recorded in the app             | none                        | drawn round by round, by standings |
+| Scoring         | points per match                          | final placings                      | none                        | points per match, to 24            |
+| Standings shown | on reveal                                 | on save                             | none                        | live                               |
+| Ratings         | on                                        | off                                 | off                         | off                                |
+| Extras          | Oscars, raffle                            | Oscars, raffle                      | raffle                      | Oscars, raffle                     |
 
 Signup only (EV-D9) is an event the app signs people up for and nothing
 else: no Schedule, Results ranking or Oscars, and players see no format line.
@@ -212,8 +212,9 @@ Signup only has no to-dos: it is wrapped up once finished.
 ## 7. Later, not in this plan
 
 Signups closed (close time), cancelled events, minimums, walk-ins (beyond
-replacing a no-show, §8), round-by-round draws, live standings, more presets. Each gets its own plan or
-plan section when it starts.
+replacing a no-show, §8), more presets. Each gets its own plan or plan
+section when it starts. Round-by-round draws and live standings arrive with
+Mexicano (§9).
 
 ## 8. Replace a no-show (step 3a)
 
@@ -260,3 +261,89 @@ matches (Americano).
 - **Signed out,** no page shows a player name: anon reads no player table or
   view, the guest event page shows event facts only, and link previews and
   share images read event columns only (`api/_lib/eventPreview.ts`).
+
+## 9. Mexicano (step 3b)
+
+A solo format drawn one round at a time from the standings, so each round
+puts players of a similar night together. Rules from the event model (Jon,
+25 Nov) and Jon's calls of 1 Dec (EV-D14 to EV-D19).
+
+Where it sits in the Principles: the list is in charge until the lock, as for
+every event. Round 1 is drawn from the list at the lock. From then on the
+schedule is in charge: each round is drawn from who is still in, and a drawn
+round changes only by Replace (§8). Nobody redraws.
+
+### The night
+
+- **No rounds setting** (EV-D14). The event keeps its date, time and
+  duration. The organizer draws a round, it is played and scored, then they
+  draw the next, until time is up.
+- **Draw round N** (Schedule tab, organizer only). The screen opens on the
+  list of who's in:
+  - Round 1: every `registered` player at the lock.
+  - Round N > 1: the last draw's list (recorded in its run, C-12). A player
+    Replace took out of the last round is swapped for whoever took their
+    place.
+  - The organizer unticks anyone who has gone, and can tick back anyone
+    registered or in the event's matches. Nobody else joins here: a newcomer
+    comes in by Replace (§8).
+- **The draw** (C-11), shown before it is saved:
+  - Courts used: the event's courts, at most one per four players in.
+  - Sit-outs: the players to sit are those who have sat least. Nobody sits
+    two rounds running when that can be avoided. Ties are broken by a seeded
+    shuffle, and the seed is recorded with the draw (EV-D17).
+  - Order: round 1 by level, the level the Americano matchmaker uses
+    (learned rating, else Playtomic level: EV-D16). Later rounds by the
+    standings (EV-D18).
+  - Courts: the order is cut into groups of four, the strongest group on the
+    first court. In each group, 1st and 4th play 2nd and 3rd.
+- **Swaps before saving.** The organizer can swap two players in the unsaved
+  draw, using the swap mode the Schedule tab already has for a generated
+  schedule (tap one player, then another; `validateSchedule` warns of a
+  player twice in the round). Then Save.
+- **Save writes only the new round** (C-13): its matches and its run, in one
+  transaction. Nothing else in the schedule moves: not `saveMatches`'
+  delete-and-rewrite, and the "Edit existing schedule" path is not offered.
+  Round N+1 can be drawn once every match of round N is scored.
+- **Players** see their next match once it's drawn. Between rounds, the You
+  tab and the next-match card say the next round isn't drawn yet. A player
+  sitting out sees that they sit this round.
+
+### Scoring and standings
+
+- **To 24 points** (EV-D15). Each match is played to 24 points in total, or
+  until the time cap: any total up to 24 is accepted. Only organizers enter
+  scores.
+- **Standings are live** for everyone, from the first scored match: no
+  reveal. They rank by average points per match, then win share (wins over
+  matches played, a 12–12 draw counting half), then head to head (EV-D18).
+- **No player is lost between rounds.** A player who leaves keeps their
+  matches and their place in the standings.
+- **Ratings are off.** A Mexicano is not a rated event, so it doesn't count
+  as a played rated night (EV-D8), like King of the Court.
+- **Player stats** count a Mexicano match as played, won or lost; its points
+  stay out of point totals and averages (EV-D19, a stopgap).
+
+### Lifecycle
+
+| Phase      | Mexicano                                                                      |
+| ---------- | ----------------------------------------------------------------------------- |
+| `open`     | until round 1 is drawn                                                        |
+| `set`      | round 1 drawn before the event day (a morning event, locked the night before) |
+| `live`     | on the day, from round 1, including between rounds                            |
+| `sealed`   | never: every drawn match scored only means the next round can be drawn        |
+| `revealed` | once finished (the end time, with the overrun rule): there's no reveal        |
+
+- **To-dos:** enter missing scores only. No Apply ratings, no reveal. It is
+  wrapped up once finished with every drawn match scored.
+- **Oscars and the raffle** as for an Americano. Gender mode isn't asked: the
+  draw doesn't read it.
+
+### Open for Jon
+
+- **A player with no scored match yet** (sat out round 1, or ticked back in)
+  has no average, so the standings can't place them for the next draw.
+  Recommended: they count as the field's average for the draw only, and sit
+  last in the shown standings until they play.
+- **Ties after head to head**, for the draw: by level, then the seeded
+  shuffle. Shown standings keep a tie as a shared place.
