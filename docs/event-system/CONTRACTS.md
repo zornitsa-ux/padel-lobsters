@@ -203,7 +203,8 @@ public.admin_replace_player(
   raises `schedule_changed` and changes nothing.
 - **Limits:** only a registered player can be replaced, so a sub who leaves
   can't be (Jon's rule; revisit if it happens). Nothing clears the no-show
-  mark; a redraw leaves no-shows out (EV-D11), so it stays true.
+  mark. A full redraw on the night isn't planned for (EV-D11): it would
+  draw from the registrations again.
 
 ### Nobody twice in a round
 

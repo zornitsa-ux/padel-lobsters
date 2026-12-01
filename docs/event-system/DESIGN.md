@@ -205,8 +205,9 @@ matches (Americano).
   Someone who left halfway gets no mark.
 - **The player in** is a member (an active account with a level, as every
   spot needs) or a guest.
-- **A redraw leaves out no-shows.** It draws from the registered players
-  without `no_show_at`.
+- **Slot for slot.** The player in takes each of the player out's unscored
+  places, whatever their level. A redraw on the night isn't part of the
+  design (EV-D11).
 - **A guest** is a `players` row with status `guest`: the first name the admin
   types, no email, no account, never registered. Guests stay out of member
   lists, pickers, Community, profiles, emails, signup name checks and anything

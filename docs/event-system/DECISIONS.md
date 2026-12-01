@@ -147,7 +147,10 @@ Added the same day (Jon):
 
 - **From the start only.** Someone replaced ahead of the night is a transfer,
   never a guest: the replace refuses before the event's start.
-- **A redraw leaves out no-shows.**
+- **The guest fills each of the no-show's spots,** even at a different
+  level. Matches with a guest don't count for ratings, so an uneven match
+  costs nobody their rating. No redraw on the night and no logic to block
+  one: it has never been needed, and admins won't redraw by then.
 - **A member sub needs a level,** as every spot and transfer does: they are
   rated, and one rule for everyone on a court is the predictable one. A guest
   needs none, because a guest's matches are never rated.
