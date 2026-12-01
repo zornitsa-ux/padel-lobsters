@@ -56,7 +56,7 @@ export default function TeamCard({
           />
         )}
       </div>
-      <TeamStatusLine entry={entry} isCaptain={isCaptain} otherName={otherName} />
+      <TeamStatusLine entry={entry} isCaptain={isCaptain} otherName={otherName} locked={locked} />
       {!locked && !entry.confirmed && isCaptain && (
         <CaptainPendingActions
           entry={entry}
@@ -77,13 +77,23 @@ function TeamStatusLine({
   entry,
   isCaptain,
   otherName,
+  locked,
 }: {
   entry: TeamEntry
   isCaptain: boolean
   otherName: string
+  locked: boolean
 }) {
   const waitlisted = entry.status === 'waitlist'
   const tone = waitlisted ? 'text-lob-warning-strong' : 'text-lob-muted'
+  // From the lock nobody can accept, so the team stands as it is (EV-D12).
+  if (!entry.confirmed && locked) {
+    return (
+      <p className={`text-sm ${tone}`}>
+        {waitlisted ? "You're both on the waitlist." : 'Your team is registered.'}
+      </p>
+    )
+  }
   if (!entry.confirmed) {
     const line = isCaptain
       ? `Waiting for ${otherName} to accept`

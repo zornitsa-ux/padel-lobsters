@@ -370,9 +370,30 @@ describe('team card from the lock (EV-D12, #236)', () => {
     atTheLock()
     renderInfo()
 
-    expect(screen.getByText(/waiting for bob to accept/i)).not.toBeNull()
+    expect(screen.getByText('Your team is registered.')).not.toBeNull()
     expect(screen.queryByRole('button', { name: 'Change partner' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Cancel team' })).toBeNull()
+  })
+
+  it('shows an unaccepted team as registered to its captain and partner', () => {
+    mine({ partnerAccepted: false })
+    atTheLock()
+    renderInfo()
+    expect(screen.getByText('Your team is registered.')).not.toBeNull()
+    expect(screen.queryByText(/waiting for bob to accept/i)).toBeNull()
+    cleanup()
+
+    theirs({ partnerAccepted: false })
+    renderInfo()
+    expect(screen.getByText('Your team is registered.')).not.toBeNull()
+    expect(screen.queryByText(/has entered you as their partner/i)).toBeNull()
+  })
+
+  it('shows admins an unaccepted team with no waiting line', () => {
+    mine({ partnerAccepted: false })
+    atTheLock()
+    renderInfo({ isAdmin: true })
+    expect(screen.queryByText(/waiting for .* to accept/i)).toBeNull()
   })
 
   it('offers a pending partner no accept or decline', () => {

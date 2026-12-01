@@ -92,6 +92,7 @@ export default function TeamLists({
       })}
       onCancel={locked ? undefined : () => void cancel(entry)}
       canChangePartner={partnerChangeOpen}
+      locked={locked}
       onConfirm={
         !locked && entry.status === 'waitlist'
           ? () => void adminPromoteTeam({ tournamentId, teamId: entry.team.id })

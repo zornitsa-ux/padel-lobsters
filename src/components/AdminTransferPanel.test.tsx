@@ -53,6 +53,16 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+describe('AdminTransferPanel from the lock (EV-D12)', () => {
+  it('keeps Cancel offer and drops Force accept', () => {
+    // No date counts as locked, as in the database.
+    render(<AdminTransferPanel tournament={{ id: 't1', name: 'Social' }} onClose={vi.fn()} />)
+
+    expect(screen.getAllByRole('button', { name: 'Cancel offer' })).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: 'Force accept' })).toBeNull()
+  })
+})
+
 describe('AdminTransferPanel', () => {
   it('lists each pending transfer as a row', () => {
     renderPanel()

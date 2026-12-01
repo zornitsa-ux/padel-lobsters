@@ -24,6 +24,8 @@ interface TeamRowProps {
   onCancel?: () => void
   onConfirm?: () => void
   canChangePartner: boolean
+  /** From the lock the team is shown as confirmed, accepted or not (EV-D12). */
+  locked: boolean
 }
 
 export default function TeamRow({
@@ -38,8 +40,15 @@ export default function TeamRow({
   onCancel,
   onConfirm,
   canChangePartner,
+  locked,
 }: TeamRowProps) {
   const [changing, setChanging] = useState(false)
+  const shownConfirmed = entry.confirmed || locked
+  const partnerLine = entry.confirmed
+    ? `${partnerName} accepted`
+    : locked
+      ? partnerName
+      : `Waiting for ${partnerName} to accept`
 
   return (
     <ListRow>
@@ -47,10 +56,12 @@ export default function TeamRow({
         <RankMarker rank={rank} kind={entry.status === 'waitlist' ? 'waitlist' : 'position'} />
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-sm text-lob-dark truncate">{label}</p>
-          <p className={`text-xs ${entry.confirmed ? 'text-lob-success' : 'text-lob-warning'}`}>
-            {entry.confirmed ? `${partnerName} accepted` : `Waiting for ${partnerName} to accept`}
+          <p className={`text-xs ${shownConfirmed ? 'text-lob-success' : 'text-lob-warning'}`}>
+            {partnerLine}
           </p>
-          {notSignedInHint && <p className="text-xs text-lob-warning">{notSignedInHint}</p>}
+          {notSignedInHint && !locked && (
+            <p className="text-xs text-lob-warning">{notSignedInHint}</p>
+          )}
         </div>
         <PaymentStatusBadge paymentStatus={entry.captain.paymentStatus} />
         {onConfirm && (

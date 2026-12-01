@@ -268,6 +268,11 @@ answering an offer, or an admin force-accepting one, closes it
   the lock inserts the new partner accepted (`accepted_at = now()`); before
   the lock they accept as before.
 - **Stays open to players:** `set_registration_payment` (Principle 6).
+- **Display from the lock:** a team whose partner never accepted shows as
+  registered (no waiting line), since nobody can accept from then on.
+- **Limit, fixed by hand:** moving an event's start later after its schedule
+  is saved puts it back before the lock, with the old schedule still there
+  (the trigger refuses deleting it). Only an emergency does this (Jon, 1 Dec).
 - **No schedule before the lock:** `matches_refuse_before_lock`, a trigger
   before insert or delete on `matches`, raises `not_locked`. A save deletes
   then inserts, so a refused save leaves the schedule as it was; `saveMatches`
