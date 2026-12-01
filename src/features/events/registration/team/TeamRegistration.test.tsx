@@ -179,8 +179,14 @@ beforeEach(() => {
   registrations = [reg('r1', 'p2', 'tm1', 'registered'), reg('r2', 'p3', 'tm1', 'registered')]
   m.confirm.mockResolvedValue(true)
   m.checkEmail.mockResolvedValue('ok')
+  // Before the fixture event's 12-hour transfer cutoff, whatever today is.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 10, 20, 12))
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 describe('team join card', () => {
   it('keeps submit disabled until consent is ticked and name, email and level are filled', () => {
