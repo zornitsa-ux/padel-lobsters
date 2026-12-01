@@ -51,6 +51,19 @@ describe('isMatchScored and holdsResult: shared cases (C-8)', () => {
   )
 })
 
+// The JSON can only say null; a row read from the client may leave keys out.
+describe('isMatchScored and holdsResult: missing fields count as null', () => {
+  it.each([
+    [{}, false, false],
+    [{ completed: true }, false, true],
+    [{ score2: 0 }, false, true],
+    [{ completed: true, score1: 6 }, false, true],
+  ])('%o', (match, scored, holds) => {
+    expect(isMatchScored(match)).toBe(scored)
+    expect(holdsResult(match)).toBe(holds)
+  })
+})
+
 describe('allMatchesScored', () => {
   it('is false for an empty schedule — there is nothing to seal', () => {
     expect(allMatchesScored([])).toBe(false)

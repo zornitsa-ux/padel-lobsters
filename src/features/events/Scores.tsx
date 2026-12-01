@@ -101,11 +101,11 @@ export default function Scores({ tournament, onNavigate }: ScoresProps) {
     if (!tournament) return []
     const standings = eventStandings({
       tournamentId: tournament.id,
-      matches,
+      matches: allMatches,
       registrations: regsData,
     })
     return withPlayers({ standings, players })
-  }, [matches, regsData, tournament, players])
+  }, [allMatches, regsData, tournament, players])
 
   // Group matches by round, then sort within each round by court number
   // (Court 1 first, Court 8 last) to match the order scores were entered.

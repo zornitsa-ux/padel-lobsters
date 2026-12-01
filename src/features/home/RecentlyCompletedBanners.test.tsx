@@ -201,3 +201,29 @@ describe('RecentlyCompletedBanners — the final ranking (EV-D13)', () => {
     expect(screen.getByText('Katherine Johnson')).toBeTruthy()
   })
 })
+
+describe('RecentlyCompletedBanners — a winner not in the player list', () => {
+  it('names nobody rather than the runner-up', () => {
+    render(
+      <RecentlyCompletedBanners
+        recentlyCompleted={[
+          {
+            id: 't1',
+            name: 'Saturday Lobster',
+            status: 'completed',
+            resultsSharedAt: '2026-07-25T00:00:00Z',
+            format: 'lobster_matching',
+          },
+        ]}
+        getTournamentMatches={() => matches}
+        getTournamentRegistrations={() => registrations}
+        players={players.filter((p) => p.id !== 'p1')}
+        teamResults={new Map()}
+        isAdmin={false}
+        onNavigate={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByText(/winner/i)).toBeNull()
+  })
+})

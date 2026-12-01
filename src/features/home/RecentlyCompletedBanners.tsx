@@ -2,7 +2,7 @@ import React from 'react'
 import { resultsWithheld } from '../events/resultsPhase'
 import { isKingOfTheCourt } from '../events/eventFormat'
 import { ranksEntries } from '../events/presets'
-import { eventStandings, withPlayers } from '../events/eventStandings'
+import { eventStandings } from '../events/eventStandings'
 import { eventClimbers, eventWinner, teamResultLabel } from '../events/kingOfCourt/kotcPlayer'
 import type { TeamResultsByEvent } from '../events/kingOfCourt/kotcPlayer'
 import BiggestClimberLine from '../events/kingOfCourt/BiggestClimberLine'
@@ -88,15 +88,13 @@ export default function RecentlyCompletedBanners<T extends CompletedTournament>(
         // players already saw their own match scores live, so only the final
         // "who won" line is withheld here.
         const withheld = resultsWithheld({ tournament: t, isAdmin })
-        const [first] = withPlayers({
-          standings: eventStandings({
-            tournamentId: t.id,
-            matches: getTournamentMatches(t.id),
-            registrations: getTournamentRegistrations(t.id),
-          }),
-          players,
+        const [first] = eventStandings({
+          tournamentId: t.id,
+          matches: getTournamentMatches(t.id),
+          registrations: getTournamentRegistrations(t.id),
         })
-        const winner = first?.player
+        // No winner line, rather than the runner-up, if the winner isn't in the list.
+        const winner = first && players.find((p) => String(p.id) === first.id)
 
         return (
           <CompletedBanner

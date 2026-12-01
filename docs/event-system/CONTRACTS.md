@@ -264,8 +264,9 @@ export function eventStandings({ tournamentId, matches, registrations }): Player
 `src/features/events/eventStandings.ts`. Seeds the registered players who
 aren't no-shows (`standingsSeedIds`, EV-D13), adds whoever is in the event's
 scored matches, and sorts by points, then wins, then head to head
-(`computeTournamentStandings`). Every screen that ranks an event reads it:
-Scores, Past events, the Home winner and the You tab's placing (`placingIn`).
+(`computeTournamentStandings`). Every event screen that ranks an event reads
+it: Scores, Past events, the Home winner and the You tab's placing
+(`placingIn`). The Lobster Review still ranks from the matches alone (#245).
 
 ## C-9 The lock
 
