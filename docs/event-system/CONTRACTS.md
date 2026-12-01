@@ -203,7 +203,18 @@ public.admin_replace_player(
 - **Limits:** only a registered player can be replaced, so a sub who leaves
   can't be (Jon's rule; revisit if it happens). Nothing clears the no-show
   mark. A full redraw on the night isn't planned for (EV-D11): it would
-  draw from the registrations again.
+  draw from the registrations again. A guest typed by mistake stays a guest
+  row with no matches; fixed by hand if ever needed.
+- **Client (EV14):** the admin's registration list on the Info tab, from the
+  lock, offers Replace for each registered player still in a match with no
+  result by the server's rule (`holdsResult` = `private.match_scored`), with
+  active members free in that player's remaining rounds as subs
+  (`replaceOptions.ts`, `ReplacePanel`, `useReplacePlayer`). The page joins
+  the event's live channel while Replace is on offer, so the broadcast
+  reaches everyone. The raised codes
+  (`schedule_changed`, `player_twice_in_round`) come back as statuses
+  (`replaceQueries.ts`). After a replace the matches, registrations and
+  roster are refetched and the schedule is broadcast.
 
 ### Nobody twice in a round
 

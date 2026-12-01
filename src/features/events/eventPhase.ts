@@ -81,6 +81,15 @@ export function isMatchScored(match: PhaseMatch): boolean {
   return Boolean(match.completed) && match.score1 != null && match.score2 != null
 }
 
+/**
+ * The database's rule for a match that keeps its players (`private.match_scored`,
+ * C-8): marked completed, or either score set. Looser than `isMatchScored`, so
+ * Replace is offered only where the server will move the player.
+ */
+export function holdsResult(match: PhaseMatch): boolean {
+  return Boolean(match.completed) || match.score1 != null || match.score2 != null
+}
+
 /** Empty is not "all scored" — an event with no schedule has nothing to seal. */
 export function allMatchesScored(matches: readonly PhaseMatch[]): boolean {
   return matches.length > 0 && matches.every(isMatchScored)

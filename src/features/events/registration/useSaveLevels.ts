@@ -21,7 +21,14 @@ export function useSaveLevels() {
   const { updatePlayer } = usePlayerActions({ session, role })
   const { showToast } = useToast()
   return useCallback(
-    async ({ levels }: { levels: LevelToSave[] }): Promise<boolean> => {
+    async ({
+      levels,
+      outcome = 'nobody was registered',
+    }: {
+      levels: LevelToSave[]
+      /** What didn't happen because of it, for the toast. */
+      outcome?: string
+    }): Promise<boolean> => {
       for (const { playerId, name, level } of levels) {
         try {
           await updatePlayer(playerId, { playtomicLevel: level })
@@ -29,7 +36,7 @@ export function useSaveLevels() {
           const reason = err instanceof LevelRefusal ? ` ${err.message}` : ''
           showToast({
             variant: 'error',
-            message: `Couldn't save ${name}'s level, so nobody was registered.${reason}`,
+            message: `Couldn't save ${name}'s level, so ${outcome}.${reason}`,
           })
           return false
         }

@@ -59,6 +59,10 @@ import { REGISTER_FAILURE_MESSAGES, registrationMessage } from './registrationSt
 import type { EventNavigate } from './eventHelpers'
 import type { NormalisedTournament } from '../../lib/normalise'
 import { isEventFinished, isEventLocked, isRosterHidden } from './eventPhase'
+import { useTournamentSync } from './useTournamentSync'
+import { replaceOptions } from './replaceOptions'
+import { useMatches } from './useMatches'
+import { recordsMatches } from './presets'
 import { registrationClosesLine } from './registrationCloses'
 import type { Player } from '../../lib/normalise'
 import type { NormalisedRegistration } from './registrationQueries'
@@ -186,6 +190,24 @@ export default function Registration({
   // screen until it's put away.
   const locked = tournament != null && isEventLocked({ tournament })
   const rosterHidden = tournament != null && isRosterHidden({ tournament })
+  // Replace (EV14): an admin, from the lock, on an event that records matches.
+  const canReplace = isAdmin && locked && tournament != null && recordsMatches(tournament)
+  const { data: matches = [] } = useMatches(canReplace ? tournament?.id : undefined)
+  // Joins the event's live channel, so the schedule broadcast after a replace
+  // reaches everyone watching it.
+  useTournamentSync({ tournamentId: tournament?.id, enabled: canReplace })
+  const replace = useMemo(
+    () =>
+      canReplace && tournament
+        ? replaceOptions({
+            tournamentId: tournament.id,
+            eventName: tournament.name,
+            matches,
+            players,
+          })
+        : undefined,
+    [canReplace, tournament, matches, players],
+  )
   const { hasTikkie, tikkieLink, costPerEntry } = useMemo(
     () => computePaymentConfig(tournament),
     [tournament],
@@ -630,6 +652,7 @@ export default function Registration({
         <>
           <RegisteredSection
             hidden={rosterHidden}
+            replace={replace}
             locked={locked}
             getPlayer={getPlayer}
             registered={registered}

@@ -19,6 +19,9 @@ import type { NormalisedTournament } from '../../lib/normalise'
 const mockUseApp = vi.fn()
 
 const mockRegisterPlayer = vi.fn()
+let mockMatches: unknown[] = []
+vi.mock('./useTournamentSync', () => ({ useTournamentSync: vi.fn() }))
+vi.mock('./useMatches', () => ({ useMatches: () => ({ data: mockMatches }) }))
 vi.mock('../levelling/useMyLevelling', () => import('../../test/levellingMock'))
 vi.mock('../levelling/useAdminLevelCheck', () => import('../../test/adminLevelMock'))
 vi.mock('./registration/useSaveLevels', () => import('../../test/adminLevelMock'))
@@ -356,6 +359,79 @@ describe('Info tab — the lock (EV-D12)', () => {
     expect(screen.getByRole('button', { name: /register a player/i })).not.toBeNull()
     expect(screen.getAllByRole('button', { name: /cancel registration/i })).toHaveLength(4)
     expect(screen.getAllByRole('button', { name: /transfer spot/i })).toHaveLength(4)
+  })
+})
+
+describe('Info tab — Replace from the lock (EV14)', () => {
+  const atTheLock = () => vi.setSystemTime(new Date(2026, 6, 29, 7))
+  afterEach(() => {
+    mockMatches = []
+  })
+
+  it('offers Replace only for a player still in an unscored match, and marks a no-show', () => {
+    atTheLock()
+    mockMatches = [
+      {
+        id: 'm1',
+        round: 1,
+        team1Ids: ['p0', 'p1'],
+        team2Ids: ['p2', 'p3'],
+        completed: true,
+        score1: 6,
+        score2: 4,
+      },
+      {
+        id: 'm2',
+        round: 2,
+        team1Ids: ['p0', 'p2'],
+        team2Ids: ['p1', 'p3'],
+        completed: false,
+        score1: null,
+        score2: null,
+      },
+    ]
+    registrations = [
+      ...allRegistered().map((r) =>
+        r.playerId === 'p3' ? { ...r, noShowAt: '2026-07-29T17:30:00Z' } : r,
+      ),
+    ]
+
+    renderInfo({ isAdmin: true })
+
+    expect(screen.getAllByRole('button', { name: 'Replace' })).toHaveLength(4)
+    expect(screen.getByText('No-show')).not.toBeNull()
+  })
+
+  it('offers no Replace before the lock, or with no unscored match', () => {
+    mockMatches = [
+      {
+        id: 'm1',
+        round: 1,
+        team1Ids: ['p0', 'p1'],
+        team2Ids: ['p2', 'p3'],
+        completed: false,
+        score1: null,
+        score2: null,
+      },
+    ]
+    renderInfo({ isAdmin: true })
+    expect(screen.queryByRole('button', { name: 'Replace' })).toBeNull()
+    cleanup()
+
+    atTheLock()
+    mockMatches = [
+      {
+        id: 'm1',
+        round: 1,
+        team1Ids: ['p0', 'p1'],
+        team2Ids: ['p2', 'p3'],
+        completed: true,
+        score1: 6,
+        score2: 4,
+      },
+    ]
+    renderInfo({ isAdmin: true })
+    expect(screen.queryByRole('button', { name: 'Replace' })).toBeNull()
   })
 })
 

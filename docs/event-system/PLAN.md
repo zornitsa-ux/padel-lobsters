@@ -359,8 +359,9 @@ cancels and transfers 12 hours earlier than today.
 
 ### EV14
 
-- **Flow.** Registration list (Manage), from the lock: tap a registered
-  player who is in an unscored match, then "Replace". Pick a member
+- **Flow.** The admin's registration list (Info tab: Manage has none, and
+  EV12 keeps the list on screen from the lock for this), from the lock: a
+  registered player who is in an unscored match has "Replace". Pick a member
   (`useMembers`, active and levelled), or type a guest's first name. Confirm
   with `useConfirmOnBehalf`, naming the player out and the player in, before
   calling `admin_replace_player`. Before the lock, Replace isn't offered
