@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
     { id: 'p1', name: 'Ada Lovelace', status: 'active', playtomicLevel: 3.5 },
     { id: 'p2', name: 'Ada Byron', status: 'active', playtomicLevel: 2 },
     { id: 'p9', name: 'Anonymous Crab #9', status: 'deleted', playtomicLevel: null },
+    { id: 'g1', name: 'Sam', status: 'guest', playtomicLevel: null },
     { id: 'me', name: 'Ann Admin', status: 'active', playtomicLevel: 4 },
   ],
 }))
@@ -113,6 +114,14 @@ describe('PlayerDetailPage', () => {
     expect(screen.getByRole('heading', { name: 'Anonymous Crab #9' })).toBeTruthy()
     expect(screen.getByText('This account was deleted.')).toBeTruthy()
     expect(screen.queryByText('A steady lobster.')).toBeNull()
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
+  })
+
+  it('shows a guest as their name and nothing else (EV13)', () => {
+    h.isAdmin = true
+    renderAt('g1')
+    expect(screen.getByRole('heading', { name: 'Sam' })).toBeTruthy()
+    expect(screen.getByText('Guests have no profile.')).toBeTruthy()
     expect(screen.queryAllByRole('button')).toHaveLength(0)
   })
 

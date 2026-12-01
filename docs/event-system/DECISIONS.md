@@ -196,3 +196,14 @@ from the matches cover fixing who played), and the player signup gate in
 EV-D1 and C-7 (closed at the lock, not at the end). King of the Court has no
 schedule: until it gets one, an admin partner change after the lock is how
 it replaces a player (PLAN, step 3a "Later").
+
+## EV-D13 No-shows are left out of the standings (2026-12-01)
+
+**Decision (Jon):** the final ranking lists everyone registered except a
+no-show (a registration with `no_show_at`), then adds whoever is in the
+event's matches. A sub appears from their matches. Someone registered who
+played no match and wasn't replaced still appears last with no games.
+
+**Why:** the schedule is the record of who played (Principle 5). A no-show
+didn't play, and their sub already holds their place in the ranking; listing
+both would show one spot twice.
