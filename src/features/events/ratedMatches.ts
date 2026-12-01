@@ -1,4 +1,5 @@
 import type { MatchResult } from '../matchmaking/domain/types'
+import { isMatchScored } from './eventPhase'
 
 /** The fields Apply ratings reads off a saved match. */
 export interface SavedMatch {
@@ -8,6 +9,7 @@ export interface SavedMatch {
   team2Ids?: readonly (string | number)[] | null
   score1?: number | null
   score2?: number | null
+  completed?: boolean | null
 }
 
 /**
@@ -25,8 +27,8 @@ export function ratedMatches({
   const rated: MatchResult[] = []
   const playerIds = new Set<string>()
   for (const m of matches) {
+    if (!isMatchScored(m)) continue
     const { score1, score2 } = m
-    if (score1 == null || score2 == null) continue
     // Padel is always 2v2, so the pairs are read off positionally.
     const [t1a, t1b] = (m.team1Ids ?? []).map(String)
     const [t2a, t2b] = (m.team2Ids ?? []).map(String)

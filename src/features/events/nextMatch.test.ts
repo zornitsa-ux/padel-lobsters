@@ -305,7 +305,7 @@ describe('myFinalPlacing', () => {
         tournamentId: 't1',
         matches: [],
         playerId: null,
-        registeredPlayerIds: [],
+        registrations: [],
       }),
     ).toBeNull()
   })
@@ -326,8 +326,30 @@ describe('myFinalPlacing', () => {
       tournamentId: 't1',
       matches,
       playerId: 'p1',
-      registeredPlayerIds: ['p1', 'p2', 'p3', 'p4'],
+      registrations: ['p1', 'p2', 'p3', 'p4'].map((playerId) =>
+        mkRegistration({ id: `r-${playerId}`, playerId }),
+      ),
     })
     expect(placing).toEqual({ rank: 1, total: 4 })
+  })
+
+  it('counts a sub and not the no-show they replaced (EV-D13)', () => {
+    const matches = [
+      mkMatch({
+        id: 'm1',
+        tournamentId: 't1',
+        team1Ids: ['p1', 'sub'],
+        team2Ids: ['p3', 'p4'],
+        score1: 6,
+        score2: 2,
+        completed: true,
+      }),
+    ]
+    const registrations = [
+      ...['p1', 'p3', 'p4'].map((playerId) => mkRegistration({ id: `r-${playerId}`, playerId })),
+      mkRegistration({ id: 'r-p2', playerId: 'p2', noShowAt: '2026-12-05T19:30:00Z' }),
+    ]
+    const placing = myFinalPlacing({ tournamentId: 't1', matches, playerId: 'p3', registrations })
+    expect(placing).toEqual({ rank: 3, total: 4 })
   })
 })

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   eventPhase,
   allMatchesScored,
+  holdsResult,
   isMatchScored,
   isPhaseAtLeast,
   visibleEventTabs,
@@ -18,6 +19,7 @@ import {
 } from './eventPhase'
 import type { EventPhase, EventTab, PhaseMatch } from './eventPhase'
 import type { OscarsPhase } from '../oscars/oscarsPhase'
+import scoredCases from '../../../supabase/tests/match_scored_cases.json'
 
 // Fixed clock so `set` vs `live` never depends on the day the suite runs.
 const NOW = new Date(2026, 6, 29) // 2026-07-29, local
@@ -29,21 +31,24 @@ const SHARED = '2026-07-29T21:00:00Z'
 const scored = (score1 = 6, score2 = 3): PhaseMatch => ({ completed: true, score1, score2 })
 const unscored = (): PhaseMatch => ({ completed: false, score1: null, score2: null })
 
-describe('isMatchScored', () => {
-  const cases: Array<[string, PhaseMatch, boolean]> = [
-    ['completed with both scores', { completed: true, score1: 6, score2: 4 }, true],
-    ['a legitimate 0-0', { completed: true, score1: 0, score2: 0 }, true],
-    ['completed but score1 missing', { completed: true, score1: null, score2: 4 }, false],
-    ['completed but score2 missing', { completed: true, score1: 6, score2: null }, false],
-    ['completed with both undefined', { completed: true }, false],
-    ['scores present but not completed', { completed: false, score1: 6, score2: 4 }, false],
-    ['completed null', { completed: null, score1: 6, score2: 4 }, false],
-    ['empty row', {}, false],
-  ]
+type ScoredCase = {
+  name: string
+  completed: boolean | null
+  score1: number | null
+  score2: number | null
+  scored: boolean
+  holdsResult: boolean
+}
 
-  it.each(cases)('%s → %s', (_label, match, expected) => {
-    expect(isMatchScored(match)).toBe(expected)
-  })
+// The same cases supabase/tests/match_scored.sh runs through private.match_scored.
+describe('isMatchScored and holdsResult: shared cases (C-8)', () => {
+  it.each(scoredCases.cases as ScoredCase[])(
+    '$name',
+    ({ scored, holdsResult: holds, ...match }) => {
+      expect(isMatchScored(match)).toBe(scored)
+      expect(holdsResult(match)).toBe(holds)
+    },
+  )
 })
 
 describe('allMatchesScored', () => {

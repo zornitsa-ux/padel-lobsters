@@ -89,18 +89,6 @@ export interface PayableEvent {
   tikkieLink?: string | null
 }
 
-// One row of the per-tournament ranking table. `pf`/`pa` are game points
-// for/against, `pts` is the running total used as the primary sort key.
-export interface RankingRow {
-  player: Player
-  played: number
-  won: number
-  lost: number
-  pf: number
-  pa: number
-  pts: number
-}
-
 export type MatchesByRound = Record<number, NormalisedMatch[]>
 
 const byRegisteredAt = (a: NormalisedRegistration, b: NormalisedRegistration): number =>
@@ -219,56 +207,6 @@ export const getPlayerFirstName = (
 ): string => {
   const p = players.find((x) => x.id === playerId)
   return firstName({ name: p?.name, fallback: '?' })
-}
-
-export const computeRankings = ({
-  matches = [],
-  regs = [],
-  players = [],
-}: {
-  matches?: NormalisedMatch[]
-  regs?: NormalisedRegistration[]
-  players?: Player[]
-}): RankingRow[] => {
-  const registeredRegs = regs.filter((r) => r.status === 'registered')
-  const regPlayerIds = registeredRegs.map((r) => r.playerId)
-
-  const stats: Record<string, RankingRow> = {}
-  regPlayerIds.forEach((id) => {
-    const p = players.find((x) => x.id === id)
-    if (p) stats[id] = { player: p, played: 0, won: 0, lost: 0, pf: 0, pa: 0, pts: 0 }
-  })
-
-  matches.forEach((m) => {
-    const s1 = m.score1
-    const s2 = m.score2
-    if (!m.completed || s1 == null || s2 == null) return
-    const t1won = s1 > s2
-    const t2won = s2 > s1
-
-    ;(m.team1Ids || []).forEach((id: string) => {
-      if (!stats[id]) return
-      stats[id].played++
-      stats[id].pf += s1
-      stats[id].pa += s2
-      stats[id].pts += s1
-      if (t1won) stats[id].won++
-      else if (t2won) stats[id].lost++
-    })
-    ;(m.team2Ids || []).forEach((id: string) => {
-      if (!stats[id]) return
-      stats[id].played++
-      stats[id].pf += s2
-      stats[id].pa += s1
-      stats[id].pts += s2
-      if (t2won) stats[id].won++
-      else if (t1won) stats[id].lost++
-    })
-  })
-
-  return Object.values(stats).sort((a, b) =>
-    b.pts !== a.pts ? b.pts - a.pts : b.won !== a.won ? b.won - a.won : b.pf - b.pa - (a.pf - a.pa),
-  )
 }
 
 export const isMatchVisibleForPlayer = (

@@ -7,12 +7,14 @@
 //    3. Head-to-head (who beat whom more often)
 //
 //  Used by:
-//    - Scores.jsx   (official standings shown to users)
-//    - Players.jsx  (Lobster Review per-tournament ranks)
+//    - eventStandings (Scores, Past events, the Home winner, the You tab)
+//    - reviewScenarios (Lobster Review per-tournament ranks)
 //
 //  Keeping a single helper here prevents the review from claiming a rank
 //  that disagrees with the Scores tab.
 // ─────────────────────────────────────────────────────────────────────────────
+
+import { isMatchScored } from '../features/events/eventPhase'
 
 export interface MatchForStandings {
   tournamentId: string | number
@@ -54,7 +56,7 @@ export function computeTournamentStandings(
   playerIds: (string | number)[] | null = null,
 ): PlayerStanding[] {
   const tMs = (matches || []).filter(
-    (m) => String(m.tournamentId) === String(tournamentId) && m.completed,
+    (m) => String(m.tournamentId) === String(tournamentId) && isMatchScored(m),
   )
   if (tMs.length === 0) return []
 
@@ -123,20 +125,4 @@ export function computeTournamentStandings(
     const bBeatsA = h2h[`${b.id}:${a.id}`] || 0
     return bBeatsA - aBeatsB
   })
-}
-
-/**
- * Convenience wrapper: return 1-based rank for a specific player in a
- * given tournament, or null if they didn't play / don't appear.
- */
-export function rankOfPlayer(
-  playerId: string | number,
-  tournamentId: string | number,
-  matches: MatchForStandings[],
-  playerIds: (string | number)[] | null = null,
-): PlayerRank | null {
-  const standings = computeTournamentStandings(tournamentId, matches, playerIds)
-  if (standings.length === 0) return null
-  const pos = standings.findIndex((s) => String(s.id) === String(playerId))
-  return pos >= 0 ? { rank: pos + 1, total: standings.length } : null
 }

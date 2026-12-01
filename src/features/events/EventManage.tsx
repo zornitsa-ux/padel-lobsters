@@ -8,7 +8,7 @@ import { StatGrid } from '../../components/ui/StatGrid'
 import { useMatches } from './useMatches'
 import { useRegistrations } from './useRegistrations'
 import { useEventPhase } from './useEventPhase'
-import { allMatchesScored, isMatchScored, isRunOfShowVisible } from './eventPhase'
+import { isRunOfShowVisible, scoringProgress } from './eventPhase'
 import { recordsMatches } from './presets'
 import RunOfShow from './RunOfShow'
 import type { NormalisedTournament } from '../../lib/normalise'
@@ -95,8 +95,7 @@ function Overview({ tournament }: { tournament: NormalisedTournament }) {
 
   const registered = regsData.filter((r) => r.status === 'registered')
   const unpaid = registered.filter((r) => isUnpaid(r.paymentStatus))
-  const scoredCount = matches.filter(isMatchScored).length
-  const sealed = allMatchesScored(matches)
+  const { scored: scoredCount, all: sealed } = scoringProgress({ matches })
   // King of the Court records no matches (D-006), so there is nothing to score.
   const scored = recordsMatches(tournament)
 
