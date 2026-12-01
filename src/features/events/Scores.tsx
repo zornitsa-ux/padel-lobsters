@@ -6,6 +6,7 @@ import { useMatches } from './useMatches'
 import { useRegistrations } from './useRegistrations'
 import { AlertCircle, Trophy } from 'lucide-react'
 import { computeTournamentStandings } from '../../lib/standings'
+import { standingsSeedIds } from './standingsSeed'
 import { TabSwitcher } from '../../components/ui/TabSwitcher'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Section } from '../../components/ui/Section'
@@ -96,20 +97,18 @@ export default function Scores({ tournament, onNavigate }: ScoresProps) {
   }, [tabExists, firstTab])
 
   const matches = allMatches.filter((m) => m.completed)
-  const regs = regsData.filter((r) => r.status === 'registered')
-  const registeredPlayers = players.filter((p) => regs.some((r) => r.playerId === p.id))
+  const seededIds = useMemo(() => standingsSeedIds({ registrations: regsData }), [regsData])
 
   // Standings via the shared helper — same source the Lobster Review reads.
   const standings = useMemo((): TournamentStandingRow[] => {
     if (!tournament) return []
-    const seededIds = registeredPlayers.map((p) => p.id)
     const raw = computeTournamentStandings(tournament.id, matches, seededIds)
     const byId = new Map(players.map((p) => [String(p.id), p]))
     return raw.flatMap((s) => {
       const player = byId.get(String(s.id))
       return player ? [{ ...s, player }] : []
     })
-  }, [matches, registeredPlayers, tournament, players])
+  }, [matches, seededIds, tournament, players])
 
   // Group matches by round, then sort within each round by court number
   // (Court 1 first, Court 8 last) to match the order scores were entered.

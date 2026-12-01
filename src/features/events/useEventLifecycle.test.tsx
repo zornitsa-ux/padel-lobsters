@@ -21,11 +21,6 @@ vi.mock('./useTournaments', () => ({
 }))
 vi.mock('../players/usePlayers', () => ({ usePlayers: () => ({ data: players }) }))
 vi.mock('./useMatches', () => ({ useMatches: () => ({ data: savedMatches }) }))
-vi.mock('./useRegistrations', () => ({
-  useRegistrations: () => ({
-    data: players.map((p) => ({ playerId: p.id, status: 'registered' })),
-  }),
-}))
 vi.mock('../matchmaking/useMatchmaking', () => ({
   useApplyTournamentRatings: () => ({ mutateAsync: mockApplyMutateAsync }),
   useReviewRatingEvent: () => ({ mutateAsync: mockReviewMutateAsync, isPending: false }),
@@ -35,11 +30,20 @@ vi.mock('../matchmaking/useMatchmaking', () => ({
 
 const { useEventLifecycle } = await import('./useEventLifecycle')
 
-const players = Array.from({ length: 4 }, (_, i) => ({
-  id: `p${i}`,
-  name: `Player ${i}`,
-  playtomicLevel: 3,
-}))
+// p0–p3 play; `sub` is a member who took a no-show's place, `guest` a walk-in
+// (EV-D11). The no-show is registered but in no match, so isn't on this list's
+// matches at all.
+const players = [
+  ...Array.from({ length: 4 }, (_, i) => ({
+    id: `p${i}`,
+    name: `Player ${i}`,
+    playtomicLevel: 3,
+    status: 'active',
+  })),
+  { id: 'sub', name: 'Sub Member', playtomicLevel: 2.5, status: 'active' },
+  { id: 'guest', name: 'Sam', playtomicLevel: null, status: 'guest' },
+  { id: 'noshow', name: 'No Show', playtomicLevel: 3, status: 'active' },
+]
 
 const scoredMatches = [
   {
@@ -207,10 +211,40 @@ describe('reviewQueue — stranded rating reviews (owner ask, 2026-07-25)', () =
     expect(result.current.reviewQueue).toEqual([])
   })
 
-  it('exposes registered player names for the review card', () => {
+  it('names any player on the roster for the review card, a sub included', () => {
     const { result } = render()
 
-    expect(result.current.playerNamesById).toMatchObject({ p0: 'Player 0' })
+    expect(result.current.playerNamesById).toMatchObject({ p0: 'Player 0', sub: 'Sub Member' })
+  })
+})
+
+describe('applyRatingsAndLock — players come from the matches (EV13)', () => {
+  const ratedIds = () =>
+    (mockApplyMutateAsync.mock.calls[0][0] as { updates: { player_id: string }[] }).updates
+      .map((u) => u.player_id)
+      .sort()
+
+  it('rates a member sub, skips a match with a guest, and never rates the no-show', async () => {
+    savedMatches = [
+      { ...scoredMatches[0], team2Ids: ['p2', 'sub'] },
+      {
+        id: 'm2',
+        round: 2,
+        team1Ids: ['p0', 'guest'],
+        team2Ids: ['p1', 'p3'],
+        completed: true,
+        score1: 10,
+        score2: 12,
+      },
+    ]
+    const { result } = render()
+
+    await act(async () => {
+      await result.current.applyRatingsAndLock()
+    })
+
+    expect(result.current.error).toBe('')
+    expect(ratedIds()).toEqual(['p0', 'p1', 'p2', 'sub'])
   })
 })
 

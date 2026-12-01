@@ -20,7 +20,7 @@ import { LevelBadge } from '../../components/ui/LevelBadge'
 import { usePlayerEditor } from './usePlayerEditor'
 import { useResendInvite } from './useResendInvite'
 import { buildFirstNameCount, getDisplayName } from './playersSelectors'
-import { isSelectablePlayer } from '../players/playerSelectors'
+import { isGuestPlayer, isSelectablePlayer } from '../players/playerSelectors'
 import type { CommunityPlayer } from './playersSelectors'
 import type { InviteSent } from './InviteSentModal'
 import { describeInviteError } from '../players/inviteErrors'
@@ -73,13 +73,14 @@ function PlayerHero({
   )
 }
 
-// A deleted account: its anonymised name and nothing else (DESIGN §3.3).
-function DeletedPlayerPage({ name }: { name: string }) {
+// Not a member: a deleted account under its anonymised name (account-deletion
+// DESIGN §3.3), or a guest (event-system EV13). The name and nothing else.
+function NoProfilePage({ name, title }: { name: string; title: string }) {
   return (
     <div className="-mx-4">
       <PageHeader title={name} eyebrow="Community" backLink={BACK_LINK} />
       <div className="px-4 pt-4">
-        <EmptyState icon={<UserX />} title="This account was deleted." />
+        <EmptyState icon={<UserX />} title={title} />
       </div>
     </div>
   )
@@ -123,7 +124,10 @@ export default function PlayerDetailPage({ playerId, onNavigate }: PlayerDetailP
     )
   }
 
-  if (!isSelectablePlayer(player)) return <DeletedPlayerPage name={player.name} />
+  if (isGuestPlayer(player))
+    return <NoProfilePage name={player.name} title="Guests have no profile." />
+  if (!isSelectablePlayer(player))
+    return <NoProfilePage name={player.name} title="This account was deleted." />
 
   const handleResendInvite = async (p: CommunityPlayer) => {
     setError('')

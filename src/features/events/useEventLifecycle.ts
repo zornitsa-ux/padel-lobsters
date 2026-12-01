@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { usePlayers } from '../players/usePlayers'
 import { useMatches } from './useMatches'
-import { useRegistrations } from './useRegistrations'
 import { useUpdateTournament } from './useTournaments'
 import {
   buildRatingUpdatePayload,
@@ -16,7 +15,8 @@ import {
 } from '../matchmaking/useMatchmaking'
 import { errorMessage } from '../../lib/errors'
 import { ratingsOn } from './presets'
-import type { MatchResult } from '../matchmaking/domain/types'
+import { ratedMatches } from './ratedMatches'
+import { isGuestPlayer } from '../players/playerSelectors'
 import type { RatingReviewProps } from '../matchmaking/ui/RatingReview'
 import type { NormalisedTournament } from '../../lib/normalise'
 
@@ -31,23 +31,19 @@ import type { NormalisedTournament } from '../../lib/normalise'
  * wrong one made the right one disappear and stranded that event's learned
  * ratings silently.
  *
- * The rating-application body is moved verbatim from Schedule.tsx; how ratings
- * are computed is deliberately untouched.
+ * Apply ratings reads its players and matches from the schedule (event-system
+ * EV13), not the registrations.
  */
 export function useEventLifecycle({ tournament }: { tournament: NormalisedTournament }) {
   const updateTournament = useUpdateTournament().mutateAsync
   const { data: players = [] } = usePlayers()
-  const { data: regsData = [] } = useRegistrations(tournament.id)
   const { data: savedMatches = [] } = useMatches(tournament.id)
   // King of the Court has no ratings or Finish (D-009, D-026); the run of show
   // still mounts this hook there for the raffle, so skip the rating queries.
   const appliesRatings = ratingsOn(tournament)
 
-  const regs = useMemo(() => regsData.filter((r) => r.status === 'registered'), [regsData])
-  const registeredPlayers = useMemo(() => {
-    const registeredIds = new Set(regs.map((reg) => String(reg.playerId)))
-    return players.filter((player) => registeredIds.has(String(player.id)))
-  }, [players, regs])
+  // The roster, not the registrations: a sub plays without one (EV-D11).
+  const playerById = useMemo(() => new Map(players.map((p) => [String(p.id), p])), [players])
 
   // The learned prior comes from the admin-only RPC, not the roster: mm_* is
   // excluded from players_public (DESIGN §5), so reading it off `players` would
@@ -63,8 +59,8 @@ export function useEventLifecycle({ tournament }: { tournament: NormalisedTourna
     [reviewQueueAll, tournament.id],
   )
   const playerNamesById = useMemo(
-    () => Object.fromEntries(registeredPlayers.map((p) => [String(p.id), p.name])),
-    [registeredPlayers],
+    () => Object.fromEntries(players.map((p) => [String(p.id), p.name])),
+    [players],
   )
 
   const applyRatingsMutation = useApplyTournamentRatings()
@@ -83,39 +79,29 @@ export function useEventLifecycle({ tournament }: { tournament: NormalisedTourna
   // restarting each event. Applied BEFORE marking completed so a failure leaves
   // the tournament finishable again.
   const applyRatings = async () => {
-    const ratingPlayers = registeredPlayers.map((p) => {
-      const learned = mmRatings?.[String(p.id)]
+    // Players and matches come from the schedule (Principle 5): a member sub
+    // is rated, a no-show isn't, and a match with a guest never counts.
+    const rated = ratedMatches({
+      matches: savedMatches || [],
+      isGuest: (id) => isGuestPlayer(playerById.get(id) ?? {}),
+    })
+    const ratingPlayers = rated.playerIds.map((id) => {
+      const p = playerById.get(id)
+      if (!p) throw new Error(`player ${id} is in a match but not on the roster`)
+      const learned = mmRatings?.[id]
       const prior = learned ?? initialRating({ playtomicLevel: p.playtomicLevel })
       return {
-        playerId: String(p.id),
+        playerId: id,
         mu: prior.mu,
         sigma: prior.sigma,
         playtomicLevel: p.playtomicLevel,
         previousDeltas: [],
       }
     })
-    // Padel is always 2v2, so the pairs are read off positionally — MatchResult
-    // types both teams as a 2-tuple.
-    const matches: MatchResult[] = []
-    for (const m of savedMatches || []) {
-      const { score1, score2 } = m
-      if (score1 == null || score2 == null) continue
-      const [t1a, t1b] = (m.team1Ids || []).map(String)
-      const [t2a, t2b] = (m.team2Ids || []).map(String)
-      matches.push({
-        matchId: String(m.id),
-        // `matches.round` is nullable; 1 is the column's own default.
-        round: m.round ?? 1,
-        team1: [t1a, t1b],
-        team2: [t2a, t2b],
-        score1,
-        score2,
-      })
-    }
     const payload = buildRatingUpdatePayload({
       tournamentId: String(tournament.id),
       players: ratingPlayers,
-      matches,
+      matches: rated.matches,
     })
     await applyRatingsMutation.mutateAsync(payload)
     // Only set once persisted: on a retry after the RPC's double-apply guard

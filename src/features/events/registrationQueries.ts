@@ -17,6 +17,7 @@ export const registrationRowSchema = z
     created_at: z.string().nullable().optional(),
     team_id: nullableString,
     accepted_at: nullableString,
+    no_show_at: nullableString,
   })
   .passthrough()
 

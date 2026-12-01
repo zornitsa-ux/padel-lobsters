@@ -100,6 +100,11 @@ describe('isSelectablePlayer', () => {
     expect(isSelectablePlayer({ status: 'deleted' })).toBe(false)
   })
 
+  // A guest stands in for a no-show and has no account (event-system EV13).
+  it('excludes guests', () => {
+    expect(isSelectablePlayer({ status: 'guest' })).toBe(false)
+  })
+
   it('keeps everyone else, including rows with no status at all', () => {
     for (const status of ['active', 'pending', 'placeholder', undefined, null]) {
       expect(isSelectablePlayer({ status })).toBe(true)

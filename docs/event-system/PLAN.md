@@ -335,7 +335,8 @@ cancels and transfers 12 hours earlier than today.
   builds the rated players from `registered` rows, and the rating update
   throws "player … not in ratings" for a match player outside that list
   (`rating/update.ts`). Instead:
-  - the rated players are the ids in the event's matches;
+  - the rated players are the ids in the event's scored matches that count
+    (`ratedMatches`), named and levelled from the roster;
   - any match with a guest is skipped (Jon, 25 Nov: a walk-in's matches
     never count for ratings);
   - so a member sub is rated, and a no-show, who played no match, isn't.
@@ -343,10 +344,9 @@ cancels and transfers 12 hours earlier than today.
     level.
 - **Standings.** The final ranking seeds from registrations and adds the ids
   in the matches (`computeTournamentStandings`): a member sub and a guest
-  appear from their matches, named from the roster. A no-show, registered
-  but in no match, appears last with no games, as anyone who registered and
-  didn't play does today. Whether to leave `no_show_at` registrations out of
-  the seed is Jon's call in EV13.
+  appear from their matches, named from the roster. A no-show (`no_show_at`)
+  is left out of the seed (Jon, 1 Dec: EV-D13); anyone else registered who
+  played no match appears last with no games, as today.
 - Ships before any guest can exist (before EV14).
 
 ### EV14
