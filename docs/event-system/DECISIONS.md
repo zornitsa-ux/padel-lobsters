@@ -109,16 +109,90 @@ schedule, which left a Schedule tab, a results card and "Enter scores" to
 wrap up on an event that had none. A preset with no play, scoring or
 standings has no to-dos, so it wraps up when it ends.
 
-## EV-D10 Convert one past event by hand, matches kept (2026-11-30)
+## EV-D10 Convert one past event by hand (2026-11-30)
 
 **Decision:** one past Americano that was used for signup only becomes a
 signup-only event through a one-off data fix, not by loosening the form's
-format lock (Jon). Only its format changes. Its matches (all 0–0) stay until
-an organizer decides whether to delete them; meanwhile the event's own pages
-don't show them, and player stats still count them, as they do today.
-Nothing in the app can delete an event's matches once it is signup-only, so
-deleting them would be a second one-off fix Jon runs.
+format lock (Jon). Only its format changes. Its matches (all 0–0, stored as
+completed) were then deleted by a second one-off fix Jon ran (Jon, 30 Nov: no
+way to recover them).
 
 **Why:** the format lock protects events people have signed up for; opening
 it for one event would open it for all. A one-off fix runs by hand (repo
 CLAUDE.md), rehearsed on a copy of production first.
+
+## EV-D11 Replace a no-show: not a transfer, guests not placeholders (2026-12-01)
+
+**Decision (Jon):** keep it as simple as possible: a smooth night and accurate
+records, not a walk-in system. When a player doesn't show, an admin replaces
+them with a member or a guest.
+
+- **Not a transfer.** The no-show keeps their registration and payment
+  status (they still owe). The sub gets no registration, so capacity doesn't
+  change, and a guest is never charged.
+- **Unscored matches only.** The sub takes the original's place only in that
+  event's matches without a saved score. Scored matches stay with the
+  original, so someone leaving halfway is covered by the same rule.
+- **No-show record:** `registrations.no_show_at`, set when the replaced
+  player has no scored match in the event. The row stays `registered`.
+- **Guest:** a `players` row with status `guest`, first name only, no email,
+  no account.
+- **Ratings** (EV13): Apply ratings takes its players from the matches and
+  skips any match with a guest (Jon, 25 Nov: matches with a walk-in never
+  count for ratings). A member sub is rated; the no-show isn't.
+- **An admin can't cancel a player who is on the saved schedule;** they
+  replace them instead.
+
+Added the same day (Jon):
+
+- **From the lock only** (EV-D12). Someone replaced ahead of the night is a
+  transfer, never a guest: the replace refuses before the lock.
+- **The guest fills each of the no-show's spots,** even at a different
+  level. Matches with a guest don't count for ratings, so an uneven match
+  costs nobody their rating. No redraw on the night and no logic to block
+  one: it has never been needed, and admins won't redraw by then.
+- **A member sub needs a level,** as every spot and transfer does: they are
+  rated, and one rule for everyone on a court is the predictable one. A guest
+  needs none, because a guest's matches are never rated.
+
+**Why:** a transfer moves the spot and the payment, which is wrong for a
+no-show who still owes and for a stranger who walks in. The matches already
+say who played, so moving only the unscored ones keeps the record true
+without a second roster. A new status, not `placeholder`, because signup
+refuses any name that matches a placeholder: a guest "Alex" would block the
+next real Alex from signing up.
+
+## EV-D12 The lock: the list until 12 hours before, then the schedule (2026-12-01)
+
+**Decision (Jon):** an event has two records of who is in it, and the clock
+decides which one is in charge (DESIGN, Principles):
+
+- **Until the lock** (12 hours before the start), the registration list:
+  signups, the waitlist, transfers and cancels.
+- **From the lock**, the schedule: the list is frozen, the schedule is drawn
+  from it, and who plays changes only by Replace (EV-D11).
+
+And, the same day:
+
+- **Signups and the waitlist close at the lock,** shown to players as the
+  time registration closes.
+- **A dropout after the lock is a no-show:** they keep the spot and still
+  owe; a member or a guest takes their place.
+- **No schedule is drawn before the lock.** It is drawn from the final list,
+  so nothing can leave it out of date.
+- These are the principles new event work is measured against, and how the
+  event system is explained to admins.
+
+**Why:** each action used to change the list, the schedule or both, at any
+time, so every new action multiplied the cases to patch (a cancel leaving a
+player in the matches, a transfer to a sub, a redraw bringing a no-show
+back). With one record in charge at a time, each action belongs to one side
+of the lock and they never meet. Twelve hours is the line players already
+had for transfers, partner changes and team cancels.
+
+**Supersedes:** EV-D3's admin gate for edits to the registration list (they
+now close at the lock, not when ratings are applied: Replace and ratings
+from the matches cover fixing who played), and the player signup gate in
+EV-D1 and C-7 (closed at the lock, not at the end). King of the Court has no
+schedule: until it gets one, an admin partner change after the lock is how
+it replaces a player (PLAN, step 3a "Later").

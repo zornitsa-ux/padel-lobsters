@@ -27,6 +27,7 @@ public.admin_list_security_events(input_limit integer) authenticated
 public.admin_promote_team(input_team_id uuid) authenticated
 public.admin_record_league_match_result(input_payload jsonb) authenticated
 public.admin_record_schedule_run(input_payload jsonb) authenticated
+public.admin_replace_player(input_tournament_id uuid, input_out_player_id uuid, input_in_player_id uuid, input_guest_name text) authenticated
 public.admin_resend_invite(input_player_id uuid) authenticated
 public.admin_review_rating_event(input_event_id uuid, input_action text, input_delta numeric) authenticated
 public.admin_set_league_published(input_league_id uuid, input_published boolean) authenticated

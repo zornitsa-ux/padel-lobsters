@@ -1320,6 +1320,7 @@ export type Database = {
           cancelled_at: string | null
           created_at: string | null
           id: string
+          no_show_at: string | null
           payment_method: string | null
           payment_status: string | null
           player_id: string
@@ -1333,6 +1334,7 @@ export type Database = {
           cancelled_at?: string | null
           created_at?: string | null
           id?: string
+          no_show_at?: string | null
           payment_method?: string | null
           payment_status?: string | null
           player_id: string
@@ -1345,6 +1347,7 @@ export type Database = {
           cancelled_at?: string | null
           created_at?: string | null
           id?: string
+          no_show_at?: string | null
           payment_method?: string | null
           payment_status?: string | null
           player_id?: string
@@ -1940,6 +1943,20 @@ export type Database = {
         }
       }
       admin_record_schedule_run: { Args: { input_payload: Json }; Returns: string }
+      admin_replace_player: {
+        Args: {
+          input_guest_name?: string
+          input_in_player_id?: string
+          input_out_player_id: string
+          input_tournament_id: string
+        }
+        Returns: {
+          in_player_id: string
+          no_show: boolean
+          replaced_matches: number
+          status: string
+        }[]
+      }
       admin_resend_invite: { Args: { input_player_id: string }; Returns: string }
       admin_review_rating_event: {
         Args: { input_action: string; input_delta?: number; input_event_id: string }

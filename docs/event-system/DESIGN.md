@@ -8,15 +8,43 @@ presets. New formats and settings come in later plans that build on it.
 Interfaces in [`CONTRACTS.md`](./CONTRACTS.md), choices in
 [`DECISIONS.md`](./DECISIONS.md), tasks in [`PLAN.md`](./PLAN.md).
 
+## Principles
+
+These hold for every event and every preset. A new feature or action starts
+by saying where it sits in them; if it doesn't fit, the principles change
+first (with Jon), not the feature. They are also how the event system is
+explained to admins.
+
+1. **Two records, one in charge at a time.** The registration list says who
+   signed up and who owes. The schedule says who plays where. Only one of
+   them can change who plays at any moment.
+2. **The lock switches them.** Twelve hours before the start the
+   registration list locks and the schedule takes over. Players see it as the
+   time registration closes. One line for players and admins alike.
+3. **Before the lock, the list.** Signups, the waitlist, transfers and
+   cancels change who is coming. No schedule exists yet.
+4. **From the lock, the schedule.** The list is frozen: who signed up and who
+   owes. The schedule is drawn from it, and from then on who plays changes
+   only by Replace. A dropout after the lock is a no-show: they keep their
+   spot and still owe, and a member or a guest takes their place in each
+   unscored match.
+5. **The schedule is the record of who played.** Ratings and standings read
+   the matches. A match with a guest never counts for ratings.
+6. **Payments stand apart.** A payment can be marked at any time; nothing in
+   the lifecycle moves it.
+7. **One rule for everyone on a court.** Whoever plays a rated match has a
+   level, however they got there. Each action sits on one side of the lock
+   and has one way to do it.
+
 ## 1. Timeline
 
-| Stage          | Starts when                 | In this plan |
-| -------------- | --------------------------- | ------------ |
-| Signups open   | the event is created        | yes          |
-| Running        | start time                  | yes          |
-| Finished       | end time (start + duration) | yes          |
-| Signups closed | a close time, or the start  | later        |
-| Cancelled      | an organizer cancels        | later        |
+| Stage          | Starts when                                  | In this plan |
+| -------------- | -------------------------------------------- | ------------ |
+| Signups open   | the event is created                         | yes          |
+| Running        | start time                                   | yes          |
+| Finished       | end time (start + duration)                  | yes          |
+| Signups closed | the lock: 12 hours before the start (EV-D12) | step 3a      |
+| Cancelled      | an organizer cancels                         | later        |
 
 - **Finished comes from the clock**, for every format. Nobody presses it.
 - **Finished does not lock scoring.** Missing scores can still be entered
@@ -62,6 +90,9 @@ so neither default changes any existing event.
 | `public.register_team_for_tournament`                                                        | refuses `completed`                               | a captain is refused once finished; an admin as today                                        |
 | `private.send_tournament_reminders`                                                          | `status = 'upcoming'`                             | not finished                                                                                 |
 | `public.tournament_start_ts`                                                                 | missing time → 00:00                              | missing time → 19:00, as the client                                                          |
+
+**Superseded by the lock (EV-D12, PLAN EV12):** from the lock, no admin path
+edits the registration list either. Until EV12 ships:
 
 **Admin paths keep today's gate** (`status = 'completed'`, so ratings applied):
 `admin_transfer_registration`, the admin side of `change_team_partner`,
@@ -180,6 +211,52 @@ Signup only has no to-dos: it is wrapped up once finished.
 
 ## 7. Later, not in this plan
 
-Signups closed (close time), cancelled events, minimums, walk-ins,
-round-by-round draws, live standings, more presets. Each gets its own plan or
+Signups closed (close time), cancelled events, minimums, walk-ins (beyond
+replacing a no-show, §8), round-by-round draws, live standings, more presets. Each gets its own plan or
 plan section when it starts.
+
+## 8. Replace a no-show (step 3a)
+
+When a player doesn't show, or leaves halfway, an admin puts someone in their
+place for the rest of the night (EV-D11). Built only for events that record
+matches (Americano).
+
+- **From the lock only** (Principles 3 and 4). Before it, a spot that changes
+  hands moves on the registration list, by transfer or cancel, never to a
+  guest. From the lock, a dropout is a no-show and is replaced.
+
+- **Not a transfer.** The player out keeps their registration and its payment
+  status: they still owe. The player in gets no registration, so capacity
+  doesn't change, and a guest is never charged.
+- **Only unscored matches move.** The player in takes the player out's place
+  in the event's matches without a saved score (C-8). Scored matches stay with
+  whoever played them, so leaving halfway is the same action as not showing.
+- **No-show.** `registrations.no_show_at` is set when, after the replace, the
+  player out has no scored match in the event. The row stays `registered`.
+  Someone who left halfway gets no mark.
+- **The player in** is a member (an active account with a level, as every
+  spot needs) or a guest.
+- **Slot for slot.** The player in takes each of the player out's unscored
+  places, whatever their level. A redraw on the night isn't part of the
+  design (EV-D11).
+- **A guest** is a `players` row with status `guest`: the first name the admin
+  types, no email, no account, never registered. Guests stay out of member
+  lists, pickers, Community, profiles, emails, signup name checks and anything
+  signed-out visitors read. The schedule and results name them from the
+  roster, without a profile link.
+- **Ratings** (EV13): Apply ratings takes its players from the matches and
+  skips any match with a guest. A member sub is rated; a no-show isn't.
+- **Who's in a match is the record.** After a replace, the matches say who
+  played and the registrations say who signed up and owes.
+
+### Where players are named
+
+- **Schedule and results** name every id in a match from the full roster
+  (`usePlayers`, the `players_public` view), so a sub or a guest is named
+  without a registration. Apply ratings and the generator's player list come
+  from `registered` rows (EV13 moves Apply ratings onto the matches).
+- **Standings** seed from `registered` rows and add every id in the event's
+  scored matches, then name them from the roster.
+- **Signed out,** no page shows a player name: anon reads no player table or
+  view, the guest event page shows event facts only, and link previews and
+  share images read event columns only (`api/_lib/eventPreview.ts`).

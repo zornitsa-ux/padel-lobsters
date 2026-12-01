@@ -234,7 +234,146 @@ release, saving a signup-only event fails at the format check (admins only).
   Schedule, Results or Oscars tab (the routes redirect to Info); past card
   "Event info" only; no format line. Its kept matches stay out of the event:
   `MyTournament` shows rounds only when the preset records matches.
-- **Still read, as today:** the kept matches count in player stats (account
-  stats, the player page's record, partners, head-to-head and tournament
-  chips) and in the Lobster Review and its Admin breakdown, until they are
-  deleted.
+
+---
+
+## Step 3a: The lock, and replacing a no-show
+
+One rule decides who can change who plays: the registration list until the
+lock (12 hours before the start), the schedule from then on (DESIGN,
+Principles; EV-D12). On the night, a no-show is replaced by a member or a
+guest, slot for slot (DESIGN §8, EV-D11). A smooth night and accurate
+records, not a walk-in system. Interfaces in C-8 and C-9.
+
+| #    | Task                     | What ships                                                                                                                                                                                                                                                                                                                                 |
+| ---- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| EV11 | Replace, in the database | Migration: `private.event_locked` (C-9); player status `guest` (no account, never registered); `registrations.no_show_at`; `admin_replace_player` (C-8), from the lock only. Nobody twice in a round. Guests stay out of signup name checks. DB test `supabase/tests/replace_no_show.sql`. Grants and types regenerated. No client change. |
+| EV12 | The lock                 | Migration: every edit to the registration list (signups, waitlist, transfers, cancels, promotions), by players and admins, closes at the lock; no schedule can be saved before it. Client: `isEventLocked`; the registration list and Matchmaking follow it; players see when registration closes. DB test through every path.             |
+| EV13 | Ready for guests         | Guests left out of member lists, pickers, Community, profiles and emails, with no profile link. Apply ratings takes its players from the matches and skips any match with a guest. No new screen.                                                                                                                                          |
+| EV14 | Replace, for admins      | From the lock, on the registration list: a player, then "Replace", then a member or a guest's first name. Confirmed with `useConfirmOnBehalf`, naming both players. A "No-show" mark on the registration.                                                                                                                                  |
+
+**Order:** EV11, then its release (`npm run release`). EV12 and EV13 after
+EV11 merges, in either order, each released before EV14: EV14 is the only way
+a guest comes to exist, and Replace needs the list locked. Admins hear how the
+lock works (DESIGN, Principles) before EV12 ships, since it closes their
+cancels and transfers 12 hours earlier than today.
+
+### EV11
+
+- **Guest.** A `players` row with `status = 'guest'`: the name as typed
+  (tidied: trimmed, inner spaces collapsed), no email, no auth user
+  (`ensure_auth_user_for_player` skips it). Not `placeholder`: signup refuses
+  any name that matches a placeholder, so a guest "Alex" would block the next
+  real Alex. Player status has no check constraint, so nothing else to allow.
+- **A guest is never registered.** Trigger `registrations_refuse_guest`
+  raises `player_is_guest` on any live spot for a guest, whatever the path.
+  Capacity, waitlist, payments, reminders, the raffle and Oscars votes all
+  read registrations, so a guest stays out of them.
+- **A guest stays a guest** (`players_guest_status_fixed`) until linking to
+  an account exists: made active, they would have no auth user.
+- **Nobody twice in a round** (`matches_one_place_per_round`): subs hold no
+  registration, so a transfer to a sub could otherwise put them in two
+  matches of one round.
+- **Signup names.** `signup_name_match` ignores guests; the signup hook only
+  checks placeholders and reserved names, so it needs no change.
+- **Anon.** Signed-out visitors read no player table or view
+  (`anon_read_lockdown.sql`); the public counts read registrations only.
+  `has_played_night` reads rating events, which a guest never gets (EV13).
+- **Deletion.** The deletion summary and follow-ups read registrations,
+  league teams and free text: a guest has none. An admin can still delete a
+  guest through `admin_delete_account` (it has no auth user to remove).
+- **DB test:** every refusal in C-8; leaving halfway (scored matches
+  untouched, no mark) against a no-show (every match replaced, marked);
+  registrations, payments and the public count unchanged; a guest has no
+  account, can't be registered or put in as a member, and is invisible to
+  anon.
+
+### EV12
+
+- **One name for the lock.** Every reader of the 12-hour line moves from
+  `tournament_transfers_closed` to `private.event_locked` (C-9): `create_transfer`,
+  `respond_to_transfer`, `admin_force_accept_transfer`, `change_team_partner`,
+  `cancel_my_team`. Same line, so no behaviour changes for these.
+- **Close the list at the lock, for admins too** (EV-D12 supersedes EV-D3 here):
+  - `register_for_tournament`, `register_team_for_tournament`: refused from
+    the lock with a new code `registration_closed`, for players and admins
+    (today: players once finished, admins until ratings are applied).
+  - `cancel_registration`, `promote_waitlist_registration`,
+    `admin_promote_team`, `admin_transfer_registration`: refused from the
+    lock (today: open until ratings are applied).
+  - King of the Court has no schedule, so an admin partner change
+    (`change_team_partner`, admin side) stays open after the lock: it is
+    that preset's replace until it gets one (EV-D12).
+  - Payments (`set_registration_payment`) are untouched (Principle 6).
+- **No schedule before the lock.** A trigger on `matches` refuses an insert
+  before the lock, so a schedule is always drawn from the final list. Check
+  the seed and e2e fixtures that insert matches for future events.
+- **Client:**
+  - `isEventLocked({ tournament, now })` (C-9), tested against shared cases
+    with the database.
+  - Registration list: Add, Cancel, Transfer and Promote leave at the lock,
+    for admins too (`isRosterLocked` reads the lock). The waitlist closes with
+    signups.
+  - Matchmaking: the draw opens at the lock; before it, it says when.
+  - Players see when registration closes (event card and Info), and a signup
+    refused with `registration_closed` gets its own message. Wording to Jon.
+- **Fixes #231 at the cause:** a cancel can only happen before the lock, and
+  no schedule exists then, so no cancelled player is left in the matches.
+- **DB test:** each path above just before and at the lock, as a player and
+  as an admin; payments still change after it.
+
+### EV13
+
+- **Guests out of member lists.** As deleted accounts are (account-deletion
+  AD3): `isSelectablePlayer` returns false for `guest`, so `useMembers` and
+  every picker leave them out. Also out of Community, the player page
+  (`PlayerDetailPage`), birthdays, member counts and anything that emails or
+  messages a player. The roster (`players_public`) still returns them, so the
+  schedule and results can name them. A guest's name never links to a
+  profile.
+- **Apply ratings from the matches** (Principle 5). Today `useEventLifecycle`
+  builds the rated players from `registered` rows, and the rating update
+  throws "player … not in ratings" for a match player outside that list
+  (`rating/update.ts`). Instead:
+  - the rated players are the ids in the event's matches;
+  - any match with a guest is skipped (Jon, 25 Nov: a walk-in's matches
+    never count for ratings);
+  - so a member sub is rated, and a no-show, who played no match, isn't.
+  - Priors for a member sub come as for anyone else: learned rating, else
+    level.
+- **Standings.** The final ranking seeds from registrations and adds the ids
+  in the matches (`computeTournamentStandings`): a member sub and a guest
+  appear from their matches, named from the roster. A no-show, registered
+  but in no match, appears last with no games, as anyone who registered and
+  didn't play does today. Whether to leave `no_show_at` registrations out of
+  the seed is Jon's call in EV13.
+- Ships before any guest can exist (before EV14).
+
+### EV14
+
+- **Flow.** Registration list (Manage), from the lock: tap a registered
+  player who is in an unscored match, then "Replace". Pick a member
+  (`useMembers`, active and levelled), or type a guest's first name. Confirm
+  with `useConfirmOnBehalf`, naming the player out and the player in, before
+  calling `admin_replace_player`. Before the lock, Replace isn't offered
+  (`not_locked`).
+- **After a replace,** invalidate the matches and `broadcastSchedule`, as
+  `saveMatches` does: Broadcast is the only live update, and an update to a
+  match row isn't pushed to peers otherwise.
+- **Marks.** A "No-show" mark on a registration with `no_show_at`. Each
+  refusal code in C-8, and `schedule_changed` and `player_twice_in_round`,
+  gets a message; the wording goes to Jon in review.
+- **Team level.** A replace clears the sub's team level. `normalise` reads
+  null as 0, and `{match.team1Level && …}` in `Schedule.tsx` would then
+  render "0": show the average only for a level above 0, and leave the CSV
+  cell empty.
+
+### Later, only if needed
+
+- **Admin reference in the app:** docs and images, for admins only, that
+  explain the event system from DESIGN's Principles (the lock, the two
+  records, Replace), for when a question comes up.
+- **King of the Court:** it records no matches, so a sub there means a
+  partner change (`change_team_partner`), not a replace.
+- **Linking a guest to an account** once they sign up.
+- **A level guess for guests,** for the Mexicano draw (step 3b).
