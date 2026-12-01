@@ -55,8 +55,9 @@ create function pg_temp.match(input_event uuid, input_round int, input_team1 uui
 language plpgsql as $$
 declare v_id uuid;
 begin
-  insert into public.matches(tournament_id, round, court, team1_ids, team2_ids, score1, score2, completed)
-  values (input_event, input_round, '1', input_team1, input_team2, input_score1, input_score2,
+  insert into public.matches(tournament_id, round, court, team1_ids, team2_ids, team1_level, team2_level,
+                             score1, score2, completed)
+  values (input_event, input_round, '1', input_team1, input_team2, 5, 6, input_score1, input_score2,
           input_score1 is not null)
   returning id into v_id;
   return v_id;
@@ -111,6 +112,7 @@ declare
   v_guests_before bigint;
   i int;
 begin
+  set constraints public.matches_one_place_per_round immediate;
   update public.players set role = 'admin' where id = v_admin;
   for i in 1..8 loop
     v_p := v_p || pg_temp.player('Replace Player ' || i);
@@ -224,6 +226,8 @@ begin
   perform pg_temp.check(not exists (select 1 from public.registrations r
                                      where r.tournament_id = v_event and r.player_id = v_member),
                         'H1: the member gets no registration');
+  perform pg_temp.check((select m.team1_level is null and m.team2_level = 6 from public.matches m where m.id = v_m3),
+                        'H1: the sub''s team level is cleared, the other team''s kept');
 
   -- H2: player 1 now plays only the scored round 1, and still counts there.
   select * into v_r from pg_temp.replace(v_event, v_p[6], v_p[1]);
@@ -269,6 +273,41 @@ begin
   perform pg_temp.check(not private.has_played_night(v_guest.id), 'G2: no played night');
   perform pg_temp.check(public.before_user_created_hook(jsonb_build_object('user', jsonb_build_object(
     'user_metadata', jsonb_build_object('name', 'Mary Ann')))) = '{}'::jsonb, 'G2: signup with the guest''s name');
+
+  -- G4: a guest stays a guest, and a member can't become one.
+  begin
+    update public.players set status = 'active' where id = v_guest.id;
+    raise exception 'FAILED: G4: a guest should not become active';
+  exception when raise_exception then
+    perform pg_temp.check(sqlerrm = 'guest_status_fixed', 'G4: guest to active refused with ' || sqlerrm);
+  end;
+  begin
+    update public.players set status = 'guest' where id = v_bench;
+    raise exception 'FAILED: G4: a member should not become a guest';
+  exception when raise_exception then
+    perform pg_temp.check(sqlerrm = 'guest_status_fixed', 'G4: member to guest refused with ' || sqlerrm);
+  end;
+  begin
+    insert into public.registrations(tournament_id, player_id, status) values (v_event, v_guest.id, null);
+    raise exception 'FAILED: G4: a guest row with no status should be refused';
+  exception when raise_exception then
+    perform pg_temp.check(sqlerrm = 'player_is_guest', 'G4: null status refused with ' || sqlerrm);
+  end;
+
+  -- T1: a transfer to a sub can't put them twice in a round. Player 2 and the
+  -- member share round 2's match since H1.
+  begin
+    perform public.admin_transfer_registration(v_event, v_p[2], v_member);
+    raise exception 'FAILED: T1: the transfer should be refused';
+  exception when raise_exception then
+    perform pg_temp.check(sqlerrm = 'player_twice_in_round', 'T1: refused with ' || sqlerrm);
+  end;
+  begin
+    perform pg_temp.match(v_event, 1, array[v_bench, v_guest.id], array[v_waiting, v_cancelled]);
+    raise exception 'FAILED: T1: a new match should not reuse a round-1 player';
+  exception when raise_exception then
+    perform pg_temp.check(sqlerrm = 'player_twice_in_round', 'T1: a new match refused with ' || sqlerrm);
+  end;
 
   -- G3: signed out, a guest is invisible.
   set local role anon;

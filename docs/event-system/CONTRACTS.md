@@ -192,7 +192,25 @@ public.admin_replace_player(
   out for the player in, in the event's unscored matches only. If no match of
   the event still has the player out, `no_show_at` is set (kept if already
   set). No registration, payment, waitlist or capacity change.
-- Locks the event row, so two replaces in one event run one after the other.
+- **Team level:** in each moved match, the level of the team the player in
+  joins is cleared (null); the other team's stays. The database doesn't know
+  the sub's level, and the old value was the player out's.
+- **Concurrency:** locks the event row, so replaces and transfers in one
+  event run one after the other. A schedule save takes no lock: if the
+  matches were redrawn between the checks and the swap and nothing moved, it
+  raises `schedule_changed` and changes nothing.
+- **Limits:** only a registered player can be replaced, so a sub who leaves
+  can't be (Jon's rule; revisit if it happens). The no-show mark is never
+  cleared by anything else: a redraw that puts the player back leaves it set
+  (see PLAN EV13, Redraw).
+
+### Nobody twice in a round
+
+`matches_one_place_per_round`, a deferred constraint trigger on `matches`,
+raises `player_twice_in_round` at commit when a player is in two places in
+one round of an event. Subs hold no registration, so a transfer's own check
+can't see them; this covers transfers, replaces and schedule saves alike.
+Production had no such round when it was added.
 
 ### Guest status
 
@@ -201,6 +219,9 @@ public.admin_replace_player(
 - `registrations_refuse_guest` raises `player_is_guest` on any `registered`
   or `waitlist` row for a guest.
 - `signup_name_match` never matches a guest.
+- `players_guest_status_fixed` raises `guest_status_fixed` when a status
+  changes into or out of `guest`, other than to `deleted`: a guest made active
+  would have no auth user. Linking a guest to an account is later work.
 
 ### `registrations.no_show_at`
 

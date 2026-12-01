@@ -265,6 +265,11 @@ exist. EV13 after EV11's release and EV12.
   raises `player_is_guest` on any live spot for a guest, whatever the path.
   Capacity, waitlist, payments, reminders, the raffle and Oscars votes all
   read registrations, so a guest stays out of them.
+- **A guest stays a guest** (`players_guest_status_fixed`) until linking to
+  an account exists: made active, they would have no auth user.
+- **Nobody twice in a round** (`matches_one_place_per_round`): subs hold no
+  registration, so a transfer to a sub could otherwise put them in two
+  matches of one round.
 - **Signup names.** `signup_name_match` ignores guests; the signup hook only
   checks placeholders and reserved names, so it needs no change.
 - **Anon.** Signed-out visitors read no player table or view
@@ -321,11 +326,17 @@ exist. EV13 after EV11's release and EV12.
   `saveMatches` does: Broadcast is the only live update, and an update to a
   match row isn't pushed to peers otherwise.
 - **Marks.** A "No-show" mark on a registration with `no_show_at`. Each
-  refusal code in C-8 gets a message; the wording goes to Jon in review.
+  refusal code in C-8, and `schedule_changed` and `player_twice_in_round`,
+  gets a message; the wording goes to Jon in review.
+- **Team level.** A replace clears the sub's team level. `normalise` reads
+  null as 0, and `{match.team1Level && …}` in `Schedule.tsx` would then
+  render "0": show the average only for a level above 0, and leave the CSV
+  cell empty.
 - **Redraw.** Saving a new schedule deletes the matches and draws from the
-  registered players, so a redraw after a replace puts the player out back
-  and drops the sub. Decide with Jon in the EV13 PR whether redraw leaves
-  out no-shows, or is locked once anyone has been replaced.
+  registered players, so a redraw after a replace puts the player out back,
+  drops the sub and leaves the no-show mark set. Decide with Jon in the EV13
+  PR whether redraw leaves out no-shows, or is locked once anyone has been
+  replaced.
 
 ### Later, only if needed
 

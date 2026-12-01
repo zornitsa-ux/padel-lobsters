@@ -99,7 +99,7 @@ security definer
 set search_path to 'pg_catalog', 'public'
 as $function$
 begin
-  if new.status <> 'cancelled'
+  if new.status is distinct from 'cancelled'
      and exists (select 1 from public.players p where p.id = new.player_id and p.status = 'guest') then
     raise exception 'player_is_guest' using errcode = 'P0001';
   end if;
@@ -112,7 +112,62 @@ create trigger registrations_refuse_guest
   before insert or update of player_id, status on public.registrations
   for each row execute function private.registrations_refuse_guest();
 
--- ── 4. A guest's first name doesn't block a signup ────────────────────────
+-- Until a guest can be linked to an account (PLAN, step 3a "Later"), a guest
+-- stays a guest: made active, they would have no auth user to sign in with.
+create function private.players_guest_status_fixed()
+returns trigger
+language plpgsql
+set search_path to 'pg_catalog'
+as $function$
+begin
+  if (old.status = 'guest') is distinct from (new.status = 'guest')
+     and new.status is distinct from 'deleted' then
+    raise exception 'guest_status_fixed' using errcode = 'P0001';
+  end if;
+  return new;
+end
+$function$;
+revoke all on function private.players_guest_status_fixed() from public, anon, authenticated;
+
+create trigger players_guest_status_fixed
+  before update of status on public.players
+  for each row execute function private.players_guest_status_fixed();
+
+-- ── 4. Nobody plays twice in a round ───────────────────────────────────────
+
+-- Subs hold no registration, so a transfer's registration check can't see
+-- them; this guards every writer (transfers, replaces, saved schedules).
+-- Deferred: checked at commit, once every row of a statement is written.
+create function private.matches_one_place_per_round()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'pg_catalog', 'public'
+as $function$
+begin
+  if exists (
+    select 1
+      from public.matches m
+     cross join unnest(coalesce(m.team1_ids, '{}') || coalesce(m.team2_ids, '{}')) as x(id)
+     where m.tournament_id = new.tournament_id
+       and coalesce(m.round, 1) = coalesce(new.round, 1)
+       and x.id = any(coalesce(new.team1_ids, '{}') || coalesce(new.team2_ids, '{}'))
+     group by x.id
+    having count(*) > 1
+  ) then
+    raise exception 'player_twice_in_round' using errcode = 'P0001';
+  end if;
+  return null;
+end
+$function$;
+revoke all on function private.matches_one_place_per_round() from public, anon, authenticated;
+
+create constraint trigger matches_one_place_per_round
+  after insert or update of team1_ids, team2_ids, round on public.matches
+  deferrable initially deferred
+  for each row execute function private.matches_one_place_per_round();
+
+-- ── 5. A guest's first name doesn't block a signup ────────────────────────
 
 create or replace function public.signup_name_match(input_name text)
 returns text
@@ -144,7 +199,7 @@ $function$;
 revoke all on function public.signup_name_match(text) from public, anon, authenticated;
 grant execute on function public.signup_name_match(text) to anon, authenticated, service_role;
 
--- ── 5. admin_replace_player (C-8) ──────────────────────────────────────────
+-- ── 6. admin_replace_player (C-8) ──────────────────────────────────────────
 
 create function public.admin_replace_player(
   input_tournament_id uuid,
@@ -175,7 +230,8 @@ begin
     return query select 'invalid_input'::text, null::uuid, 0, false; return;
   end if;
 
-  -- Serialises replaces in one event, so two can't put one member in a round twice.
+  -- Orders replaces and transfers in one event. A schedule save takes no lock:
+  -- matches_one_place_per_round and the replaced-count check below cover it.
   select * into v_tournament from public.tournaments t where t.id = input_tournament_id for update;
   if not found then
     return query select 'not_found'::text, null::uuid, 0, false; return;
@@ -232,13 +288,21 @@ begin
     returning id into v_in;
   end if;
 
+  -- The sub's team level is unknown here, so it's cleared rather than left
+  -- naming the player out's level; the schedule then shows no average for it.
   update public.matches m
      set team1_ids = array_replace(m.team1_ids, input_out_player_id, v_in),
-         team2_ids = array_replace(m.team2_ids, input_out_player_id, v_in)
+         team2_ids = array_replace(m.team2_ids, input_out_player_id, v_in),
+         team1_level = case when input_out_player_id = any(coalesce(m.team1_ids, '{}')) then null else m.team1_level end,
+         team2_level = case when input_out_player_id = any(coalesce(m.team2_ids, '{}')) then null else m.team2_level end
    where m.tournament_id = input_tournament_id
      and input_out_player_id = any(coalesce(m.team1_ids, '{}') || coalesce(m.team2_ids, '{}'))
      and not private.match_scored(m.completed, m.score1, m.score2);
   get diagnostics v_replaced = row_count;
+  -- The schedule was redrawn since the checks: undo the guest, change nothing.
+  if v_replaced = 0 then
+    raise exception 'schedule_changed' using errcode = 'P0001';
+  end if;
 
   v_no_show := not exists (
     select 1 from public.matches m
