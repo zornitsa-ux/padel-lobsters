@@ -59,9 +59,7 @@ export default function TeamRow({
           <p className={`text-xs ${shownConfirmed ? 'text-lob-success' : 'text-lob-warning'}`}>
             {partnerLine}
           </p>
-          {notSignedInHint && !locked && (
-            <p className="text-xs text-lob-warning">{notSignedInHint}</p>
-          )}
+          {notSignedInHint && <p className="text-xs text-lob-warning">{notSignedInHint}</p>}
         </div>
         <PaymentStatusBadge paymentStatus={entry.captain.paymentStatus} />
         {onConfirm && (

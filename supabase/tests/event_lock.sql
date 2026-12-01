@@ -261,7 +261,6 @@ begin
   perform pg_temp.act(v_p[1]);
   select * into v_r from public.register_team_for_tournament(v_e, v_p[1], v_p[2]);
   perform pg_temp.is(v_r.status, 'already_registered', 'K2: a captain''s retry says the team is in');
-  perform pg_temp.act(v_p[1]);
   select * into v_r from public.cancel_my_team(v_team);
   perform pg_temp.is(v_r.status, 'cancel_closed', 'K2: a captain cancels at the lock');
   select * into v_r from public.change_team_partner(v_team, v_p[9]);

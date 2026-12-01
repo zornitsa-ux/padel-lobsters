@@ -394,6 +394,7 @@ describe('team card from the lock (EV-D12, #236)', () => {
     atTheLock()
     renderInfo({ isAdmin: true })
     expect(screen.queryByText(/waiting for .* to accept/i)).toBeNull()
+    expect(screen.getByText('Bob')).not.toBeNull()
   })
 
   it('offers a pending partner no accept or decline', () => {

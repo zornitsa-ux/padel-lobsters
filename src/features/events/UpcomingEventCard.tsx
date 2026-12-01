@@ -144,9 +144,10 @@ export default function UpcomingEventCard({
         )
       })()}
 
-      {/* Pending-transfer callout — admin only. Tap to open the
-          AdminTransferPanel with force-accept / cancel actions. */}
+      {/* Pending-transfer callout — admin only, until the lock: from then on an
+          offer can't be accepted (EV-D12). Opens the AdminTransferPanel. */}
       {isAdmin &&
+        !locked &&
         (() => {
           const pendingForT = transfers.filter(
             (x) => x.status === 'pending' && String(x.tournamentId) === String(t.id),
