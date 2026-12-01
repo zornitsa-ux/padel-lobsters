@@ -215,6 +215,10 @@ describe('Info tab — the event, and only the event', () => {
   })
 
   it('puts the roster line and the lists away together once ratings are applied', () => {
+    renderInfo()
+    expect(screen.queryAllByText(/Player \d/).length).toBeGreaterThan(0)
+    cleanup()
+
     renderInfo({ status: 'completed' })
 
     expect(screen.queryByText(/4 of 8/)).toBeNull()
