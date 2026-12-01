@@ -96,7 +96,10 @@ describe('castVoteErrorMessage', () => {
   it('maps known status codes to friendly copy', () => {
     expect(castVoteErrorMessage('self_vote')).toBe("You can't vote for yourself.")
     expect(castVoteErrorMessage('voter_not_registered')).toBe(
-      "You're not registered for this tournament.",
+      'Only players who took part in this event can vote.',
+    )
+    expect(castVoteErrorMessage('invalid_target')).toBe(
+      "That player didn't take part in this event.",
     )
   })
 

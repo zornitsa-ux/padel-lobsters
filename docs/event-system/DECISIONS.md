@@ -292,3 +292,20 @@ are ordered by level, then by the seeded shuffle recorded with the draw
 
 **Why:** the draw needs a single order; level is the next best measure, and
 the shuffle keeps the last step fair and checkable.
+
+## EV-D22 The raffle and the Oscars are for who took part (2026-12-01)
+
+**Decision (Jon):** a member sub who played joins the raffle draw and the
+Oscars vote, as voter and nominee; the no-show they replaced leaves both.
+Guests are never in either. One rule says who took part (C-15).
+
+**Why:** the schedule is the record of who played (Principle 5). The raffle
+and the Oscars are for the people at the night, and a no-show wasn't there.
+
+## EV-D23 The attendance streak counts nights taken part in (2026-12-01)
+
+**Decision (Jon):** a no-show night doesn't count as attended and breaks the
+streak; a night as a member sub counts. The same rule as EV-D22 (C-15).
+
+**Why:** the streak rewards turning up. Registering and not coming isn't
+turning up, and stepping in for someone is.

@@ -6,6 +6,8 @@ import { CheckRow, ListCard } from '../../components/ui/ListCard'
 import { usePlayers } from '../players/usePlayers'
 import { isSelectablePlayer } from '../players/playerSelectors'
 import { useRegistrations } from '../events/useRegistrations'
+import { useMatches } from '../events/useMatches'
+import { eventParticipantIds } from '../events/eventParticipants'
 import { useExclusions, useIneligible, useSetExclusions } from './useRaffle'
 import type { IneligibleReason } from './raffleQueries'
 import type { EventNavigate } from '../events/eventHelpers'
@@ -29,6 +31,7 @@ export default function RaffleEligibilityContainer({
 }) {
   const { data: players = [] } = usePlayers()
   const { data: regsData = [] } = useRegistrations(tournament?.id)
+  const { data: matches = [] } = useMatches(tournament?.id)
   const { data: excludedIds = [], isLoading } = useExclusions(tournament?.id)
   const { data: ineligible = [] } = useIneligible(tournament?.id)
   const setExclusions = useSetExclusions()
@@ -54,20 +57,15 @@ export default function RaffleEligibilityContainer({
   const byId = useMemo(() => new Map(players.map((p) => [String(p.id), p])), [players])
   const nameOf = useCallback((id: string) => byId.get(String(id))?.name ?? null, [byId])
 
-  // Registered players for this tournament, name-sorted. A deleted account
-  // keeps its registration in a past event, but the draw skips it.
-  const registered = useMemo(() => {
-    const seen = new Set<string>()
-    return regsData
-      .filter((r) => r.status === 'registered')
-      .map((r) => r.playerId)
-      .filter((id) => (seen.has(id) ? false : (seen.add(id), true)))
-      .filter((id) => {
-        const player = byId.get(String(id))
-        return !player || isSelectablePlayer(player)
-      })
-      .sort((a, b) => fullNameOf(nameOf(a)).localeCompare(fullNameOf(nameOf(b))))
-  }, [regsData, byId, nameOf])
+  // Who took part (C-15), name-sorted: a sub who played is in, a no-show and a
+  // guest aren't. A deleted account keeps its registration, but the draw skips it.
+  const participants = useMemo(
+    () =>
+      eventParticipantIds({ registrations: regsData, matches, players })
+        .filter((id) => isSelectablePlayer(byId.get(id) ?? {}))
+        .sort((a, b) => fullNameOf(nameOf(a)).localeCompare(fullNameOf(nameOf(b)))),
+    [regsData, matches, players, byId, nameOf],
+  )
 
   const toggle = (id: string) => {
     if (autoSkip.has(id)) return // locked — the draw skips them regardless
@@ -79,10 +77,10 @@ export default function RaffleEligibilityContainer({
     })
   }
 
-  const eligibleCount = registered.filter(
+  const eligibleCount = participants.filter(
     (id: string) => !excluded.has(id) && !autoSkip.has(id),
   ).length
-  const cooldownCount = registered.filter((id: string) => autoSkip.get(id) === 'cooldown').length
+  const cooldownCount = participants.filter((id: string) => autoSkip.get(id) === 'cooldown').length
   const dirty = useMemo(() => {
     const server = new Set(excludedIds)
     if (server.size !== excluded.size) return true
@@ -110,19 +108,19 @@ export default function RaffleEligibilityContainer({
       <Section
         title="Raffle eligibility"
         icon={<Users />}
-        description="Everyone registered is eligible by default. Uncheck anyone to drop them from this tournament's draw only — it doesn't affect their chances in any future raffle. Players on cooldown from a recent win are skipped automatically."
+        description="Everyone who took part is eligible by default. Uncheck anyone to drop them from this tournament's draw only — it doesn't affect their chances in any future raffle. Players on cooldown from a recent win are skipped automatically."
       >
         <p className="text-sm font-semibold text-lob-slate">
-          {eligibleCount} of {registered.length} eligible
+          {eligibleCount} of {participants.length} eligible
           {cooldownCount > 0 && (
             <span className="font-normal text-lob-muted"> · {cooldownCount} on cooldown</span>
           )}
         </p>
-        {registered.length === 0 ? (
-          <EmptyState title="No registered players yet" />
+        {participants.length === 0 ? (
+          <EmptyState title="No players yet" />
         ) : (
           <ListCard label="Registered players">
-            {registered.map((id: string) => {
+            {participants.map((id: string) => {
               const skip = autoSkip.get(id)
               const isEligible = !skip && !excluded.has(id)
               return (
