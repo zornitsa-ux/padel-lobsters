@@ -223,3 +223,72 @@ played no match and wasn't replaced still appears last with no games.
 **Why:** the schedule is the record of who played (Principle 5). A no-show
 didn't play, and their sub already holds their place in the ranking; listing
 both would show one spot twice.
+
+## EV-D14 Mexicano: no rounds setting (2026-12-01)
+
+**Decision (Jon):** a Mexicano has no number of rounds. The event keeps its
+duration, and the organizer draws round by round until time is up.
+
+**Why:** each round is drawn from the standings after the last, so a count
+set ahead would only be a guess. Time is what the club books.
+
+## EV-D15 Mexicano: always to 24 points (2026-12-01)
+
+**Decision (Jon):** every match is played to 24 points in total; there is no
+setting. A total below 24 is accepted, for a match stopped at the time cap.
+
+**Why:** one rule everyone knows, and the time cap is how the night keeps
+to its booking.
+
+## EV-D16 Mexicano: round 1 by the matchmaker's level (2026-12-01)
+
+**Decision (Jon):** round 1 groups players by the level the Americano
+matchmaker uses: the learned rating, else the Playtomic level.
+
+**Why:** there are no standings before round 1, and the learned rating is
+the best guess the app has. One level for both formats.
+
+## EV-D17 Mexicano: sit-out ties broken by a recorded shuffle (2026-12-01)
+
+**Decision (Jon):** who sits out goes to those who have sat least. Ties are
+broken by a seeded shuffle, and the seed is recorded with the draw.
+
+**Why:** fair over the night, and a draw can be checked afterwards from its
+seed.
+
+## EV-D18 Mexicano: ranked by average points per match (2026-12-01)
+
+**Decision (Jon):** the standings, for the draw and for the final ranking,
+rank by average points per match, then win share (wins over matches played,
+a 12–12 draw counting half), then head to head.
+
+**Why:** sit-outs and players who leave early play different numbers of
+matches, so totals would reward staying on court rather than playing well.
+
+## EV-D19 Mexicano in player stats: results only, for now (2026-12-01)
+
+**Decision (Jon):** a Mexicano match counts in player stats as played, won
+or lost. Its points stay out of point totals and averages.
+
+**Why:** a match to 24 and an Americano match to a time limit score on
+different scales, so mixing their points would skew averages. A stopgap:
+Jon wants player stats revisited for the new event types later.
+
+## EV-D20 Mexicano: a player with no match yet counts as the field's average in the draw (2026-12-01)
+
+**Decision (Jon):** a player with no scored match (they sat out round 1, or
+were ticked back in) counts as the field's average for the next draw only.
+In the shown standings they sit last until they play.
+
+**Why:** they have no average of their own. The middle of the field is the
+fairest guess for whom they play next, and the shown standings only list
+what was played.
+
+## EV-D21 Mexicano: ties left after head to head, in the draw (2026-12-01)
+
+**Decision (Jon):** in the draw only, players still tied after head to head
+are ordered by level, then by the seeded shuffle recorded with the draw
+(EV-D17). The shown standings keep them on a shared place.
+
+**Why:** the draw needs a single order; level is the next best measure, and
+the shuffle keeps the last step fair and checkable.
