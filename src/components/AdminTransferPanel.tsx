@@ -5,6 +5,7 @@ import { usePlayers } from '../features/players/usePlayers'
 import { useTransfers, useTransferActions } from '../features/events/useTransfers'
 import type { NormalisedTransfer } from '../features/events/transferQueries'
 import { isStaleTransferStatus } from '../features/events/transferStatus'
+import { isEventLocked } from '../features/events/eventPhase'
 import { useToast } from '../lib/toastBus'
 import Avatar from './ui/Avatar'
 import { Modal } from './ui/Modal'
@@ -66,6 +67,8 @@ interface PendingTransferRowProps {
   confirmOnBehalf: ConfirmOnBehalf
   forceAccept: (transferId: string) => Promise<TransferResult>
   cancelOffer: (transferId: string) => Promise<TransferResult>
+  /** From the lock the offer can only be cancelled (EV-D12). */
+  locked: boolean
 }
 
 function PendingTransferRow({
@@ -76,6 +79,7 @@ function PendingTransferRow({
   confirmOnBehalf,
   forceAccept,
   cancelOffer,
+  locked,
 }: PendingTransferRowProps) {
   const { showToast } = useToast()
   const [busy, setBusy] = useState(false)
@@ -160,14 +164,16 @@ function PendingTransferRow({
       )}
 
       <div className="flex items-center justify-between gap-3">
-        <Button
-          variant="neutral"
-          size="sm"
-          onClick={handleForceAccept}
-          disabled={busy || !namesKnown}
-        >
-          {busy ? 'Working…' : 'Force accept'}
-        </Button>
+        {!locked && (
+          <Button
+            variant="neutral"
+            size="sm"
+            onClick={handleForceAccept}
+            disabled={busy || !namesKnown}
+          >
+            {busy ? 'Working…' : 'Force accept'}
+          </Button>
+        )}
         <TextButton tone="destructive" onClick={handleCancel} disabled={busy || !namesKnown}>
           {busy ? '…' : 'Cancel offer'}
         </TextButton>
@@ -177,7 +183,12 @@ function PendingTransferRow({
 }
 
 interface AdminTransferPanelProps {
-  tournament?: { id?: string | number | null; name?: string | null } | null
+  tournament?: {
+    id?: string | number | null
+    name?: string | null
+    date?: string | null
+    time?: string | null
+  } | null
   onClose: () => void
 }
 
@@ -189,6 +200,7 @@ export default function AdminTransferPanel({ tournament, onClose }: AdminTransfe
   const { data: players = [] } = usePlayers()
 
   if (!isAdmin) return null
+  const locked = tournament != null && isEventLocked({ tournament })
 
   const pending = transfers.filter(
     (t) => t.status === 'pending' && String(t.tournamentId) === String(tournament?.id),
@@ -216,6 +228,7 @@ export default function AdminTransferPanel({ tournament, onClose }: AdminTransfe
               confirmOnBehalf={confirmOnBehalf}
               forceAccept={forceAcceptTransfer}
               cancelOffer={adminCancelTransfer}
+              locked={locked}
             />
           ))}
         </ListCard>

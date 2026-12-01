@@ -348,10 +348,6 @@ begin
   if v_entry_mode = 'team' then
     return query select 'team_event'::text, null::uuid; return;
   end if;
-  -- Finished covers an event completed ahead of its lock.
-  if private.event_locked(input_tournament_id) or private.event_finished(input_tournament_id) then
-    return query select 'registration_closed'::text, null::uuid; return;
-  end if;
 
   -- An active row already exists: report it rather than tripping
   -- registrations_tournament_player_active_uniq. A double-tap lands here.
@@ -363,6 +359,11 @@ begin
    limit 1;
   if found then
     return query select ('already_' || v_existing.status)::text, v_existing.id; return;
+  end if;
+  -- After the already_ check, so a retry from someone who is in says so.
+  -- Finished covers an event completed ahead of its lock.
+  if private.event_locked(input_tournament_id) or private.event_finished(input_tournament_id) then
+    return query select 'registration_closed'::text, null::uuid; return;
   end if;
   if private.needs_levelling(input_player_id) then
     return query
@@ -422,9 +423,6 @@ begin
   if v_t.status = 'completed' then
     return query select 'tournament_completed'::text, null::uuid, null::uuid; return;
   end if;
-  if private.event_locked(input_tournament_id) then
-    return query select 'registration_closed'::text, null::uuid, null::uuid; return;
-  end if;
   if not exists (
     select 1 from public.players p where p.id = input_captain_id and p.status = 'active'
   ) then
@@ -448,6 +446,10 @@ begin
                  and r.status in ('registered', 'waitlist')
                limit 1);
     return;
+  end if;
+  -- After the already_ check, so a retry from someone who is in says so.
+  if private.event_locked(input_tournament_id) then
+    return query select 'registration_closed'::text, null::uuid, null::uuid; return;
   end if;
   -- Before resolve_team_partner, which can create the partner's player row.
   if private.needs_levelling(input_captain_id) then
@@ -494,8 +496,8 @@ begin
   set local statement_timeout = '30s';
   perform set_config('app.audit_source', 'cancel_registration', true);
   perform public.require_admin();
-  -- Account deletion cancels through cancel_registration_row directly, so
-  -- it isn't held by the lock.
+  -- Account deletion cancels through cancel_registration_row directly; it
+  -- waits from the lock itself (in_live_event, section 6).
   select r.tournament_id into v_tournament_id
     from public.registrations r where r.id = input_registration_id;
   if found and private.event_locked(v_tournament_id) then
@@ -811,6 +813,7 @@ begin
        and r.accepted_at is null
        -- From the lock an invite can't be answered, so it isn't offered.
        and not private.event_locked(t.id)
+       and not private.event_finished(t.id)
      order by t.date, t.time;
 end
 $function$;

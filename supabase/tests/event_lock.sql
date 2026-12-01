@@ -127,6 +127,9 @@ begin
   perform pg_temp.act(v_admin, true);
   select * into v_r from public.register_for_tournament(v_e, v_p[3]);
   perform pg_temp.is(v_r.status, 'registration_closed', 'S1: an admin at the lock');
+  perform pg_temp.act(v_p[1]);
+  select * into v_r from public.register_for_tournament(v_e, v_p[1]);
+  perform pg_temp.is(v_r.status, 'already_registered', 'S1: a retry from someone who is in says so');
   raise notice 'S1 ok: signups and the waitlist close at the lock, for admins too';
 
   -- ── Cancels and promotions (admin only) ─────────────────────────────────
@@ -255,6 +258,9 @@ begin
   perform pg_temp.act(v_admin, true);
   select * into v_r from public.register_team_for_tournament(v_e, v_p[7], v_p[8]);
   perform pg_temp.is(v_r.status, 'registration_closed', 'K2: an admin at the lock');
+  perform pg_temp.act(v_p[1]);
+  select * into v_r from public.register_team_for_tournament(v_e, v_p[1], v_p[2]);
+  perform pg_temp.is(v_r.status, 'already_registered', 'K2: a captain''s retry says the team is in');
   perform pg_temp.act(v_p[1]);
   select * into v_r from public.cancel_my_team(v_team);
   perform pg_temp.is(v_r.status, 'cancel_closed', 'K2: a captain cancels at the lock');
