@@ -299,8 +299,12 @@ begin
   select * into v_r from public.respond_to_team_invite(
     (select r.team_id from public.registrations r where r.tournament_id = v_e and r.player_id = v_p[6]), true);
   perform pg_temp.is(v_r.status, 'accepted', 'K5: a partner accepts just before the lock');
-  perform pg_temp.at(v_e, 'lock');
   perform pg_temp.act(v_p[2]);
+  perform pg_temp.check(exists (select 1 from public.get_my_team_invites() i where i.tournament_id = v_e),
+                        'K5: the invite is offered just before the lock');
+  perform pg_temp.at(v_e, 'lock');
+  perform pg_temp.check(not exists (select 1 from public.get_my_team_invites() i where i.tournament_id = v_e),
+                        'K5: and not from the lock');
   select * into v_r from public.respond_to_team_invite(
     (select r.team_id from public.registrations r where r.tournament_id = v_e and r.player_id = v_p[2]), true);
   perform pg_temp.is(v_r.status, 'registration_closed', 'K5: accepting at the lock');

@@ -150,8 +150,8 @@ begin
   perform pg_temp.check(private.in_live_event(v_kc), 'K2: in a live event');
   perform pg_temp.check(not private.has_played_night(v_kc), 'K2: no played night yet');
   perform pg_temp.act(v_kd, false);
-  perform pg_temp.check(exists (select 1 from public.get_my_team_invites() i where i.tournament_id = v_kotc_now),
-                        'K2: the invite shows');
+  perform pg_temp.check(not exists (select 1 from public.get_my_team_invites() i where i.tournament_id = v_kotc_now),
+                        'K2: past the lock, the invite is no longer offered');
   perform pg_temp.act(v_ke, false);
   select * into v_r from public.register_team_for_tournament(v_kotc_now, v_ke, v_kf);
   perform pg_temp.check(v_r.status = 'registration_closed', 'K2: signups closed at the lock, got ' || v_r.status);

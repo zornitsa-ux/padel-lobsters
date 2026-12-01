@@ -156,7 +156,11 @@ function TransferControl({
         actions={
           recipient && (
             <OutgoingTransferActions
-              onResend={() => onOpenShareModal({ transferId: pending.id, toPlayer: recipient })}
+              onResend={
+                locked
+                  ? undefined
+                  : () => onOpenShareModal({ transferId: pending.id, toPlayer: recipient })
+              }
               onCancel={() => onAdminCancelTransfer(pending.id)}
               busy={respondingTo === pending.id}
             />

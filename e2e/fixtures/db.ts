@@ -176,10 +176,9 @@ export interface EventOptions {
   maxPlayers?: number
   daysAhead?: number
   /**
-   * Starts this many hours from now instead of at 19:00 `daysAhead` days out.
-   * Under 12 puts the event past its lock, where a schedule can be saved
-   * (event-system EV-D12); keep it well above the CI runner's offset from
-   * Amsterdam, so the database doesn't see it as started either.
+   * Starts this many hours from now (Amsterdam time) instead of at 19:00
+   * `daysAhead` days out. Under 12 puts the event past its lock, where a
+   * schedule can be saved (event-system EV-D12).
    */
   startsInHours?: number
 }
@@ -218,18 +217,32 @@ export async function createEvent({
   return { id: data.id, name }
 }
 
-// `startsInHours` stays on today's date (23:59 at the latest), so the event
-// is live by date whatever time the suite runs.
+// The database reads an event's date and time in Europe/Amsterdam, so a start
+// `startsInHours` out is written in Amsterdam time, kept on Amsterdam's today
+// (23:59 at the latest), so the event is live by date whenever the suite runs.
+const AMSTERDAM = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Amsterdam',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+function amsterdamParts(at: Date): { date: string; time: string } {
+  const part = (type: string) => AMSTERDAM.formatToParts(at).find((p) => p.type === type)?.value
+  return {
+    date: `${part('year')}-${part('month')}-${part('day')}`,
+    time: `${part('hour')}:${part('minute')}`,
+  }
+}
+
 function eventStart({ daysAhead, startsInHours }: { daysAhead: number; startsInHours?: number }) {
   if (startsInHours != null) {
-    const now = new Date()
-    const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59)
-    const start = new Date(Math.min(now.getTime() + startsInHours * 3_600_000, endOfDay.getTime()))
-    const pad = (n: number) => String(n).padStart(2, '0')
-    return {
-      date: localDateString(start),
-      time: `${pad(start.getHours())}:${pad(start.getMinutes())}`,
-    }
+    const today = amsterdamParts(new Date()).date
+    const start = amsterdamParts(new Date(Date.now() + startsInHours * 3_600_000))
+    return start.date === today ? start : { date: today, time: '23:59' }
   }
   const date = new Date()
   date.setDate(date.getDate() + daysAhead)

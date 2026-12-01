@@ -782,6 +782,36 @@ begin
 end
 $function$;
 
+CREATE OR REPLACE FUNCTION public.get_my_team_invites()
+ RETURNS TABLE(team_id uuid, tournament_id uuid, tournament_name text, tournament_date date, tournament_time text, captain_id uuid, captain_name text, team_status text, account_created_by_captain boolean)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'extensions'
+AS $function$
+begin
+  set local statement_timeout = '30s';
+  if auth.uid() is null then
+    raise exception 'not_authenticated' using errcode = 'P0001';
+  end if;
+
+  return query
+    select et.id, t.id, t.name, t.date, t.time, et.captain_id, btrim(p.name), r.status,
+           exists (select 1 from public.partner_invites pi
+                    where pi.player_id = auth.uid() and pi.tournament_id = t.id)
+      from public.registrations r
+      join public.event_teams et on et.id = r.team_id
+      join public.tournaments t on t.id = et.tournament_id
+      join public.players p on p.id = et.captain_id
+     where r.player_id = auth.uid()
+       and r.player_id <> et.captain_id
+       and r.status in ('registered', 'waitlist')
+       and r.accepted_at is null
+       -- From the lock an invite can't be answered, so it isn't offered.
+       and not private.event_locked(t.id)
+     order by t.date, t.time;
+end
+$function$;
+
 -- ── 5. No schedule before the lock ────────────────────────────────────────
 
 -- The schedule is drawn from the final list, so nothing can leave it out of

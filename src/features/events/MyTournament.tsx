@@ -15,6 +15,7 @@ import MyRounds from './MyRounds'
 import { useSelfRegister } from './registration/useSelfRegister'
 import PayPrompt from './registration/PayPrompt'
 import MyTeamRegistration from './registration/team/MyTeamRegistration'
+import RegistrationClosedNotice from './registration/RegistrationClosedNotice'
 import { eligiblePlayers, findMyEntry } from './registration/team/teamHelpers'
 import { useTeamEntries } from './teams/useTeams'
 import { useMyKingOfCourt } from './kingOfCourt/useKingOfCourtTeams'
@@ -279,9 +280,12 @@ function RegistrationCard({
   onTikkieClick: () => void
   onSelfDeclare: () => void
 }) {
-  // Once finished there's nothing to join, wait for or re-join (EV-D1): the
-  // server refuses the signup anyway.
+  // Once finished there's nothing to join, wait for or re-join (EV-D1); from
+  // the lock signups and the waitlist are closed (EV-D12).
   if (registration.status !== 'registered' && isEventFinished({ tournament })) return null
+  if (registration.status !== 'registered' && isEventLocked({ tournament })) {
+    return <RegistrationClosedNotice />
+  }
   if (registration.status === 'waitlisted') {
     return <WaitlistNotice position={waitlistPosition} />
   }
