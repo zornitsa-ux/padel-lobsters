@@ -266,7 +266,7 @@ matches (Americano).
 
 A solo format drawn one round at a time from the standings, so each round
 puts players of a similar night together. Rules from the event model (Jon,
-25 Nov) and Jon's calls of 1 Dec (EV-D14 to EV-D19).
+25 Nov) and Jon's calls of 1 Dec (EV-D14 to EV-D21).
 
 Where it sits in the Principles: the list is in charge until the lock, as for
 every event. Round 1 is drawn from the list at the lock. From then on the
@@ -347,13 +347,12 @@ round changes only by Replace (§8). Nobody redraws.
 - **Oscars and the raffle** as for an Americano. Gender mode isn't asked: the
   draw doesn't read it.
 
-### Open for Jon
+### Gaps in the standings (Jon, 1 Dec: EV-D20, EV-D21)
 
 - **A player with no scored match yet** (sat out round 1, or ticked back in)
-  has no average, so the standings can't place them for the next draw.
-  Recommended: they count as the field's average for the draw only, and sit
-  last in the shown standings until they play.
-- **Ties after head to head**, for the draw: by level, then the seeded
+  has no average. For the draw only, they count as the field's average. In
+  the shown standings they sit last until they play.
+- **Ties after head to head**, for the draw only: by level, then the seeded
   shuffle. Shown standings keep a tie as a shared place. Head to head
   counts only matches where the two played against each other; if they
   never did, it doesn't separate them.

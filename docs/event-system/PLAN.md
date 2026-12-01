@@ -383,7 +383,7 @@ cancels and transfers 12 hours earlier than today.
 ## Step 3b: Mexicano
 
 A solo format drawn round by round from the standings (DESIGN §9). Decisions
-EV-D14 to EV-D19; interfaces C-10 to C-14.
+EV-D14 to EV-D21; interfaces C-10 to C-14.
 
 | #    | Task                  | What ships                                                                                                                                                                                                                                                                                       |
 | ---- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -393,8 +393,7 @@ EV-D14 to EV-D19; interfaces C-10 to C-14.
 
 **Order:** after step 3a (EV14 released): Mexicano relies on the lock and on
 Replace. EV15, its release, then EV16 and its release. EV17 any time after
-EV15. Copy goes to Jon in review. The two open points in DESIGN §9 are
-Jon's before EV15 (standings) and EV16 (the draw).
+EV15. Copy goes to Jon in review.
 
 ### EV15
 

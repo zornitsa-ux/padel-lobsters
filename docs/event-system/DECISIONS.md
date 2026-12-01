@@ -246,3 +246,22 @@ or lost. Its points stay out of point totals and averages.
 **Why:** a match to 24 and an Americano match to a time limit score on
 different scales, so mixing their points would skew averages. A stopgap:
 Jon wants player stats revisited for the new event types later.
+
+## EV-D20 Mexicano: a player with no match yet counts as the field's average in the draw (2026-12-01)
+
+**Decision (Jon):** a player with no scored match (they sat out round 1, or
+were ticked back in) counts as the field's average for the next draw only.
+In the shown standings they sit last until they play.
+
+**Why:** they have no average of their own. The middle of the field is the
+fairest guess for whom they play next, and the shown standings only list
+what was played.
+
+## EV-D21 Mexicano: ties left after head to head, in the draw (2026-12-01)
+
+**Decision (Jon):** in the draw only, players still tied after head to head
+are ordered by level, then by the seeded shuffle recorded with the draw
+(EV-D17). The shown standings keep them on a shared place.
+
+**Why:** the draw needs a single order; level is the next best measure, and
+the shuffle keeps the last step fair and checkable.

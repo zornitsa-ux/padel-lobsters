@@ -317,7 +317,8 @@ export type MexicanoDraw = {
   there's no other way; ties by the seeded shuffle (`createRng(seed)` from
   the matchmaker's `rng.ts`).
 - Order of the players who play: round 1 by `levels` (high first); later by
-  `standings`, then level, then the shuffle. A player missing from `levels`
+  `standings` (a player with no scored match counts as the field's average
+  there, EV-D20), then level, then the shuffle (EV-D21). A player missing from `levels`
   (a guest) counts as the median of the levels given. Cut into fours, the
   first four on `courts[0]`. In each four: 1st and 4th against 2nd and 3rd.
 - Deterministic: the same input gives the same draw. Seed:
@@ -362,6 +363,6 @@ matches, playerIds)`, beside `computeTournamentStandings`: the same rows
 (`played`, `won`, `lost`, points for and against) plus `average` and
 `winShare`, sorted by `average`, then `winShare` (a draw is half a win),
 then head to head: only matches where the two were on opposite sides
-count, and two who never met stay tied. A player with no scored match: see DESIGN §9 "Open for
-Jon". Scores and the Results tab pick the function by preset
+count, and two who never met stay tied. A player with no scored match
+sits last, unranked, until they play (EV-D20). Scores and the Results tab pick the function by preset
 (`scoring === 'points_to_24'`).
