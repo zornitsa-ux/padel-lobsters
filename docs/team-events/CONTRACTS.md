@@ -182,15 +182,15 @@ public.change_team_partner(
 The caller is the team's captain, or an admin (otherwise `require_admin()`
 raises).
 
-| `status`                                                                                            | Meaning                                                                  |
-| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `changed`                                                                                           | The old partner's row is cancelled; the new one inherits the team status |
-| `not_found`                                                                                         | No such team                                                             |
-| `team_cancelled`                                                                                    | The team has no active rows                                              |
-| `tournament_completed`                                                                              |                                                                          |
-| `change_closed`                                                                                     | Non-admin at or after `tournament_transfers_closed` (12h before start)   |
-| `same_partner`                                                                                      | The new partner is the current partner                                   |
-| `invalid_partner`, `partner_not_active`, `partner_already_entered`, `partner_needs_level`, §2 codes | As in 3.1                                                                |
+| `status`                                                                                            | Meaning                                                                          |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `changed`                                                                                           | The old partner's row is cancelled; the new one inherits the team status         |
+| `not_found`                                                                                         | No such team                                                                     |
+| `team_cancelled`                                                                                    | The team has no active rows                                                      |
+| `tournament_completed`                                                                              |                                                                                  |
+| `change_closed`                                                                                     | From the lock (event-system C-9); an admin only on a preset that records matches |
+| `same_partner`                                                                                      | The new partner is the current partner                                           |
+| `invalid_partner`, `partner_not_active`, `partner_already_entered`, `partner_needs_level`, §2 codes | As in 3.1                                                                        |
 
 The new partner's row gets `payment_status 'covered'`. The old partner's
 `partner_invites` row (if any) is left alone: it's how ghost accounts are

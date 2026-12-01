@@ -141,7 +141,9 @@ describe('AdminDeleteAccount', () => {
     await reachConfirm()
     click('Delete account')
 
-    expect(await screen.findByText(/in an event that's under way/)).toBeTruthy()
+    expect(
+      await screen.findByText(/in an event that starts within 12 hours or is under way/),
+    ).toBeTruthy()
     expect(h.updatePlayer).toHaveBeenCalledWith('p2', { avatarUrl: '' }, 'admin')
     expect(h.toast).not.toHaveBeenCalled()
   })

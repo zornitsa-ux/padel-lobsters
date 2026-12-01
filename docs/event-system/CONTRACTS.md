@@ -19,7 +19,7 @@ private.event_finished(input_tournament_id uuid, input_now timestamptz default n
 
 - `stable`, `security definer` like `tournament_start_ts`, `search_path` set,
   no grants to `anon` or `authenticated` (internal helpers, as
-  `tournament_transfers_closed`).
+  `private.event_locked`).
 - Readers in DESIGN §3 call `private.event_finished` instead of reading
   `status`. Set-based readers (deletion summaries; `has_played_night` until
   EV7) may inline the same expression through `tournament_end_ts` for speed;
@@ -46,8 +46,9 @@ export function isEventFinished({
 
 - `eventEndMs` = `tournamentStartMs(t)` + (`duration ?? DEFAULT_EVENT_DURATION_MINUTES`) minutes.
 - `isEventFinished` = `status === 'completed'` or `now >= eventEndMs`.
-- `isRosterLocked`: a rated preset locks when ratings are applied, any other
-  when finished (EV-D3).
+- `isRosterHidden`: the registration list is put away when a rated preset's
+  ratings are applied, or when any other preset finishes. Edits stop earlier,
+  at the lock (`isEventLocked`, C-9).
 - `isEventOver` is renamed `isEventFinished` at every caller; no alias left.
 
 ## C-3 Presets
@@ -149,10 +150,8 @@ export function resultsWithheld({ tournament, isAdmin }): boolean
 
 ## C-7 Result code `event_finished`
 
-`register_for_tournament` and `register_team_for_tournament` answer
-`event_finished` when a non-admin signs up after the end (`private.caller_is_admin()`
-decides who's an admin). The client shows the existing "This event has
-already finished."
+Superseded by C-9 (EV-D12): signups now close at the lock for everyone and
+answer `registration_closed`. Nothing answers `event_finished` any more.
 
 ## C-8 Replace a no-show
 
@@ -240,8 +239,57 @@ private.event_locked(input_tournament_id uuid, input_now timestamptz default now
 
 - `stable`, `security definer`, `search_path` set, no grants to `anon` or
   `authenticated`.
-- The same line as `public.tournament_transfers_closed`. EV12 moves every
-  reader of the lock onto `event_locked` and gates the registration list on
-  it (EV-D12).
-- Client (EV12): `isEventLocked({ tournament, now })` beside `isEventFinished`,
-  tested against shared cases, as C-4.
+- The same line `public.tournament_transfers_closed` drew; EV12 moved every
+  reader onto `event_locked` and dropped the old function.
+
+### What the lock closes (EV12)
+
+Checked on every call, for players and admins alike. From the lock a player
+changes nothing (EV-D12, Jon 1 Dec). A refusal writes nothing, except that
+answering an offer, or an admin force-accepting one, closes it
+(`auto_closed`, as before EV12).
+
+| RPC                                                                                                                                                                    | From the lock                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `register_for_tournament`                                                                                                                                              | `registration_closed` (also once finished, so a `completed` event too)                                    |
+| `register_team_for_tournament`                                                                                                                                         | `registration_closed`                                                                                     |
+| `cancel_registration`, `promote_waitlist_registration`                                                                                                                 | `registration_closed`                                                                                     |
+| `admin_cancel_team`, `admin_promote_team`                                                                                                                              | `registration_closed`                                                                                     |
+| `create_transfer`, `respond_to_transfer` (accept or decline), `cancel_transfer` (the player's own offer), `admin_force_accept_transfer`, `admin_transfer_registration` | `transfers_closed`                                                                                        |
+| `respond_to_team_invite` (accept or decline)                                                                                                                           | `registration_closed`                                                                                     |
+| `get_my_team_invites`                                                                                                                                                  | leaves the invite out: it can't be answered                                                               |
+| `cancel_my_team`                                                                                                                                                       | `cancel_closed`                                                                                           |
+| `change_team_partner`                                                                                                                                                  | `change_closed`, except an admin on a preset with no matches (King of the Court), where it is the replace |
+| `delete_my_account`, `admin_delete_account`                                                                                                                            | `in_live_event`, until the event is finished (`private.in_live_event` reads the lock)                     |
+
+- **Stays open to admins:** Replace (`admin_replace_player`, C-8), the King
+  of the Court partner change, cancelling a pending offer
+  (`admin_cancel_transfer`), payments. An admin's King of the Court partner change from
+  the lock inserts the new partner accepted (`accepted_at = now()`); before
+  the lock they accept as before.
+- **Stays open to players:** `set_registration_payment` (Principle 6).
+- **Display from the lock:** a team whose partner never accepted shows as
+  registered (no waiting line), since nobody can accept from then on.
+- **Limit, fixed by hand:** moving an event's start later after its schedule
+  is saved puts it back before the lock, with the old schedule still there
+  (the trigger refuses deleting it). Only an emergency does this (Jon, 1 Dec).
+- **No schedule before the lock:** `matches_refuse_before_lock`, a trigger
+  before insert or delete on `matches`, raises `not_locked`. A save deletes
+  then inserts, so a refused save leaves the schedule as it was; `saveMatches`
+  throws on either refusal. Updates (scores, Replace) stay open, and deleting
+  the event still cascades to its matches.
+
+### Client
+
+In `src/features/events/eventFinished.ts`, re-exported by `eventPhase.ts`:
+
+```ts
+export function eventLockMs({ tournament }): number | null // start - 12 hours
+export function isEventLocked({ tournament, now }): boolean // no date: locked
+```
+
+- Shared cases: `supabase/tests/event_locked_cases.json`, run through
+  `isEventLocked` (vitest, `TZ = Europe/Amsterdam`) and through
+  `private.event_locked` (`supabase/tests/event_locked.sh`), as C-4.
+- `registrationClosesLine` (`registrationCloses.ts`): "Registration closes
+  <day>, <time>" before the lock, "Registration closed" from it.

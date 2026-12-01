@@ -10,9 +10,9 @@ vi.mock('../../context/useApp', () => ({ useApp: () => ({ isAdmin: false, sessio
 
 const { default: UpcomingEventCard } = await import('./UpcomingEventCard')
 
-const card = (format: string) => {
+const card = (format: string, date = '2099-11-15') => {
   const [t] = normaliseTournaments([
-    { id: 'evt-1', name: 'Friday session', date: '2099-11-15', status: 'upcoming', format },
+    { id: 'evt-1', name: 'Friday session', date, time: '19:00', status: 'upcoming', format },
   ])
   renderWithClient(
     <MemoryRouter>
@@ -30,7 +30,10 @@ const card = (format: string) => {
   )
 }
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 describe('UpcomingEventCard', () => {
   it('names the format and links to the schedule', () => {
@@ -44,5 +47,21 @@ describe('UpcomingEventCard', () => {
     expect(screen.queryByText(/Format:/)).toBeNull()
     expect(screen.queryByRole('button', { name: 'Schedule' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Registrations' })).toBeTruthy()
+  })
+
+  it('says when registration closes, and invites signups until then (EV-D12)', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 5, 9, 12))
+    card('lobster_matching', '2026-06-10')
+    expect(screen.getByText('Registration closes Wed 10 Jun, 07:00')).toBeTruthy()
+    expect(screen.getByText('Spots open — sign up now!')).toBeTruthy()
+  })
+
+  it('says registration closed from the lock, with no invite to sign up', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 5, 10, 7))
+    card('lobster_matching', '2026-06-10')
+    expect(screen.getByText('Registration closed')).toBeTruthy()
+    expect(screen.queryByText('Spots open — sign up now!')).toBeNull()
   })
 })

@@ -25,7 +25,6 @@ import {
   getPendingFromPlayer,
   getIncomingForPlayer,
   buildPendingByFromPlayerId,
-  isTransferWindowClosed,
   sheetForName,
 } from './registration/utils'
 import { useSettings } from '../settings/useSettings'
@@ -59,7 +58,8 @@ import { errorMessage } from '../../lib/errors'
 import { REGISTER_FAILURE_MESSAGES, registrationMessage } from './registrationStatusMessages'
 import type { EventNavigate } from './eventHelpers'
 import type { NormalisedTournament } from '../../lib/normalise'
-import { isEventFinished, isRosterLocked } from './eventPhase'
+import { isEventFinished, isEventLocked, isRosterHidden } from './eventPhase'
+import { registrationClosesLine } from './registrationCloses'
 import type { Player } from '../../lib/normalise'
 import type { NormalisedRegistration } from './registrationQueries'
 import type { NormalisedTransfer } from './transferQueries'
@@ -96,7 +96,6 @@ export default function Registration({
   const { data: players = [] } = usePlayers()
   const { data: regsData = [] } = useRegistrations(tournament?.id)
   const { data: settings } = useSettings()
-  const transfersClosed = isTransferWindowClosed(tournament)
   const claimedId = session?.user?.id ?? null
 
   // First names for players, full names for admins. Team events show full names
@@ -183,8 +182,10 @@ export default function Registration({
     playerId: claimedId,
   })
   const isCompleted = tournament != null && isEventFinished({ tournament })
-  // Players are done once finished; admins may fix the roster longer (EV-D3).
-  const rosterLocked = tournament != null && isRosterLocked({ tournament })
+  // From the lock the list is frozen, for admins too (EV-D12); it stays on
+  // screen until it's put away.
+  const locked = tournament != null && isEventLocked({ tournament })
+  const rosterHidden = tournament != null && isRosterHidden({ tournament })
   const { hasTikkie, tikkieLink, costPerEntry } = useMemo(
     () => computePaymentConfig(tournament),
     [tournament],
@@ -490,6 +491,7 @@ export default function Registration({
               <span className="font-medium text-lob-slate">{formatLabel(tournament.format)}</span>
             </p>
           )}
+          {!isCompleted && <p className="caption">{registrationClosesLine({ tournament })}</p>}
           {/* Calendar sits with the date and time it acts on. Share is in the event header. */}
           <AddToCalendarButton tournament={tournament} variant="compact" />
         </div>
@@ -508,6 +510,7 @@ export default function Registration({
           getPlayer={getPlayer}
           displayName={displayName}
           onSignedUp={handleTeamSignedUp}
+          closed={locked}
         />
       )}
       {isTeamEvent && !isAdmin && !isCompleted && myTeamEntry?.status === 'registered' && (
@@ -523,6 +526,7 @@ export default function Registration({
           error={selfRegister.error}
           onRegister={() => void selfRegister.register()}
           needsLevelling={selfRegister.needsLevelling}
+          closed={locked}
           onGoToPayment={() => onNavigate('me', tournament)}
           share={
             <ShareEventButton
@@ -545,7 +549,7 @@ export default function Registration({
             pendingFromMe,
             incomingForMe,
             respondingTo,
-            transfersClosed,
+            transfersClosed: locked,
             whatsappLink: settings?.whatsappLink,
             onStartTransfer: startTransfer,
             onCancelMyOffer: handleCancelMyOffer,
@@ -571,7 +575,7 @@ export default function Registration({
       />
 
       {/* 4. Roster — the two numbers that matter. */}
-      {!rosterLocked && (
+      {!rosterHidden && (
         <RosterLine
           teamEntries={isTeamEvent ? teamEntries : undefined}
           registered={registered.length}
@@ -593,7 +597,7 @@ export default function Registration({
 
       {!isTeamEvent && isAdmin && (
         <AddPlayerCard
-          isCompleted={rosterLocked}
+          closed={locked}
           showAdd={showAdd}
           onOpen={() => setShowAdd(true)}
           onClose={() => setShowAdd(false)}
@@ -625,7 +629,8 @@ export default function Registration({
       ) : (
         <>
           <RegisteredSection
-            isCompleted={rosterLocked}
+            hidden={rosterHidden}
+            locked={locked}
             getPlayer={getPlayer}
             registered={registered}
             maxPlayers={maxPlayers}
@@ -640,7 +645,8 @@ export default function Registration({
           />
 
           <WaitlistSection
-            isCompleted={rosterLocked}
+            hidden={rosterHidden}
+            locked={locked}
             waitlisted={waitlisted}
             getPlayer={getPlayer}
             displayName={displayName}
@@ -652,7 +658,7 @@ export default function Registration({
       )}
 
       <CancelledSection
-        isCompleted={rosterLocked}
+        hidden={rosterHidden}
         cancelled={cancelled}
         getPlayer={getPlayer}
         displayName={displayName}

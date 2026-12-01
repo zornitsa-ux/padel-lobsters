@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import finishedCases from '../../../supabase/tests/event_finished_cases.json'
-import { isEventFinished, isRosterLocked } from './eventFinished'
+import lockedCases from '../../../supabase/tests/event_locked_cases.json'
+import { isEventFinished, isEventLocked, isRosterHidden } from './eventFinished'
 
 // The client parses an event's start in local time; the database in
 // Europe/Amsterdam. Pin the zone for this file so the cases mean the same here.
@@ -31,7 +32,23 @@ describe('isEventFinished, shared with the database', () => {
   })
 })
 
-describe('isRosterLocked (EV-D3)', () => {
+type LockedCase = {
+  name: string
+  date: string | null
+  time: string | null
+  now: string
+  locked: boolean
+}
+
+// The same cases supabase/tests/event_locked.sh runs through
+// private.event_locked (event-system CONTRACTS C-9).
+describe('isEventLocked, shared with the database', () => {
+  it.each(lockedCases.cases as LockedCase[])('$name', ({ now, locked, ...tournament }) => {
+    expect(isEventLocked({ tournament, now: new Date(now) })).toBe(locked)
+  })
+})
+
+describe('isRosterHidden', () => {
   const after = new Date('2026-06-10T21:00:00+02:00')
   const event = (over: Record<string, unknown>) => ({
     status: 'upcoming',
@@ -41,19 +58,19 @@ describe('isRosterLocked (EV-D3)', () => {
     ...over,
   })
 
-  it('keeps a finished Americano open to admins until ratings are applied', () => {
-    expect(isRosterLocked({ tournament: event({ format: 'lobster_matching' }), now: after })).toBe(
+  it('keeps a finished Americano on screen until ratings are applied', () => {
+    expect(isRosterHidden({ tournament: event({ format: 'lobster_matching' }), now: after })).toBe(
       false,
     )
     const applied = event({ format: 'lobster_matching', status: 'completed' })
-    expect(isRosterLocked({ tournament: applied, now: after })).toBe(true)
+    expect(isRosterHidden({ tournament: applied, now: after })).toBe(true)
   })
 
-  it('locks King of the Court when it finishes', () => {
+  it('puts King of the Court away when it finishes', () => {
     const kotc = event({ format: 'king_of_court' })
-    expect(isRosterLocked({ tournament: kotc, now: new Date('2026-06-10T20:00:00+02:00') })).toBe(
+    expect(isRosterHidden({ tournament: kotc, now: new Date('2026-06-10T20:00:00+02:00') })).toBe(
       false,
     )
-    expect(isRosterLocked({ tournament: kotc, now: after })).toBe(true)
+    expect(isRosterHidden({ tournament: kotc, now: after })).toBe(true)
   })
 })

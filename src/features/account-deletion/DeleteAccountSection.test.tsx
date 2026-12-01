@@ -160,12 +160,14 @@ describe('DeleteAccountSection', () => {
     expect(h.deleteMyAccount).not.toHaveBeenCalled()
   })
 
-  it('offers no code while the member is in an event under way', async () => {
+  it('offers no code while the member is in an event from its lock until it ends', async () => {
     h.fetchSummary.mockResolvedValue({ ...SUMMARY, in_live_event: true })
     renderWithClient(<DeleteAccountSection />)
     click('Delete my account')
 
-    expect(await screen.findByText(/an event that's under way/)).toBeTruthy()
+    expect(
+      await screen.findByText(/an event that starts within 12 hours or is under way/),
+    ).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Email me a code' })).toBeNull()
   })
 })

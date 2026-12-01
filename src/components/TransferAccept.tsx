@@ -20,7 +20,7 @@ import type { EventNavigate } from '../features/events/eventHelpers'
 import { Button } from './ui/Button'
 import { TextButton } from './ui/TextButton'
 import { IncomingTransferActions } from '../features/events/TransferActions'
-import { respondFailureMessage } from '../features/events/transferStatus'
+import { isOfferOpen, respondFailureMessage } from '../features/events/transferStatus'
 import { AlertBox } from './ui/AlertBox'
 import { loadFailed } from '../lib/queryState'
 import { firstName } from '../lib/playerName'
@@ -144,6 +144,19 @@ export default function TransferAccept({ transferId, onNavigate }: TransferAccep
           tournament && (
             <Button onClick={() => onNavigate?.('registration', tournament)}>See the event</Button>
           )
+        }
+      />
+    )
+  }
+
+  // ── From the lock no player answers an offer (EV-D12) ─────────────────────
+  if (!done && tournament && !isOfferOpen({ transfer, tournaments })) {
+    return (
+      <EmptyState
+        icon={<AlertCircle />}
+        title={respondFailureMessage({ status: 'transfers_closed' })}
+        action={
+          <Button onClick={() => onNavigate?.('registration', tournament)}>See the event</Button>
         }
       />
     )

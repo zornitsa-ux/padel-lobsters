@@ -1,3 +1,6 @@
+import { isEventLocked } from './eventFinished'
+import type { OverTournament } from './eventFinished'
+
 const STALE_STATUSES = new Set([
   'not_pending',
   'not_found',
@@ -27,3 +30,21 @@ const RESPOND_MESSAGES: Record<string, string> = {
 
 export const respondFailureMessage = ({ status }: { status: string }): string =>
   RESPOND_MESSAGES[status] ?? 'Could not record your response.'
+
+/**
+ * A pending offer a player can still answer or withdraw: from the lock only
+ * admins change anything (EV-D12), so an offer on a locked event is dead.
+ */
+export function isOfferOpen({
+  transfer,
+  tournaments,
+  now = new Date(),
+}: {
+  transfer: { status?: string | null; tournamentId?: string | number | null }
+  tournaments: readonly (Pick<OverTournament, 'date' | 'time'> & { id: string | number })[]
+  now?: Date
+}): boolean {
+  if (transfer.status !== 'pending') return false
+  const event = tournaments.find((t) => String(t.id) === String(transfer.tournamentId))
+  return event != null && !isEventLocked({ tournament: event, now })
+}

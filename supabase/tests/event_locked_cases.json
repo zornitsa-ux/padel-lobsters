@@ -1,0 +1,131 @@
+{
+  "about": "When an event is locked (docs/event-system DESIGN Principles, CONTRACTS C-9, EV-D12). Read by the client's unit test and by supabase/tests/event_locked.sh. Start: date + time in Europe/Amsterdam, a missing or blank time meaning 19:00 (HH:MM and HH.MM are read). Locked: now at or after start minus 12 hours. No date: locked.",
+  "cases": [
+    {
+      "name": "a day before the lock",
+      "date": "2026-06-10",
+      "time": "19:00",
+      "now": "2026-06-09T07:00:00+02:00",
+      "locked": false
+    },
+    {
+      "name": "a minute before the lock",
+      "date": "2026-06-10",
+      "time": "19:00",
+      "now": "2026-06-10T06:59:00+02:00",
+      "locked": false
+    },
+    {
+      "name": "at the lock exactly",
+      "date": "2026-06-10",
+      "time": "19:00",
+      "now": "2026-06-10T07:00:00+02:00",
+      "locked": true
+    },
+    {
+      "name": "a minute after the lock",
+      "date": "2026-06-10",
+      "time": "19:00",
+      "now": "2026-06-10T07:01:00+02:00",
+      "locked": true
+    },
+    {
+      "name": "after the start",
+      "date": "2026-06-10",
+      "time": "19:00",
+      "now": "2026-06-10T21:00:00+02:00",
+      "locked": true
+    },
+    {
+      "name": "a week later",
+      "date": "2026-06-10",
+      "time": "19:00",
+      "now": "2026-06-17T12:00:00+02:00",
+      "locked": true
+    },
+    {
+      "name": "a morning start locks the evening before",
+      "date": "2026-06-10",
+      "time": "09:30",
+      "now": "2026-06-09T21:29:00+02:00",
+      "locked": false
+    },
+    {
+      "name": "a morning start, at the lock",
+      "date": "2026-06-10",
+      "time": "09:30",
+      "now": "2026-06-09T21:30:00+02:00",
+      "locked": true
+    },
+    {
+      "name": "HH.MM time, before the lock",
+      "date": "2026-06-10",
+      "time": "19.30",
+      "now": "2026-06-10T07:29:00+02:00",
+      "locked": false
+    },
+    {
+      "name": "HH.MM time, at the lock",
+      "date": "2026-06-10",
+      "time": "19.30",
+      "now": "2026-06-10T07:30:00+02:00",
+      "locked": true
+    },
+    {
+      "name": "missing time is 19:00, before the lock",
+      "date": "2026-06-10",
+      "time": null,
+      "now": "2026-06-10T06:59:00+02:00",
+      "locked": false
+    },
+    {
+      "name": "missing time is 19:00, at the lock",
+      "date": "2026-06-10",
+      "time": null,
+      "now": "2026-06-10T07:00:00+02:00",
+      "locked": true
+    },
+    {
+      "name": "blank time is 19:00, at the lock",
+      "date": "2026-06-10",
+      "time": "",
+      "now": "2026-06-10T07:00:00+02:00",
+      "locked": true
+    },
+    {
+      "name": "spring clock change, before the lock",
+      "date": "2026-03-29",
+      "time": "10:00",
+      "now": "2026-03-28T20:59:00+01:00",
+      "locked": false
+    },
+    {
+      "name": "spring clock change, at the lock",
+      "date": "2026-03-29",
+      "time": "10:00",
+      "now": "2026-03-28T21:00:00+01:00",
+      "locked": true
+    },
+    {
+      "name": "autumn clock change, before the lock",
+      "date": "2026-10-25",
+      "time": "10:00",
+      "now": "2026-10-24T22:59:00+02:00",
+      "locked": false
+    },
+    {
+      "name": "autumn clock change, at the lock",
+      "date": "2026-10-25",
+      "time": "10:00",
+      "now": "2026-10-24T23:00:00+02:00",
+      "locked": true
+    },
+    {
+      "name": "no date counts as locked",
+      "date": null,
+      "time": "19:00",
+      "now": "2026-06-10T07:00:00+02:00",
+      "locked": true
+    }
+  ]
+}

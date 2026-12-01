@@ -128,11 +128,12 @@ begin
 
   perform pg_temp.act(v_ke, false);
   select * into v_r from public.register_team_for_tournament(v_kotc_past, v_ke, v_kf);
-  perform pg_temp.check(v_r.status = 'event_finished', 'K1: a captain cannot sign up, got ' || v_r.status);
+  perform pg_temp.check(v_r.status = 'registration_closed', 'K1: a captain cannot sign up, got ' || v_r.status);
 
   perform pg_temp.act(v_admin, true);
   select * into v_r from public.register_team_for_tournament(v_kotc_past, v_ke, v_kf);
-  perform pg_temp.check(v_r.status = 'registered', 'K1: an admin can sign a pair up, got ' || v_r.status);
+  -- From the lock the list is closed to admins too (EV-D12).
+  perform pg_temp.check(v_r.status = 'registration_closed', 'K1: nor can an admin, got ' || v_r.status);
   set constraints all immediate;
   set constraints all deferred;
 
@@ -142,27 +143,27 @@ begin
                         and jsonb_array_length(v_summary -> 'team_events') = 0
                         and not (v_summary ->> 'in_live_event')::boolean,
                         'K1: the deletion summary has no upcoming spot');
-  raise notice 'K1 ok: past King of the Court is finished, not a rated event, takes no player signups';
+  raise notice 'K1 ok: past King of the Court is finished, not a rated event, takes no signups';
 
-  -- 2. The same format today, before its end: live, open to signups.
+  -- 2. The same format today, before its end: live, and past the lock.
   perform pg_temp.check(not private.event_finished(v_kotc_now), 'K2: not finished yet');
   perform pg_temp.check(private.in_live_event(v_kc), 'K2: in a live event');
   perform pg_temp.check(not private.has_played_night(v_kc), 'K2: no played night yet');
   perform pg_temp.act(v_kd, false);
-  perform pg_temp.check(exists (select 1 from public.get_my_team_invites() i where i.tournament_id = v_kotc_now),
-                        'K2: the invite shows');
+  perform pg_temp.check(not exists (select 1 from public.get_my_team_invites() i where i.tournament_id = v_kotc_now),
+                        'K2: past the lock, the invite is no longer offered');
   perform pg_temp.act(v_ke, false);
   select * into v_r from public.register_team_for_tournament(v_kotc_now, v_ke, v_kf);
-  perform pg_temp.check(v_r.status = 'registered', 'K2: a captain can sign up, got ' || v_r.status);
+  perform pg_temp.check(v_r.status = 'registration_closed', 'K2: signups closed at the lock, got ' || v_r.status);
   set constraints all immediate;
   set constraints all deferred;
   perform pg_temp.nobody();
   perform pg_temp.check((private.deletion_summary(v_kc) ->> 'in_live_event')::boolean
                         and jsonb_array_length(private.deletion_summary(v_kc) -> 'team_events') = 1,
                         'K2: the deletion summary lists the live team spot');
-  raise notice 'K2 ok: King of the Court today, before its end, is live and open';
+  raise notice 'K2 ok: King of the Court today, before its end, is live and locked';
 
-  -- 3. An Americano past its end, not completed: finished; admin paths open.
+  -- 3. An Americano past its end, not completed: finished; the list is locked.
   perform pg_temp.check(private.event_finished(v_amer_past), 'A3: past Americano is finished');
   perform pg_temp.check(not private.has_played_night(v_aa), 'A3: not a rated event before ratings are applied');
   insert into public.rating_events (kind, player_id, tournament_id, prior_mu, prior_sigma, proposed_delta, applied_delta, breakdown)
@@ -171,12 +172,12 @@ begin
   delete from public.rating_events where player_id = v_aa;
   perform pg_temp.act(v_ac, false);
   select * into v_r from public.register_for_tournament(v_amer_past, v_ac);
-  perform pg_temp.check(v_r.status = 'event_finished', 'A3: a player cannot sign up, got ' || v_r.status);
+  perform pg_temp.check(v_r.status = 'registration_closed', 'A3: a player cannot sign up, got ' || v_r.status);
   perform pg_temp.act(v_admin, true);
   select * into v_r from public.register_for_tournament(v_amer_past, v_ac);
-  perform pg_temp.check(v_r.status = 'registered', 'A3: an admin can sign a player up, got ' || v_r.status);
-  select * into v_r from public.admin_transfer_registration(v_amer_past, v_ac, v_ab);
-  perform pg_temp.check(v_r.status = 'accepted', 'A3: an admin can still transfer, got ' || v_r.status);
+  perform pg_temp.check(v_r.status = 'registration_closed', 'A3: nor can an admin, got ' || v_r.status);
+  select * into v_r from public.admin_transfer_registration(v_amer_past, v_aa, v_ab);
+  perform pg_temp.check(v_r.status = 'transfers_closed', 'A3: no admin transfer, got ' || v_r.status);
   perform pg_temp.nobody();
   v_summary := private.deletion_summary(v_aa);
   perform pg_temp.check(jsonb_array_length(v_summary -> 'upcoming') = 1
@@ -192,14 +193,14 @@ begin
   perform pg_temp.check((select r.status from public.registrations r
                           where r.tournament_id = v_amer_next and r.player_id = v_aa) = 'cancelled',
                         'A3: the next spot is cancelled by deletion');
-  raise notice 'A3 ok: past Americano counts as played; admins can still sign up and transfer';
+  raise notice 'A3 ok: past Americano counts as played; the list is locked';
 
   -- 4. Completed before its end: finished, and closed to admins as today.
   perform pg_temp.check(private.event_finished(v_amer_done), 'C4: completed is finished');
   perform pg_temp.check(not private.in_live_event(v_ca), 'C4: not live');
   perform pg_temp.act(v_ad, false);
   select * into v_r from public.register_for_tournament(v_amer_done, v_ad);
-  perform pg_temp.check(v_r.status = 'event_finished', 'C4: a player cannot sign up, got ' || v_r.status);
+  perform pg_temp.check(v_r.status = 'registration_closed', 'C4: a player cannot sign up, got ' || v_r.status);
   perform pg_temp.act(v_admin, true);
   select * into v_r from public.admin_transfer_registration(v_amer_done, v_ca, v_ad);
   perform pg_temp.check(v_r.status = 'tournament_completed', 'C4: no admin transfer, got ' || v_r.status);

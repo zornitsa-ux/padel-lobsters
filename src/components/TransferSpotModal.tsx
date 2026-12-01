@@ -53,9 +53,8 @@ interface TransferSpotModalProps {
 // RPC status code → player-facing message. Shared across create_transfer
 // (self-service and admin-on-behalf) and admin_transfer_registration (admin
 // "transfer immediately") — their status vocabularies overlap (invalid_target,
-// not_registered) with a couple of immediate-path-only additions
-// (transfers_closed doesn't apply there since it bypasses the cutoff, but
-// tournament_completed does).
+// not_registered). Both refuse from the lock with transfers_closed
+// (event-system EV-D12); tournament_completed is the immediate path's own.
 const CREATE_ERRORS: Record<string, string> = {
   invalid_target: "That player can't receive a transfer.",
   not_registered: 'That registration is no longer active.',

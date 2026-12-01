@@ -27,6 +27,7 @@ import type { Player, NormalisedTournament } from '../../lib/normalise'
 import type { NormalisedMatch } from '../events/matchQueries'
 import type { NormalisedRegistration } from '../events/registrationQueries'
 import type { NormalisedTransfer } from '../events/transferQueries'
+import { isOfferOpen } from '../events/transferStatus'
 import { eventTimeGroup, isEventFinished } from '../events/eventPhase'
 import { countdownTarget, formatHomeDate, tipOfTheDay, upcomingEvents } from './homeHelpers'
 import { useTeamResultsByEvent } from '../events/kingOfCourt/useTeamResultsByEvent'
@@ -105,11 +106,12 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
   // sees their open offers right after reload — even before drilling
   // into a tournament. Sourced from the eagerly-loaded transfers
   // slice in AppContext, so it survives page reloads.
+  const openOffer = (transfer: NormalisedTransfer) => isOfferOpen({ transfer, tournaments })
   const myIncomingTransfers = transfers.filter(
-    (t) => t.status === 'pending' && claimedId && String(t.toPlayerId) === String(claimedId),
+    (t) => openOffer(t) && claimedId && String(t.toPlayerId) === String(claimedId),
   )
   const myOutgoingTransfers = transfers.filter(
-    (t) => t.status === 'pending' && claimedId && String(t.fromPlayerId) === String(claimedId),
+    (t) => openOffer(t) && claimedId && String(t.fromPlayerId) === String(claimedId),
   )
   const [transferShare, setTransferShare] = useState<TransferShare | null>(null)
   const [transferBusy, setTransferBusy] = useState<string | null>(null)
@@ -128,8 +130,9 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
     )
       return
     setTransferBusy(xfer.id)
-    await cancelTransfer(xfer.id)
+    const r = await cancelTransfer(xfer.id)
     setTransferBusy(null)
+    if (!r.ok) alert(respondFailureMessage({ status: r.status }))
   }
   const handleOutgoingShare = (xfer: NormalisedTransfer, toPlayer: Player | undefined) => {
     setTransferShare({ transferId: xfer.id, toPlayer })

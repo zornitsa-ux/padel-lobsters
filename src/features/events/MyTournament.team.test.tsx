@@ -61,6 +61,9 @@ const team: EventTeam = {
 const tournament = {
   id: 't1',
   name: 'King Sunday',
+  // Well before the lock (EV-D12): with no date the event counts as locked.
+  date: '2099-06-07',
+  time: '18:00',
   maxPlayers: 20,
   status: 'upcoming',
   entryMode: 'team',

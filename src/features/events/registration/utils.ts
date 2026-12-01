@@ -1,13 +1,11 @@
-import type { NormalisedTournament, Player } from '../../../lib/normalise'
+import type { Player } from '../../../lib/normalise'
 import type { NormalisedRegistration } from '../registrationQueries'
 import type { NormalisedMatch } from '../matchQueries'
 import type { NormalisedTransfer } from '../transferQueries'
 import { pricePerEntry } from '../eventHelpers'
 import { firstName } from '../../../lib/playerName'
-import { tournamentStartMs } from '../../../lib/tournamentStart'
 
 const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000
-const TRANSFER_CUTOFF_MS = 12 * 60 * 60 * 1000
 
 // Lookups the Registration container hands down to every section.
 export type GetPlayer = (id: string | null | undefined) => Player | undefined
@@ -165,19 +163,6 @@ export const isWithinResultsWindow = (
   if (Number.isNaN(refMs)) return false
   const elapsed = Date.now() - refMs
   return elapsed >= -TWO_DAYS_MS && elapsed < TWO_DAYS_MS
-}
-
-// Mirrors the server's tournament_transfers_closed gate closely enough for a
-// UI gate — the RPCs remain the source of truth and reject regardless of
-// client clock skew.
-export const isTransferWindowClosed = (
-  tournament: Pick<NormalisedTournament, 'date' | 'time'> | null | undefined,
-): boolean => {
-  // The shared start parse: a missing or unreadable time is 19:00, as on the
-  // server (event-system EV-D4).
-  const startMs = tournamentStartMs(tournament)
-  if (startMs == null) return false
-  return Date.now() >= startMs - TRANSFER_CUTOFF_MS
 }
 
 export const getPendingTransfersForTournament = (
