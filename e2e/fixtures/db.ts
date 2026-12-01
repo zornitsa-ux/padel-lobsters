@@ -218,9 +218,13 @@ export async function createEvent({
   return { id: data.id, name }
 }
 
+// `startsInHours` stays on today's date (23:59 at the latest), so the event
+// is live by date whatever time the suite runs.
 function eventStart({ daysAhead, startsInHours }: { daysAhead: number; startsInHours?: number }) {
   if (startsInHours != null) {
-    const start = new Date(Date.now() + startsInHours * 3_600_000)
+    const now = new Date()
+    const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59)
+    const start = new Date(Math.min(now.getTime() + startsInHours * 3_600_000, endOfDay.getTime()))
     const pad = (n: number) => String(n).padStart(2, '0')
     return {
       date: localDateString(start),

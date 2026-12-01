@@ -285,7 +285,7 @@ begin
   -- no matches (King of the Court): there it is the replace (EV-D12). Where
   -- a schedule says who plays, Replace is (EV-D11).
   if private.event_locked((v_lock.tournament).id)
-     and (not v_admin or (v_lock.tournament).format = 'lobster_matching') then
+     and (not v_admin or coalesce((v_lock.tournament).format, 'lobster_matching') = 'lobster_matching') then
     return query select 'change_closed'::text, null::uuid; return;
   end if;
   if input_partner_id = (v_lock.partner).player_id then
@@ -696,7 +696,10 @@ $function$;
 -- ── 4. No schedule before the lock ────────────────────────────────────────
 
 -- The schedule is drawn from the final list, so nothing can leave it out of
--- date. Updates (scores, Replace) aren't inserts and stay open.
+-- date. Deletes are refused too: a schedule save deletes then inserts, so a
+-- refused insert can't leave the event with no schedule. Updates (scores,
+-- Replace) stay open. Deleting the event itself still cascades: its row is
+-- gone by then, and an unknown event counts as locked.
 create function private.matches_refuse_before_lock()
 returns trigger
 language plpgsql
@@ -704,14 +707,14 @@ security definer
 set search_path to 'pg_catalog', 'public'
 as $function$
 begin
-  if not private.event_locked(new.tournament_id) then
+  if not private.event_locked(case when tg_op = 'DELETE' then old.tournament_id else new.tournament_id end) then
     raise exception 'not_locked' using errcode = 'P0001';
   end if;
-  return new;
+  return case when tg_op = 'DELETE' then old else new end;
 end;
 $function$;
 revoke all on function private.matches_refuse_before_lock() from public, anon, authenticated;
 
 create trigger matches_refuse_before_lock
-  before insert on public.matches
+  before insert or delete on public.matches
   for each row execute function private.matches_refuse_before_lock();

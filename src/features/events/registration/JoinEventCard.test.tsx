@@ -24,6 +24,7 @@ const renderCard = ({
   onRegister = vi.fn(),
   onGoToPayment = vi.fn(),
   needsLevelling = false,
+  closed = false,
 }: Partial<Parameters<typeof JoinEventCard>[0]> = {}) => {
   render(
     <MemoryRouter initialEntries={['/events/e1/info']}>
@@ -36,6 +37,7 @@ const renderCard = ({
         onRegister={onRegister}
         onGoToPayment={onGoToPayment}
         needsLevelling={needsLevelling}
+        closed={closed}
       />
     </MemoryRouter>,
   )
@@ -147,6 +149,31 @@ describe('JoinEventCard — already in', () => {
 
     expect(screen.getByText(/confirmed/i)).not.toBeNull()
     expect(screen.queryByRole('button', { name: /pay/i })).toBeNull()
+  })
+})
+
+describe('JoinEventCard — from the lock (EV-D12)', () => {
+  it('offers no signup, and says registration closed', () => {
+    renderCard({ closed: true, isEventFull: true })
+
+    expect(screen.getByText(/registration closed 12 hours before the start/i)).not.toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('tells a waitlisted player no spot will open', () => {
+    renderCard({ closed: true, summary: summaryOf({ status: 'waitlisted', waitlistPosition: 1 }) })
+
+    expect(screen.getByText(/registration closed 12 hours before the start/i)).not.toBeNull()
+    expect(screen.queryByText(/notified if a spot opens/i)).toBeNull()
+  })
+
+  it('still confirms a registered player', () => {
+    renderCard({
+      closed: true,
+      summary: summaryOf({ status: 'registered', paymentStatus: 'paid' }),
+    })
+
+    expect(screen.getByText(/you're registered/i)).not.toBeNull()
   })
 })
 

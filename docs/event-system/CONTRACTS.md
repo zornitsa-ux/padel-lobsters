@@ -261,8 +261,10 @@ nothing.
   which cancels through `private.cancel_registration_row` directly;
   declining a transfer or a team invite (unchanged in EV12).
 - **No schedule before the lock:** `matches_refuse_before_lock`, a trigger
-  before insert on `matches`, raises `not_locked`. Updates (scores, Replace)
-  aren't inserts.
+  before insert or delete on `matches`, raises `not_locked`. A save deletes
+  then inserts, so a refused save leaves the schedule as it was; `saveMatches`
+  throws on either refusal. Updates (scores, Replace) stay open, and deleting
+  the event still cascades to its matches.
 
 ### Client
 

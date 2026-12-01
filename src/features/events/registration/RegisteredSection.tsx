@@ -91,16 +91,15 @@ export default function RegisteredSection({
                     </>
                   }
                 />
-                {!locked && (
-                  <TransferControl
-                    pending={pendingByFromPlayerId.get(String(reg.playerId))}
-                    getPlayer={getPlayer}
-                    respondingTo={respondingTo}
-                    onOpenShareModal={onOpenShareModal}
-                    onAdminCancelTransfer={onAdminCancelTransfer}
-                    onStartTransfer={() => onStartTransfer(reg)}
-                  />
-                )}
+                <TransferControl
+                  pending={pendingByFromPlayerId.get(String(reg.playerId))}
+                  locked={locked}
+                  getPlayer={getPlayer}
+                  respondingTo={respondingTo}
+                  onOpenShareModal={onOpenShareModal}
+                  onAdminCancelTransfer={onAdminCancelTransfer}
+                  onStartTransfer={() => onStartTransfer(reg)}
+                />
               </ListRow>
             )
           })}
@@ -132,6 +131,7 @@ export default function RegisteredSection({
 
 function TransferControl({
   pending,
+  locked,
   getPlayer,
   respondingTo,
   onOpenShareModal,
@@ -142,6 +142,7 @@ function TransferControl({
   'getPlayer' | 'respondingTo' | 'onOpenShareModal' | 'onAdminCancelTransfer'
 > & {
   pending: NormalisedTransfer | undefined
+  locked: boolean
   onStartTransfer: () => void
 }) {
   if (pending) {
@@ -166,6 +167,10 @@ function TransferControl({
       </AlertBox>
     )
   }
+
+  // A pending offer stays visible after the lock so it can be cancelled; no
+  // new one starts.
+  if (locked) return null
 
   // A registration that arrived via a transfer can still be
   // transferred onward — payment_status stays 'transferred' as a

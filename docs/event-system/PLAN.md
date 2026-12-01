@@ -166,7 +166,7 @@ Organizers used an Americano and ignored its schedule. Decisions in EV-D9.
 | #    | Task                   | What ships                                                                                                                                                                                                                                                                  |
 | ---- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | EV9  | Signup-only preset     | Migration: `tournaments_format_check` allows `signup_only`; `tournaments_signup_only_is_individual` keeps it solo. `SIGNUP_ONLY_PRESET` and its parts (C-3). Form option "Signup only". No schedule, results, Oscars or format line for it (DESIGN §4). No to-dos. DB test. |
-| EV10 | Convert one past event | A past Americano used for signup only becomes `signup_only`: a one-off data fix Jon runs, not a migration. Format only; its matches were then deleted by a second fix (EV-D10). The You tab shows rounds only for a preset that records matches.                            |
+| EV10 | Convert one past event | A past Americano used for signup only becomes `signup_only`: a one-off data fix Jon runs, not a migration. Format only; a second fix deletes its matches (EV-D10). The You tab shows rounds only for a preset that records matches.                                         |
 
 **Order:** EV9, then its release (`npm run release`), then EV10. Until the
 release, saving a signup-only event fails at the format check (admins only).

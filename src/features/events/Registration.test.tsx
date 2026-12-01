@@ -28,7 +28,7 @@ vi.mock('./useTournaments', () => ({
   useAddTournament: () => ({ mutateAsync: vi.fn() }),
 }))
 vi.mock('./useTransfers', () => ({
-  useTransfers: () => ({ data: [] }),
+  useTransfers: () => ({ data: transfers }),
   useTransferActions: () => ({}),
 }))
 vi.mock('../players/usePlayers', () => ({ usePlayers: () => ({ data: players }) }))
@@ -66,6 +66,7 @@ const allRegistered = () =>
 
 // Reassigned per test; the mock factory reads it lazily.
 let registrations: unknown[] = allRegistered()
+let transfers: unknown[] = []
 
 const baseTournament = {
   id: 't1',
@@ -122,6 +123,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   resetLevellingMock()
   registrations = allRegistered()
+  transfers = []
   // The day before the event, before its lock (07:00 on the day, EV-D12):
   // the list is still open.
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -319,6 +321,18 @@ describe('Info tab — the lock (EV-D12)', () => {
     expect(screen.getByText('Registered (4/8)')).not.toBeNull()
     expect(screen.queryByRole('button', { name: /register a player/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /cancel registration/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /transfer spot/i })).toBeNull()
+  })
+
+  it('keeps a pending offer on screen for admins after the lock, with no new transfer', () => {
+    transfers = [
+      { id: 'x1', tournamentId: 't1', fromPlayerId: 'p1', toPlayerId: 'p2', status: 'pending' },
+    ]
+    atTheLock()
+
+    renderInfo({ isAdmin: true })
+
+    expect(screen.getByText(/pending transfer/i)).not.toBeNull()
     expect(screen.queryByRole('button', { name: /transfer spot/i })).toBeNull()
   })
 

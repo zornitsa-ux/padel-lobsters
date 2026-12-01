@@ -85,6 +85,8 @@ export default function JoinEventCard({
   }
 
   if (summary.status === 'waitlisted') {
+    // No one is promoted from the lock, so no spot will open.
+    if (closed) return <RegistrationClosedNotice />
     return <WaitlistNotice position={summary.waitlistPosition} />
   }
 

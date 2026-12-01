@@ -105,7 +105,7 @@ export const CHANGE_PARTNER_MESSAGES: Partial<Record<ChangePartnerStatus | 'erro
   team_cancelled: 'That team has been cancelled.',
   tournament_completed: 'This event has already finished.',
   partner_accepted: 'Your partner has already accepted. Ask an admin to change the team.',
-  change_closed: 'Partner changes close 12 hours before the start. Ask an admin.',
+  change_closed: 'Partner changes close 12 hours before the start.',
   same_partner: 'That is already your partner.',
 }
 

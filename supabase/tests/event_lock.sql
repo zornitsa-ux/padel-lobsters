@@ -277,6 +277,20 @@ begin
   insert into public.matches(tournament_id, round, court, team1_ids, team2_ids)
   values (v_e, 1, '1', array[v_p[1], v_p[2]], array[v_p[3], v_p[4]]);
   update public.matches set score1 = 6, score2 = 4, completed = true where tournament_id = v_e;
+  -- A save deletes then inserts: before the lock the delete is refused too,
+  -- so a refused save can't leave the event with no schedule.
+  perform pg_temp.at(v_e, 'before');
+  begin
+    delete from public.matches where tournament_id = v_e;
+    raise exception 'FAILED: M1: a match was deleted before the lock';
+  exception when raise_exception then
+    perform pg_temp.check(sqlerrm = 'not_locked', 'M1: delete refused with ' || sqlerrm);
+  end;
+  perform pg_temp.check((select count(*) from public.matches where tournament_id = v_e) = 1,
+                        'M1: the schedule is still there');
+  delete from public.tournaments where id = v_e;
+  perform pg_temp.check(not exists (select 1 from public.matches where tournament_id = v_e),
+                        'M1: deleting the event still removes its matches');
   raise notice 'M1 ok: a schedule is saved from the lock, not before';
 
   -- ── One name for the lock ───────────────────────────────────────────────
