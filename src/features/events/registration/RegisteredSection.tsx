@@ -1,4 +1,9 @@
+import { useState } from 'react'
 import { ArrowRightLeft, CheckCircle, Clock, X } from 'lucide-react'
+import type { Player } from '../../../lib/normalise'
+import ReplacePanel from './ReplacePanel'
+import { Badge } from '../../../components/ui/Badge'
+import { TextButton } from '../../../components/ui/TextButton'
 import PaymentStatusBadge from './PaymentStatusBadge'
 import Avatar from '../../../components/ui/Avatar'
 import { PlayerRow } from '../../../components/ui/PlayerRow'
@@ -16,8 +21,19 @@ import { RankMarker } from '../../../components/ui/RankMarker'
 import { levelText } from '../../../lib/level'
 import { firstName } from '../../../lib/playerName'
 
+/** Replace from the lock, for an event that records matches (EV14). */
+export interface ReplaceOptions {
+  tournamentId: string
+  eventName: string
+  /** Active members who could step in. */
+  candidates: Player[]
+  /** Registered players still in an unscored match: the ones Replace is offered for. */
+  inUnscoredMatch: ReadonlySet<string>
+}
+
 interface RegisteredSectionProps {
   hidden: boolean
+  replace?: ReplaceOptions
   /** From the lock the list is frozen: no cancel or transfer (EV-D12). */
   locked: boolean
   getPlayer: GetPlayer
@@ -40,6 +56,7 @@ interface RegisteredSectionProps {
 
 export default function RegisteredSection({
   hidden,
+  replace,
   locked,
   getPlayer,
   registered,
@@ -53,6 +70,7 @@ export default function RegisteredSection({
   onAdminCancelTransfer,
   onStartTransfer,
 }: RegisteredSectionProps) {
+  const [replacingId, setReplacingId] = useState<string | null>(null)
   if (hidden) return null
 
   return (
@@ -77,6 +95,7 @@ export default function RegisteredSection({
                   subtitle={levelText({ level: p.playtomicLevel, prefix: 'Level' })}
                   trailing={
                     <>
+                      {reg.noShowAt && <Badge tone="warning" label="No-show" />}
                       <PaymentStatusBadge paymentStatus={reg.paymentStatus} />
                       {!locked && (
                         <IconButton
@@ -91,6 +110,19 @@ export default function RegisteredSection({
                     </>
                   }
                 />
+                {replace?.inUnscoredMatch.has(String(reg.playerId)) &&
+                  (replacingId === reg.id ? (
+                    <ReplacePanel
+                      tournamentId={replace.tournamentId}
+                      eventName={replace.eventName}
+                      outPlayer={p}
+                      candidates={replace.candidates.filter((c) => c.id !== p.id)}
+                      displayName={displayName}
+                      onClose={() => setReplacingId(null)}
+                    />
+                  ) : (
+                    <TextButton onClick={() => setReplacingId(reg.id)}>Replace</TextButton>
+                  ))}
                 <TransferControl
                   pending={pendingByFromPlayerId.get(String(reg.playerId))}
                   locked={locked}

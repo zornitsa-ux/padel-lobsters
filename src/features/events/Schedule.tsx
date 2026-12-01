@@ -26,6 +26,7 @@ import {
   buildScheduleCsv,
   cloneRounds,
   downloadCsvFile,
+  shownTeamLevel,
   findNextUnscoredMatch,
   roundsForDuration,
 } from './schedule/utils'
@@ -524,8 +525,8 @@ export default function Schedule({
                           />
                         ))}
 
-                        {match.team1Level && (
-                          <p className="caption mt-1">Avg {(match.team1Level / 2).toFixed(1)}</p>
+                        {shownTeamLevel(match.team1Level) != null && (
+                          <p className="caption mt-1">Avg {(match.team1Level! / 2).toFixed(1)}</p>
                         )}
                       </div>
 
@@ -567,8 +568,8 @@ export default function Schedule({
                           />
                         ))}
 
-                        {match.team2Level && (
-                          <p className="caption mt-1">Avg {(match.team2Level / 2).toFixed(1)}</p>
+                        {shownTeamLevel(match.team2Level) != null && (
+                          <p className="caption mt-1">Avg {(match.team2Level! / 2).toFixed(1)}</p>
                         )}
                       </div>
                     </div>

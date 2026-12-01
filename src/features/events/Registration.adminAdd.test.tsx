@@ -7,6 +7,8 @@ import type { NormalisedTournament } from '../../lib/normalise'
 const mockRegisterPlayer = vi.fn()
 const mockConfirm = vi.fn()
 
+const mockMatches: unknown[] = []
+vi.mock('./useMatches', () => ({ useMatches: () => ({ data: mockMatches }) }))
 vi.mock('../levelling/useMyLevelling', () => import('../../test/levellingMock'))
 vi.mock('../levelling/useAdminLevelCheck', () => import('../../test/adminLevelMock'))
 vi.mock('./registration/useSaveLevels', () => import('../../test/adminLevelMock'))

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { findNextUnscoredMatch } from './utils'
+import { findNextUnscoredMatch, shownTeamLevel } from './utils'
 import type { ScheduleRound } from './types'
 
 const scoredMatch = (id: string, overrides: Record<string, unknown> = {}) => ({
@@ -52,5 +52,15 @@ describe('findNextUnscoredMatch', () => {
       round(1, [scoredMatch('m1'), { id: 'm2', completed: true, score1: null, score2: null }]),
     ]
     expect(findNextUnscoredMatch(rounds)).toEqual({ roundIndex: 0, matchIndex: 1, matchId: 'm2' })
+  })
+})
+
+describe('shownTeamLevel', () => {
+  // A replace clears the level of the team a sub joins (C-8); normalise reads it as 0.
+  it('shows a level above 0, and nothing for 0 or none', () => {
+    expect(shownTeamLevel(6.5)).toBe(6.5)
+    expect(shownTeamLevel(0)).toBeNull()
+    expect(shownTeamLevel(null)).toBeNull()
+    expect(shownTeamLevel(undefined)).toBeNull()
   })
 })

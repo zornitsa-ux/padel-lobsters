@@ -58,7 +58,9 @@ import { errorMessage } from '../../lib/errors'
 import { REGISTER_FAILURE_MESSAGES, registrationMessage } from './registrationStatusMessages'
 import type { EventNavigate } from './eventHelpers'
 import type { NormalisedTournament } from '../../lib/normalise'
-import { isEventFinished, isEventLocked, isRosterHidden } from './eventPhase'
+import { isEventFinished, isEventLocked, isMatchScored, isRosterHidden } from './eventPhase'
+import { useMatches } from './useMatches'
+import { recordsMatches } from './presets'
 import { registrationClosesLine } from './registrationCloses'
 import type { Player } from '../../lib/normalise'
 import type { NormalisedRegistration } from './registrationQueries'
@@ -186,6 +188,19 @@ export default function Registration({
   // screen until it's put away.
   const locked = tournament != null && isEventLocked({ tournament })
   const rosterHidden = tournament != null && isRosterHidden({ tournament })
+  // Replace (EV14): an admin, from the lock, on an event that records matches.
+  const canReplace = isAdmin && locked && tournament != null && recordsMatches(tournament)
+  const { data: matches = [] } = useMatches(canReplace ? tournament?.id : undefined)
+  const replace = useMemo(() => {
+    if (!canReplace || !tournament) return undefined
+    const inUnscoredMatch = new Set(
+      matches
+        .filter((m) => !isMatchScored(m))
+        .flatMap((m) => [...(m.team1Ids ?? []), ...(m.team2Ids ?? [])].map(String)),
+    )
+    const candidates = players.filter((p) => (p.status || 'active') === 'active')
+    return { tournamentId: tournament.id, eventName: tournament.name, candidates, inUnscoredMatch }
+  }, [canReplace, tournament, matches, players])
   const { hasTikkie, tikkieLink, costPerEntry } = useMemo(
     () => computePaymentConfig(tournament),
     [tournament],
@@ -630,6 +645,7 @@ export default function Registration({
         <>
           <RegisteredSection
             hidden={rosterHidden}
+            replace={replace}
             locked={locked}
             getPlayer={getPlayer}
             registered={registered}

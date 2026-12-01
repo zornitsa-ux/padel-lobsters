@@ -118,8 +118,8 @@ export function buildScheduleCsv(args: {
           csvCell(match.court),
           csvCell(team1),
           csvCell(team2),
-          csvCell(match.team1Level?.toFixed?.(2) ?? match.team1Level ?? ''),
-          csvCell(match.team2Level?.toFixed?.(2) ?? match.team2Level ?? ''),
+          csvCell(shownTeamLevel(match.team1Level)?.toFixed(2) ?? ''),
+          csvCell(shownTeamLevel(match.team2Level)?.toFixed(2) ?? ''),
         ].join(','),
       )
     })
@@ -170,3 +170,10 @@ export function downloadCsvFile(filename: string, content: string): void {
 export function roundsForDuration(duration: number | null | undefined): number {
   return (duration || 90) >= 120 ? 6 : 5
 }
+
+/**
+ * A team's level to show, or null. A replace clears the level of the team a
+ * sub joins (C-8), and normalise reads that null as 0, so 0 means "not known".
+ */
+export const shownTeamLevel = (level: number | null | undefined): number | null =>
+  level != null && level > 0 ? level : null
