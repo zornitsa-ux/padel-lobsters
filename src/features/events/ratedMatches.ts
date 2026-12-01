@@ -31,7 +31,8 @@ export function ratedMatches({
     const [t1a, t1b] = (m.team1Ids ?? []).map(String)
     const [t2a, t2b] = (m.team2Ids ?? []).map(String)
     const ids = [t1a, t1b, t2a, t2b]
-    if (ids.some(isGuest)) continue
+    // A half-filled match can't be rated as 2v2.
+    if (ids.some((id) => !id) || ids.some(isGuest)) continue
     ids.forEach((id) => playerIds.add(id))
     // `matches.round` is nullable; 1 is the column's own default.
     rated.push({

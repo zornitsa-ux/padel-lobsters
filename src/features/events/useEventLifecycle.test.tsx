@@ -19,7 +19,13 @@ const mockUseMmRatings = vi.fn()
 vi.mock('./useTournaments', () => ({
   useUpdateTournament: () => ({ mutateAsync: mockUpdateMutateAsync }),
 }))
-vi.mock('../players/usePlayers', () => ({ usePlayers: () => ({ data: players }) }))
+// Apply ratings re-reads the roster; `freshPlayers` is what that read returns.
+vi.mock('../players/usePlayers', () => ({
+  usePlayers: () => ({
+    data: players,
+    refetch: () => Promise.resolve({ data: freshPlayers, error: null }),
+  }),
+}))
 vi.mock('./useMatches', () => ({ useMatches: () => ({ data: savedMatches }) }))
 vi.mock('../matchmaking/useMatchmaking', () => ({
   useApplyTournamentRatings: () => ({ mutateAsync: mockApplyMutateAsync }),
@@ -58,6 +64,7 @@ const scoredMatches = [
 ]
 
 let savedMatches: unknown[] = scoredMatches
+let freshPlayers: unknown[] = []
 
 const tournament = {
   id: 't1',
@@ -88,6 +95,7 @@ const render = (t = tournament) => renderHook(() => useEventLifecycle({ tourname
 
 beforeEach(() => {
   savedMatches = scoredMatches
+  freshPlayers = players
   mockApplyMutateAsync.mockReset().mockResolvedValue(undefined)
   mockReviewMutateAsync.mockReset().mockResolvedValue(undefined)
   mockUpdateMutateAsync.mockReset().mockResolvedValue(undefined)
@@ -245,6 +253,23 @@ describe('applyRatingsAndLock — players come from the matches (EV13)', () => {
 
     expect(result.current.error).toBe('')
     expect(ratedIds()).toEqual(['p0', 'p1', 'p2', 'sub'])
+  })
+
+  it('reads the roster fresh, so a guest added after the page loaded is still a guest', async () => {
+    const late = { id: 'late', name: 'Kim', playtomicLevel: null, status: 'guest' }
+    freshPlayers = [...players, late]
+    savedMatches = [
+      scoredMatches[0],
+      { ...scoredMatches[0], id: 'm2', round: 2, team1Ids: ['p0', 'late'] },
+    ]
+    const { result } = render()
+
+    await act(async () => {
+      await result.current.applyRatingsAndLock()
+    })
+
+    expect(result.current.error).toBe('')
+    expect(ratedIds()).toEqual(['p0', 'p1', 'p2', 'p3'])
   })
 })
 

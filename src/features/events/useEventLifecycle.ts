@@ -36,14 +36,11 @@ import type { NormalisedTournament } from '../../lib/normalise'
  */
 export function useEventLifecycle({ tournament }: { tournament: NormalisedTournament }) {
   const updateTournament = useUpdateTournament().mutateAsync
-  const { data: players = [] } = usePlayers()
+  const { data: players = [], refetch: refetchPlayers } = usePlayers()
   const { data: savedMatches = [] } = useMatches(tournament.id)
   // King of the Court has no ratings or Finish (D-009, D-026); the run of show
   // still mounts this hook there for the raffle, so skip the rating queries.
   const appliesRatings = ratingsOn(tournament)
-
-  // The roster, not the registrations: a sub plays without one (EV-D11).
-  const playerById = useMemo(() => new Map(players.map((p) => [String(p.id), p])), [players])
 
   // The learned prior comes from the admin-only RPC, not the roster: mm_* is
   // excluded from players_public (DESIGN §5), so reading it off `players` would
@@ -79,6 +76,11 @@ export function useEventLifecycle({ tournament }: { tournament: NormalisedTourna
   // restarting each event. Applied BEFORE marking completed so a failure leaves
   // the tournament finishable again.
   const applyRatings = async () => {
+    // The roster, not the registrations: a sub plays without one (EV-D11).
+    // Read fresh, since a sub or guest can be added after this page loaded.
+    const { data: roster, error: rosterError } = await refetchPlayers()
+    if (!roster) throw rosterError ?? new Error('Could not load the players.')
+    const playerById = new Map(roster.map((p) => [String(p.id), p]))
     // Players and matches come from the schedule (Principle 5): a member sub
     // is rated, a no-show isn't, and a match with a guest never counts.
     const rated = ratedMatches({

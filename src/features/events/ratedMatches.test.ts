@@ -52,6 +52,15 @@ describe('ratedMatches (event-system Principle 5)', () => {
     expect(playerIds).toEqual(['a', 'b', 'c', 'd'])
   })
 
+  it('leaves out a match missing a player', () => {
+    const { matches, playerIds } = ratedMatches({
+      matches: [match('m1', ['a', 'b'], ['c'], [6, 4])],
+      isGuest,
+    })
+    expect(matches).toEqual([])
+    expect(playerIds).toEqual([])
+  })
+
   it('leaves out matches without a score', () => {
     const { matches, playerIds } = ratedMatches({
       matches: [match('m1', ['a', 'b'], ['c', 'd'])],
