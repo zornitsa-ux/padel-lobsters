@@ -58,7 +58,9 @@ import { errorMessage } from '../../lib/errors'
 import { REGISTER_FAILURE_MESSAGES, registrationMessage } from './registrationStatusMessages'
 import type { EventNavigate } from './eventHelpers'
 import type { NormalisedTournament } from '../../lib/normalise'
-import { isEventFinished, isEventLocked, isMatchScored, isRosterHidden } from './eventPhase'
+import { isEventFinished, isEventLocked, isRosterHidden } from './eventPhase'
+import { useTournamentSync } from './useTournamentSync'
+import { replaceOptions } from './replaceOptions'
 import { useMatches } from './useMatches'
 import { recordsMatches } from './presets'
 import { registrationClosesLine } from './registrationCloses'
@@ -191,16 +193,21 @@ export default function Registration({
   // Replace (EV14): an admin, from the lock, on an event that records matches.
   const canReplace = isAdmin && locked && tournament != null && recordsMatches(tournament)
   const { data: matches = [] } = useMatches(canReplace ? tournament?.id : undefined)
-  const replace = useMemo(() => {
-    if (!canReplace || !tournament) return undefined
-    const inUnscoredMatch = new Set(
-      matches
-        .filter((m) => !isMatchScored(m))
-        .flatMap((m) => [...(m.team1Ids ?? []), ...(m.team2Ids ?? [])].map(String)),
-    )
-    const candidates = players.filter((p) => (p.status || 'active') === 'active')
-    return { tournamentId: tournament.id, eventName: tournament.name, candidates, inUnscoredMatch }
-  }, [canReplace, tournament, matches, players])
+  // Joins the event's live channel, so the schedule broadcast after a replace
+  // reaches everyone watching it.
+  useTournamentSync({ tournamentId: tournament?.id, enabled: canReplace })
+  const replace = useMemo(
+    () =>
+      canReplace && tournament
+        ? replaceOptions({
+            tournamentId: tournament.id,
+            eventName: tournament.name,
+            matches,
+            players,
+          })
+        : undefined,
+    [canReplace, tournament, matches, players],
+  )
   const { hasTikkie, tikkieLink, costPerEntry } = useMemo(
     () => computePaymentConfig(tournament),
     [tournament],

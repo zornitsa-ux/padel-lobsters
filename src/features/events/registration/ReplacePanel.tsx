@@ -75,7 +75,10 @@ export default function ReplacePanel({
       if (
         levelAsked &&
         picked &&
-        !(await saveLevels({ levels: [{ playerId: picked.id, name: inName, level }] }))
+        !(await saveLevels({
+          levels: [{ playerId: picked.id, name: inName, level }],
+          outcome: 'nobody was replaced',
+        }))
       )
         return
       const result = await replace({
@@ -97,6 +100,8 @@ export default function ReplacePanel({
         }),
       })
       onClose()
+    } catch {
+      setError(REPLACE_MESSAGES.error)
     } finally {
       setBusy(false)
     }

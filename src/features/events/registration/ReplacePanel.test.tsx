@@ -112,4 +112,13 @@ describe('ReplacePanel (EV14)', () => {
     ).toBeTruthy()
     expect(onClose).not.toHaveBeenCalled()
   })
+
+  it('says so when the replace fails outright', async () => {
+    mockReplace.mockRejectedValue(new Error('network'))
+    renderPanel()
+    fireEvent.click(screen.getByText('Mia Member'))
+    fireEvent.click(screen.getByRole('button', { name: 'Replace' }))
+
+    expect(await screen.findByText('Could not replace the player. Please try again.')).toBeTruthy()
+  })
 })

@@ -25,8 +25,8 @@ import { firstName } from '../../../lib/playerName'
 export interface ReplaceOptions {
   tournamentId: string
   eventName: string
-  /** Active members who could step in. */
-  candidates: Player[]
+  /** Active members free in every round the player out still has to play. */
+  candidatesFor: (playerId: string) => Player[]
   /** Registered players still in an unscored match: the ones Replace is offered for. */
   inUnscoredMatch: ReadonlySet<string>
 }
@@ -116,7 +116,7 @@ export default function RegisteredSection({
                       tournamentId={replace.tournamentId}
                       eventName={replace.eventName}
                       outPlayer={p}
-                      candidates={replace.candidates.filter((c) => c.id !== p.id)}
+                      candidates={replace.candidatesFor(p.id)}
                       displayName={displayName}
                       onClose={() => setReplacingId(null)}
                     />
