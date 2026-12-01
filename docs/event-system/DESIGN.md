@@ -293,14 +293,17 @@ round changes only by Replace (§8). Nobody redraws.
     two rounds running when that can be avoided. Ties are broken by a seeded
     shuffle, and the seed is recorded with the draw (EV-D17).
   - Order: round 1 by level, the level the Americano matchmaker uses
-    (learned rating, else Playtomic level: EV-D16). Later rounds by the
-    standings (EV-D18).
+    (learned rating, else Playtomic level: EV-D16). Every registered player
+    has one (every spot needs a level). Later rounds by the standings
+    (EV-D18); level only breaks ties there, and a guest with no level
+    counts as the field's median level.
   - Courts: the order is cut into groups of four, the strongest group on the
     first court. In each group, 1st and 4th play 2nd and 3rd.
 - **Swaps before saving.** The organizer can swap two players in the unsaved
-  draw, using the swap mode the Schedule tab already has for a generated
-  schedule (tap one player, then another; `validateSchedule` warns of a
-  player twice in the round). Then Save.
+  draw, a sitter included, using the swap mode the Schedule tab already has
+  for a generated schedule (tap one player, then another; `validateSchedule`
+  warns of a player twice in the round). Then Save. What's saved is the draw
+  after swaps: the server works out who sat from it (C-13).
 - **Save writes only the new round** (C-13): its matches and its run, in one
   transaction. Nothing else in the schedule moves: not `saveMatches`'
   delete-and-rewrite, and the "Edit existing schedule" path is not offered.
@@ -326,16 +329,21 @@ round changes only by Replace (§8). Nobody redraws.
 
 ### Lifecycle
 
-| Phase      | Mexicano                                                                      |
-| ---------- | ----------------------------------------------------------------------------- |
-| `open`     | until round 1 is drawn                                                        |
-| `set`      | round 1 drawn before the event day (a morning event, locked the night before) |
-| `live`     | on the day, from round 1, including between rounds                            |
-| `sealed`   | never: every drawn match scored only means the next round can be drawn        |
-| `revealed` | once finished (the end time, with the overrun rule): there's no reveal        |
+| Phase      | Mexicano                                                                                                 |
+| ---------- | -------------------------------------------------------------------------------------------------------- |
+| `open`     | until round 1 is drawn                                                                                   |
+| `set`      | round 1 drawn before the event day (a morning event, locked the night before)                            |
+| `live`     | on the day, from round 1, including between rounds; after the end while the overrun rule holds           |
+| `sealed`   | never: every drawn match scored only means the next round can be drawn                                   |
+| `social`   | never: nothing is withheld                                                                               |
+| `revealed` | once finished, by the clock alone (no `resultsSharedAt` needed), unless the overrun rule keeps it `live` |
 
 - **To-dos:** enter missing scores only. No Apply ratings, no reveal. It is
   wrapped up once finished with every drawn match scored.
+- **Results tab** for players from the first scored match, not only once
+  revealed (standings are live).
+- **Run of show** (Oscars, raffle) from `live`, since a Mexicano is never
+  `sealed`.
 - **Oscars and the raffle** as for an Americano. Gender mode isn't asked: the
   draw doesn't read it.
 
@@ -346,4 +354,6 @@ round changes only by Replace (§8). Nobody redraws.
   Recommended: they count as the field's average for the draw only, and sit
   last in the shown standings until they play.
 - **Ties after head to head**, for the draw: by level, then the seeded
-  shuffle. Shown standings keep a tie as a shared place.
+  shuffle. Shown standings keep a tie as a shared place. Head to head
+  counts only matches where the two played against each other; if they
+  never did, it doesn't separate them.

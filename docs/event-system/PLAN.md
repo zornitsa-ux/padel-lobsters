@@ -406,22 +406,33 @@ Jon's before EV15 (standings) and EV16 (the draw).
   refused; Replace works on it. `supabase/tests/signup_only.sql` uses
   `mexicano` as its unknown format today: change it to another word.
 - **Preset (C-10).** `presets.test.ts` lists `mexicano` among the formats
-  that fall back to Americano: move it to its own preset. `formatLabels.ts`
+  that fall back to Americano: move it to its own preset. `playsOnCourt`
+  covers it (test). `formatLabels.ts`
   already names it "Mexicano". `recordsMatches` covers both drawn plays, so
   `hasLiveScores`, Scores' Matches tab, `MyTournament`'s rounds, Manage's
   Scored tile and `EventFormModal`'s Max Players rule follow.
 - **Scores to 24.** `ScoreEntry` caps each side at `MAX_SCORE = 15`. For
   `maxMatchTotal` 24: each side up to 24 and the two together up to 24; a
-  higher total is refused in the field, as today's cap is.
+  higher total is refused in the field, as today's cap is. Two things lean
+  on the cap of 15 and follow the preset: `isUnambiguousEntry` moves focus
+  after a single digit from 2 to 9 (with 24, a "2" may be "22"), and the
+  select variant's options run 0 to `MAX_SCORE`. Tests for 22–2.
 - **Standings (C-14).** `computeMexicanoStandings` with unit tests (sit-outs,
   a draw, a leaver, the head-to-head tie). `Scores.tsx` and
   `ScoresRankingTab.tsx` pick it by preset; columns show the average.
-- **Live standings.** `resultsWithheld` (`resultsPhase.ts`) already shows
-  them, since `'live'` isn't `'on_reveal'`. Check the Results tab shows from
-  the first scored match.
+- **Live standings.** `resultsWithheld` (`resultsPhase.ts`) already allows
+  them, since `'live'` isn't `'on_reveal'`. But players only get a Results
+  tab once `anyResultsRevealed` (`eventPhase.ts`, via `visibleEventTabs`),
+  which needs `revealed`: open it from the first scored match for
+  `showsStandingsLive` (C-10). Test it.
 - **Phase** (`eventPhase.ts`, DESIGN §9): a preset that draws each round is
-  never `sealed`, and is `revealed` once finished. The overrun rule stays.
-  Tests beside the Americano ones.
+  never `sealed` or `social`; once finished it is `revealed` by the clock
+  alone, unless the overrun rule keeps it `live`. Tests beside the Americano
+  ones.
+- **Run of show** (`isRunOfShowVisible`, `eventPhase.ts`): its floor is
+  `sealed` for presets that record matches, which a Mexicano never reaches;
+  use `live` for a preset that draws each round, so the Oscars and raffle
+  can run on the night.
 - **To-dos** (`eventTodos.ts`): enter missing scores only; `ratingsOn` and
   `revealsStandings` already leave the other two out.
 - **Form.** No option yet. Gender mode (Player Mix) isn't asked for a

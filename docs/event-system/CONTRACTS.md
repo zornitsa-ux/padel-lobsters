@@ -270,6 +270,11 @@ export const maxMatchTotal: ({ format }) => number | null // 24 for points_to_24
 - `EventPreset` widens: `play` adds `'drawn_each_round'`, `scoring` adds
   `'points_to_24'`, `standingsShown` adds `'live'`. `ranksEntries` and
   `revealsStandings` need no change (`'live'` isn't `'on_reveal'`).
+- `playsOnCourt` adds `'drawn_each_round'` to `PLAYED_ON_COURT` (the
+  calendar's "See you on court!").
+- `showsStandingsLive: ({ format }) => boolean` (`standingsShown === 'live'`)
+  opens the Results tab from the first scored match (`anyResultsRevealed` /
+  `visibleEventTabs`).
 - `FORMAT_OPTIONS` (`eventFormat.ts`) leaves Mexicano out until EV16 adds
   it: the preset exists before the draw does.
 - **Database:** `tournaments_format_check` allows `mexicano`;
@@ -277,7 +282,10 @@ export const maxMatchTotal: ({ format }) => number | null // 24 for points_to_24
   `private.records_matches(format text) returns boolean` (format in
   `lobster_matching`, `mexicano`, or null) replaces the `lobster_matching`
   tests in `admin_replace_player` (`no_matches`) and `change_team_partner`
-  (EV12), so Replace works on a Mexicano.
+  (EV12), so Replace works on a Mexicano. A null format counts as Americano,
+  as the client's `presetFor` and EV12's `change_team_partner` already read
+  it: Replace on a null-format event stops answering `no_matches`, on
+  purpose. The DB test covers it.
 
 ## C-11 The draw (EV16)
 
@@ -309,8 +317,9 @@ export type MexicanoDraw = {
   there's no other way; ties by the seeded shuffle (`createRng(seed)` from
   the matchmaker's `rng.ts`).
 - Order of the players who play: round 1 by `levels` (high first); later by
-  `standings`, then level, then the shuffle. Cut into fours, the first four
-  on `courts[0]`. In each four: 1st and 4th against 2nd and 3rd.
+  `standings`, then level, then the shuffle. A player missing from `levels`
+  (a guest) counts as the median of the levels given. Cut into fours, the
+  first four on `courts[0]`. In each four: 1st and 4th against 2nd and 3rd.
 - Deterministic: the same input gives the same draw. Seed:
   `hashSeed(`${tournamentId}:${round}`)`.
 
@@ -318,8 +327,9 @@ export type MexicanoDraw = {
 
 One `schedule_runs` row per saved round, through the RPC in C-13:
 `config = { "format": "mexicano", "round": N }`, `seed` as drawn, `report` =
-the `MexicanoDraw` (who was in, who sat, the courts as drawn). The next
-round's list and sit counts are read from these rows.
+the `MexicanoDraw` as saved, after any swaps (who was in, the courts, and
+the sitters the server works out). The next round's list and sit counts are
+read from these rows.
 
 ## C-13 Saving a round (EV16)
 
@@ -333,8 +343,12 @@ public.admin_save_mexicano_round(input_tournament_id uuid, input_draw jsonb)
 - Refusals, in order: `not_found`; `not_mexicano` (format); `not_locked`
   (C-9); `wrong_round` (N isn't one more than the highest saved round);
   `round_unscored` (a match of round N-1 isn't scored, `private.match_scored`);
-  `invalid_draw` (a court not of four distinct players, a player not
-  registered and not in the event's matches, or a guest's id unknown).
+  `invalid_draw` (a court not of four distinct players; a player on court
+  who isn't in `inPlayerIds`; a player in `inPlayerIds` who isn't
+  registered and isn't in the event's matches).
+- The server sets `sitters` to `inPlayerIds` minus the players on court
+  before it records the run, so a swap with a sitter can't leave the record
+  wrong.
 - On `saved`: inserts round N's matches (`completed = false`) and the run
   row in one transaction. `matches_one_place_per_round` and
   `matches_refuse_before_lock` (C-9) still hold.
@@ -347,6 +361,7 @@ public.admin_save_mexicano_round(input_tournament_id uuid, input_draw jsonb)
 matches, playerIds)`, beside `computeTournamentStandings`: the same rows
 (`played`, `won`, `lost`, points for and against) plus `average` and
 `winShare`, sorted by `average`, then `winShare` (a draw is half a win),
-then head to head. A player with no scored match: see DESIGN §9 "Open for
+then head to head: only matches where the two were on opposite sides
+count, and two who never met stay tied. A player with no scored match: see DESIGN §9 "Open for
 Jon". Scores and the Results tab pick the function by preset
 (`scoring === 'points_to_24'`).
