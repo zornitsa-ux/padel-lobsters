@@ -269,6 +269,10 @@ begin
   -- King of the Court has no schedule: an admin partner change is its replace.
   select * into v_r from public.change_team_partner(v_team, v_p[9]);
   perform pg_temp.is(v_r.status, 'changed', 'K2: an admin changes a King of the Court partner after the lock');
+  -- Nobody can accept from the lock, so the change counts as accepted (Jon, 1 Dec).
+  perform pg_temp.check((select r.accepted_at from public.registrations r
+                          where r.team_id = v_team and r.player_id = v_p[9] and r.status = 'registered') is not null,
+                        'K2: the new partner is accepted at once');
 
   perform pg_temp.at(v_e, 'before');
   select * into v_r from public.admin_promote_team(
@@ -277,8 +281,13 @@ begin
   select * into v_r from public.admin_cancel_team(
     (select r.team_id from public.registrations r where r.tournament_id = v_e and r.player_id = v_p[3]));
   perform pg_temp.is(v_r.status, 'cancelled', 'K3: an admin cancels a team just before the lock');
-  perform pg_temp.act(v_p[1]);
   select * into v_r from public.change_team_partner(v_team, v_p[10]);
+  perform pg_temp.is(v_r.status, 'changed', 'K3: an admin changes partner just before the lock');
+  perform pg_temp.check((select r.accepted_at from public.registrations r
+                          where r.team_id = v_team and r.player_id = v_p[10] and r.status = 'registered') is null,
+                        'K3: before the lock the new partner still accepts');
+  perform pg_temp.act(v_p[1]);
+  select * into v_r from public.change_team_partner(v_team, v_p[12]);
   perform pg_temp.is(v_r.status, 'changed', 'K3: a captain changes partner just before the lock');
   select * into v_r from public.cancel_my_team(v_team);
   perform pg_temp.is(v_r.status, 'cancelled', 'K3: a captain cancels just before the lock');
@@ -361,6 +370,34 @@ begin
   perform pg_temp.check(not exists (select 1 from public.matches where tournament_id = v_e),
                         'M1: deleting the event still removes its matches');
   raise notice 'M1 ok: a schedule is saved from the lock, not before';
+
+  -- ── Account deletion waits from the lock (Jon, 1 Dec) ───────────────────
+  -- From the lock until the event is over, a member in it can't delete their
+  -- account; before the lock they can.
+  v_e := pg_temp.event();
+  perform pg_temp.register(v_e, v_p[11]);
+  perform pg_temp.at(v_e, 'before');
+  perform pg_temp.check(not private.in_live_event(v_p[11]), 'D1: just before the lock, deletion is open');
+  perform pg_temp.at(v_e, 'lock');
+  perform pg_temp.check(private.in_live_event(v_p[11]), 'D1: from the lock, deletion waits');
+  perform pg_temp.act(v_p[11]);
+  perform pg_temp.is((select status from public.delete_my_account()), 'in_live_event',
+                     'D1: delete_my_account refuses from the lock');
+  perform pg_temp.act(v_admin, true);
+  perform pg_temp.is((select status from public.admin_delete_account(v_p[11])), 'in_live_event',
+                     'D1: admin_delete_account refuses from the lock');
+  -- A morning event locks the evening before: refused before midnight too.
+  -- Only checkable once the clock has passed noon, when such an event can be locked.
+  if (now() at time zone 'Europe/Amsterdam')::time >= time '12:00' then
+    update public.tournaments
+       set date = (now() at time zone 'Europe/Amsterdam')::date + 1, time = '00:00'
+     where id = v_e;
+    perform pg_temp.check(private.event_locked(v_e) and private.in_live_event(v_p[11]),
+                          'D1: an event dated tomorrow, already locked, holds deletion');
+  end if;
+  update public.tournaments set status = 'completed' where id = v_e;
+  perform pg_temp.check(not private.in_live_event(v_p[11]), 'D1: once finished, deletion is open again');
+  raise notice 'D1 ok: deletion waits from the lock until the event is over';
 
   -- ── One name for the lock ───────────────────────────────────────────────
   perform pg_temp.check(to_regprocedure('public.tournament_transfers_closed(uuid)') is null,

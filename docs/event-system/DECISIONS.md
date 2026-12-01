@@ -190,6 +190,15 @@ invite are refused too. Admins keep Replace (EV14), the King of the Court
 partner change, cancelling a pending offer, and payments. Payments stay open
 to players as well (Principle 6).
 
+And two more calls the same day (Jon):
+
+- **King of the Court:** from the lock, an admin's partner change counts as
+  accepted, since nobody can accept from then on. Before the lock the new
+  partner accepts as before.
+- **Account deletion waits from the lock** until the event is over, not only
+  from the event's day: deleting cancels the member's spot, and from the
+  lock the list is frozen (`in_live_event`, account-deletion DESIGN §2.1).
+
 **Why:** each action used to change the list, the schedule or both, at any
 time, so every new action multiplied the cases to patch (a cancel leaving a
 player in the matches, a transfer to a sub, a redraw bringing a no-show

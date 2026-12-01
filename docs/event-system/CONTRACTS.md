@@ -260,14 +260,14 @@ answering an offer, or an admin force-accepting one, closes it
 | `get_my_team_invites`                                                                                                                                                  | leaves the invite out: it can't be answered                                                               |
 | `cancel_my_team`                                                                                                                                                       | `cancel_closed`                                                                                           |
 | `change_team_partner`                                                                                                                                                  | `change_closed`, except an admin on a preset with no matches (King of the Court), where it is the replace |
+| `delete_my_account`, `admin_delete_account`                                                                                                                            | `in_live_event`, until the event is finished (`private.in_live_event` reads the lock)                     |
 
 - **Stays open to admins:** Replace (`admin_replace_player`, C-8), the King
   of the Court partner change, cancelling a pending offer
-  (`admin_cancel_transfer`), payments.
-- **Stays open to players:** `set_registration_payment` (Principle 6). Account
-  deletion cancels through `private.cancel_registration_row` directly, and
-  `delete_my_account` refuses only once the event's day has come
-  (`in_live_event`): open question with Jon.
+  (`admin_cancel_transfer`), payments. An admin's King of the Court partner change from
+  the lock inserts the new partner accepted (`accepted_at = now()`); before
+  the lock they accept as before.
+- **Stays open to players:** `set_registration_payment` (Principle 6).
 - **No schedule before the lock:** `matches_refuse_before_lock`, a trigger
   before insert or delete on `matches`, raises `not_locked`. A save deletes
   then inserts, so a refused save leaves the schedule as it was; `saveMatches`

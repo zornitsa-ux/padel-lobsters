@@ -148,6 +148,12 @@ begin
   perform pg_temp.check(v_r.status = 'ok', 'fixture: transfer to M pending, got ' || coalesce(v_r.status, 'null'));
 
   v_tl := pg_temp.event('Live test', 0, 8);
+  -- Started half an hour ago, so it is past its lock and not finished at any
+  -- time of day.
+  update public.tournaments
+     set date = ((now() - interval '30 minutes') at time zone 'Europe/Amsterdam')::date,
+         time = to_char((now() - interval '30 minutes') at time zone 'Europe/Amsterdam', 'HH24:MI')
+   where id = v_tl;
   -- Today is past the lock (EV12) for most of the day, so no signup path takes it.
   insert into public.registrations(tournament_id, player_id, status, payment_status)
   values (v_tl, v_live, 'registered', 'unpaid');

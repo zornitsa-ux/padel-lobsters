@@ -302,7 +302,10 @@ begin
 
   update public.registrations r set status = 'cancelled' where r.id = (v_lock.partner).id;
   insert into public.registrations(tournament_id, player_id, status, payment_status, payment_method, team_id, accepted_at)
-  values ((v_lock.tournament).id, v_partner.player_id, (v_lock.partner).status, 'covered', '', input_team_id, null);
+  -- From the lock nobody can accept (EV-D12), so an admin's change there
+  -- counts as accepted (Jon, 1 Dec). Before it, the new partner accepts.
+  values ((v_lock.tournament).id, v_partner.player_id, (v_lock.partner).status, 'covered', '', input_team_id,
+          case when private.event_locked((v_lock.tournament).id) then now() end);
 
   return query select 'changed'::text, v_partner.player_id;
 end
@@ -837,3 +840,27 @@ revoke all on function private.matches_refuse_before_lock() from public, anon, a
 create trigger matches_refuse_before_lock
   before insert or delete on public.matches
   for each row execute function private.matches_refuse_before_lock();
+
+-- ── 6. Account deletion waits from the lock (Jon, 1 Dec: EV-D12) ──────────
+
+-- A member in an event from its lock until it's finished can't delete their
+-- account, as a member on the event's day couldn't before: deleting cancels
+-- their spot, and from the lock the list is frozen. delete_my_account,
+-- admin_delete_account and deletion_summary read this.
+CREATE OR REPLACE FUNCTION private.in_live_event(input_player_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  select exists (
+    select 1
+      from public.registrations r
+      join public.tournaments t on t.id = r.tournament_id
+     where r.player_id = input_player_id
+       and r.status in ('registered', 'waitlist')
+       and not private.event_finished(t.id)
+       and t.date is not null
+       and private.event_locked(t.id)
+  )
+$function$;

@@ -308,6 +308,8 @@ cancels and transfers 12 hours earlier than today.
   - From the lock a player changes nothing (Jon, 1 Dec: EV-D12): declining
     a transfer, withdrawing their own offer and answering a team invite are
     refused too, and the Info tab hides those actions (#236).
+  - From the lock an admin's King of the Court partner change counts as
+    accepted, and account deletion waits until the event is over (Jon, 1 Dec).
   - The full list of codes is in C-9.
   - Payments (`set_registration_payment`) are untouched (Principle 6).
 - **No schedule before the lock.** A trigger on `matches` refuses an insert
