@@ -81,3 +81,16 @@ describe('eventIdsPlayedIn', () => {
     expect([...eventIdsPlayedIn({ playerId: 'me', matches })].sort()).toEqual(['e1', 'e3'])
   })
 })
+
+describe('attendanceStreak: two events on one date', () => {
+  it('orders them by id, so the answer is the same every time', () => {
+    const finishedEvents = [
+      { id: 'b', date: '2026-11-21' },
+      { id: 'a', date: '2026-11-21' },
+    ]
+    const registrations = [mkRegistration({ id: 'r', playerId: 'me', tournamentId: 'a' })]
+    const args = { playerId: 'me', registrations, playedIn: new Set<string>() }
+    expect(attendanceStreak({ ...args, finishedEvents })).toBe(1)
+    expect(attendanceStreak({ ...args, finishedEvents: [...finishedEvents].reverse() })).toBe(1)
+  })
+})

@@ -11,6 +11,9 @@ type ParticipantMatch = {
   team2Ids?: readonly (string | number)[] | null
 }
 
+const matchPlayerIds = (m: ParticipantMatch): string[] =>
+  [...(m.team1Ids ?? []), ...(m.team2Ids ?? [])].map(String)
+
 /**
  * Who took part in an event (C-15, EV-D22): registered and not a no-show,
  * plus every member in its matches, so a sub counts and the player they
@@ -29,7 +32,7 @@ export function eventParticipantIds({
   const byId = new Map(players.map((p) => [String(p.id), p]))
   const ids = new Set([
     ...registrations.filter(cameAsRegistered).map((r) => String(r.playerId)),
-    ...matches.flatMap((m) => [...(m.team1Ids ?? []), ...(m.team2Ids ?? [])].map(String)),
+    ...matches.flatMap(matchPlayerIds),
   ])
   return [...ids].filter((id) => {
     const player = byId.get(id)
@@ -58,7 +61,9 @@ export function attendanceStreak({
       .filter((r) => String(r.playerId) === playerId && cameAsRegistered(r))
       .map((r) => r.tournamentId),
   )
-  const newestFirst = [...finishedEvents].sort((a, b) => ((b.date || '') > (a.date || '') ? 1 : -1))
+  const newestFirst = [...finishedEvents].sort(
+    (a, b) => (b.date || '').localeCompare(a.date || '') || a.id.localeCompare(b.id),
+  )
   const firstMissed = newestFirst.findIndex(
     (t) => !registeredAndCame.has(t.id) && !playedIn.has(t.id),
   )
@@ -74,8 +79,6 @@ export function eventIdsPlayedIn({
   matches: readonly (ParticipantMatch & { tournamentId: string })[]
 }): Set<string> {
   return new Set(
-    matches
-      .filter((m) => [...(m.team1Ids ?? []), ...(m.team2Ids ?? [])].map(String).includes(playerId))
-      .map((m) => m.tournamentId),
+    matches.filter((m) => matchPlayerIds(m).includes(playerId)).map((m) => m.tournamentId),
   )
 }

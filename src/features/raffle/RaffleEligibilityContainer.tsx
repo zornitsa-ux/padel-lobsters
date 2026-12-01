@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Users, Save, Clock, Trophy } from 'lucide-react'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { Spinner } from '../../components/ui/Spinner'
 import { PlayerRow } from '../../components/ui/PlayerRow'
 import { CheckRow, ListCard } from '../../components/ui/ListCard'
 import { usePlayers } from '../players/usePlayers'
@@ -29,7 +30,7 @@ export default function RaffleEligibilityContainer({
   tournament: Tournament
   onNavigate?: EventNavigate
 }) {
-  const { data: players = [] } = usePlayers()
+  const { data: players = [], isPending: playersPending } = usePlayers()
   const { data: regsData = [] } = useRegistrations(tournament?.id)
   const { data: matches = [] } = useMatches(tournament?.id)
   const { data: excludedIds = [], isLoading } = useExclusions(tournament?.id)
@@ -116,10 +117,12 @@ export default function RaffleEligibilityContainer({
             <span className="font-normal text-lob-muted"> · {cooldownCount} on cooldown</span>
           )}
         </p>
-        {participants.length === 0 ? (
+        {playersPending ? (
+          <Spinner />
+        ) : participants.length === 0 ? (
           <EmptyState title="No players yet" />
         ) : (
-          <ListCard label="Registered players">
+          <ListCard label="Players who took part">
             {participants.map((id: string) => {
               const skip = autoSkip.get(id)
               const isEligible = !skip && !excluded.has(id)

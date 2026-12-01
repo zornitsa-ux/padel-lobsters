@@ -179,16 +179,17 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
   const countdown = useCountdown(countdownTarget({ events: tournaments }))
 
   // Attendance streak (C-15), shown in CountdownClock as a motivational nudge.
-  const { data: playedInIds } = useEventIdsPlayedIn(claimedId)
+  // No streak until the events played in have loaded, rather than a low one.
+  const playedIn = useEventIdsPlayedIn(claimedId)
   const myStreak = useMemo(() => {
-    if (!claimedId) return 0
+    if (!claimedId || !playedIn.isSuccess) return 0
     return attendanceStreak({
       playerId: claimedId,
       finishedEvents: tournaments.filter((t) => isEventFinished({ tournament: t })),
       registrations,
-      playedIn: new Set(playedInIds),
+      playedIn: new Set(playedIn.data),
     })
-  }, [claimedId, tournaments, registrations, playedInIds])
+  }, [claimedId, tournaments, registrations, playedIn.isSuccess, playedIn.data])
 
   // Members only: signed-out visitors get GuestHome. The name comes from the
   // roster, which lands after the session does. Rather than greet a placeholder
