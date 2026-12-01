@@ -9,7 +9,9 @@ import { Section } from '../../../components/ui/Section'
 import { RankMarker } from '../../../components/ui/RankMarker'
 
 interface WaitlistSectionProps {
-  isCompleted: boolean
+  hidden: boolean
+  /** From the lock the waitlist is closed: no one is confirmed or removed. */
+  locked: boolean
   waitlisted: NormalisedRegistration[]
   getPlayer: GetPlayer
   displayName: DisplayName
@@ -19,7 +21,8 @@ interface WaitlistSectionProps {
 }
 
 export default function WaitlistSection({
-  isCompleted,
+  hidden,
+  locked,
   waitlisted,
   getPlayer,
   displayName,
@@ -27,7 +30,7 @@ export default function WaitlistSection({
   onMoveToRegistered,
   onCancel,
 }: WaitlistSectionProps) {
-  if (isCompleted || waitlisted.length === 0) return null
+  if (hidden || waitlisted.length === 0) return null
 
   return (
     <Section
@@ -48,7 +51,8 @@ export default function WaitlistSection({
                 name={displayName(p)}
                 subtitle={`Waitlist position ${idx + 1}`}
                 trailing={
-                  isAdmin && (
+                  isAdmin &&
+                  !locked && (
                     <div className="flex gap-1">
                       <Button variant="neutral" size="sm" onClick={() => onMoveToRegistered(reg)}>
                         Confirm

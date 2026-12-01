@@ -211,8 +211,8 @@ Signup only has no to-dos: it is wrapped up once finished.
 
 ## 7. Later, not in this plan
 
-Signups closed (close time), cancelled events, minimums, walk-ins (beyond
-replacing a no-show, §8), more presets. Each gets its own plan or plan
+Cancelled events, minimums, walk-ins (beyond replacing a no-show, §8), more
+presets. Signups close at the lock (step 3a). Each gets its own plan or plan
 section when it starts. Round-by-round draws and live standings arrive with
 Mexicano (§9).
 
@@ -254,10 +254,12 @@ matches (Americano).
 
 - **Schedule and results** name every id in a match from the full roster
   (`usePlayers`, the `players_public` view), so a sub or a guest is named
-  without a registration. Apply ratings and the generator's player list come
-  from `registered` rows (EV13 moves Apply ratings onto the matches).
-- **Standings** seed from `registered` rows and add every id in the event's
-  scored matches, then name them from the roster.
+  without a registration. Apply ratings takes its players from the scored
+  matches without a guest (EV13); the generator's player list comes from
+  `registered` rows.
+- **Standings** seed from `registered` rows that aren't no-shows (EV-D13) and
+  add every id in the event's scored matches, then name them from the
+  roster.
 - **Signed out,** no page shows a player name: anon reads no player table or
   view, the guest event page shows event facts only, and link previews and
   share images read event columns only (`api/_lib/eventPreview.ts`).

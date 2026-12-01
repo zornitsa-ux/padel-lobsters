@@ -4,6 +4,7 @@ import type { TeamEntry } from '../../teams/teamTypes'
 import type { DisplayName, GetPlayer } from '../utils'
 import PayPrompt from '../PayPrompt'
 import TeamCard from './TeamCard'
+import RegistrationClosedNotice from '../RegistrationClosedNotice'
 import { Button } from '../../../../components/ui/Button'
 
 // /me on a team event: the same team card as the event page, plus the
@@ -14,6 +15,7 @@ export default function MyTeamRegistration({
   viewerId,
   tournamentId,
   isCompleted,
+  locked,
   candidates,
   getPlayer,
   displayName,
@@ -24,6 +26,8 @@ export default function MyTeamRegistration({
   viewerId: string
   tournamentId: string
   isCompleted: boolean
+  /** Past the lock (EV-D12): no signup, and the team card offers no changes. */
+  locked: boolean
   candidates: Player[]
   getPlayer: GetPlayer
   displayName: DisplayName
@@ -33,6 +37,7 @@ export default function MyTeamRegistration({
 }) {
   if (!entry) {
     if (isCompleted) return null
+    if (locked) return <RegistrationClosedNotice />
     return (
       <div className="card space-y-3">
         <p className="text-sm text-lob-muted">
@@ -53,6 +58,7 @@ export default function MyTeamRegistration({
         candidates={candidates}
         getPlayer={getPlayer}
         displayName={displayName}
+        locked={locked}
       />
       {pay && (
         <div className="card space-y-3">

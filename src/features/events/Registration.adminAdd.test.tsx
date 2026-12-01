@@ -89,8 +89,14 @@ beforeEach(() => {
   adminLevel.resetAdminLevelMock()
   mockConfirm.mockResolvedValue(true)
   mockRegisterPlayer.mockResolvedValue({ regId: 'r1', status: 'registered' })
+  // The day before, so the list is open: it locks at 07:00 on the day (EV-D12).
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 10, 30, 12))
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 describe('admin adds a player to an individual event', () => {
   it('confirms who is being added before registering them', async () => {

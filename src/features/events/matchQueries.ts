@@ -101,8 +101,14 @@ export async function fetchAllMatches(): Promise<NormalisedMatch[]> {
 }
 
 // ── Matches write path ────────────────────────────────────────────
+// Before the lock the database refuses both writes (`not_locked`, EV-D12), so
+// a refused save leaves the saved schedule as it was.
 export async function saveMatches(tournamentId: string, rounds: GeneratedMatch[][]): Promise<void> {
-  await supabase.from('matches').delete().eq('tournament_id', tournamentId)
+  const { error: deleteError } = await supabase
+    .from('matches')
+    .delete()
+    .eq('tournament_id', tournamentId)
+  if (deleteError) throw deleteError
   const rows = rounds.flat().map((m) => ({
     tournament_id: tournamentId,
     round: m.round || 1,
@@ -115,7 +121,9 @@ export async function saveMatches(tournamentId: string, rounds: GeneratedMatch[]
     score2: m.score2,
     completed: m.completed || false,
   }))
-  if (rows.length > 0) await supabase.from('matches').insert(rows)
+  if (rows.length === 0) return
+  const { error: insertError } = await supabase.from('matches').insert(rows)
+  if (insertError) throw insertError
 }
 
 // Returns the trigger-stamped updated_at so the caller can watermark its cache

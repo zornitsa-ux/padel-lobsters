@@ -8,7 +8,8 @@ import { NoLevelField } from './LevelField'
 import { isLevelGiven } from './levelHelpers'
 
 interface AddPlayerCardProps {
-  isCompleted: boolean
+  /** The list is locked (EV-D12): no one is added. */
+  closed: boolean
   showAdd: boolean
   onOpen: () => void
   onClose: () => void
@@ -28,7 +29,7 @@ interface AddPlayerCardProps {
 }
 
 export default function AddPlayerCard({
-  isCompleted,
+  closed,
   showAdd,
   onOpen,
   onClose,
@@ -44,7 +45,7 @@ export default function AddPlayerCard({
   maxPlayers,
   displayName,
 }: AddPlayerCardProps) {
-  if (isCompleted) return null
+  if (closed) return null
   const picked = availablePlayers.find((p) => p.id === selectedPlayer)
   const levelAsked = needsLevel({ player: picked })
   const levelMissing = levelAsked && !isLevelGiven({ level })

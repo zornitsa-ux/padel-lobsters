@@ -14,9 +14,9 @@ interface TransferSpotCardProps {
   incomingForMe: NormalisedTransfer[]
   /** Transfer id currently being acted on, if any. */
   respondingTo: string | null
-  /** True within 12h of tournament start — the "start a transfer" affordance
-   *  is replaced with a closed notice. Doesn't affect pre-existing pending
-   *  offers, which still render and let the server's own cutoff answer. */
+  /** From the lock (12 hours before the start) a player changes nothing
+   *  (EV-D12): no new offer, and none to answer or withdraw. A registered
+   *  player sees the closed notice; an admin can still cancel a pending offer. */
   transfersClosed: boolean
   /** For the closed-notice's "reach out to the community admins" link. */
   whatsappLink?: string | null
@@ -88,6 +88,8 @@ export default function TransferSpotCard({
       </div>
     ) : null
 
+  if (transfersClosed) return myReg ? closedNotice : null
+
   if (!myReg) return incomingCards
 
   if (pendingFromMe) {
@@ -123,15 +125,6 @@ export default function TransferSpotCard({
 
   // Already given away — nothing left to offer.
   if (myReg.paymentStatus === 'transferred') return incomingCards
-
-  if (transfersClosed) {
-    return (
-      <>
-        {incomingCards}
-        {closedNotice}
-      </>
-    )
-  }
 
   return (
     <>

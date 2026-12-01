@@ -155,6 +155,7 @@ export interface RawRegistrationRow extends LooseRow<Tables<'registrations'>> {
   paymentMethod?: string | null
   teamId?: string | null
   acceptedAt?: string | null
+  noShowAt?: string | null
 }
 
 export interface NormalisedRegistration extends RawRegistrationRow {
@@ -165,6 +166,8 @@ export interface NormalisedRegistration extends RawRegistrationRow {
   teamId: string | null
   // Null only for a team partner who hasn't accepted yet (D-015).
   acceptedAt: string | null
+  // Set when an admin replaced the player in every match (event-system C-8).
+  noShowAt: string | null
   // Legacy Firestore-shaped timestamp kept for the consumers that sort on it.
   registeredAt: { seconds: number }
 }
@@ -180,6 +183,7 @@ export function normaliseRegistrations(
     paymentMethod: r.payment_method ?? r.paymentMethod ?? '',
     teamId: r.team_id ?? r.teamId ?? null,
     acceptedAt: r.accepted_at ?? r.acceptedAt ?? null,
+    noShowAt: r.no_show_at ?? r.noShowAt ?? null,
     registeredAt: { seconds: r.created_at ? new Date(r.created_at).getTime() / 1000 : 0 },
   }))
 }

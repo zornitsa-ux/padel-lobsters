@@ -17,7 +17,9 @@ import { levelText } from '../../../lib/level'
 import { firstName } from '../../../lib/playerName'
 
 interface RegisteredSectionProps {
-  isCompleted: boolean
+  hidden: boolean
+  /** From the lock the list is frozen: no cancel or transfer (EV-D12). */
+  locked: boolean
   getPlayer: GetPlayer
   registered: NormalisedRegistration[]
   maxPlayers: number
@@ -37,7 +39,8 @@ interface RegisteredSectionProps {
 }
 
 export default function RegisteredSection({
-  isCompleted,
+  hidden,
+  locked,
   getPlayer,
   registered,
   maxPlayers,
@@ -50,7 +53,7 @@ export default function RegisteredSection({
   onAdminCancelTransfer,
   onStartTransfer,
 }: RegisteredSectionProps) {
-  if (isCompleted) return null
+  if (hidden) return null
 
   return (
     <Section
@@ -75,19 +78,22 @@ export default function RegisteredSection({
                   trailing={
                     <>
                       <PaymentStatusBadge paymentStatus={reg.paymentStatus} />
-                      <IconButton
-                        onClick={() => onCancelRegistration(reg)}
-                        aria-label="Cancel registration"
-                        variant="destructive"
-                        size="sm"
-                      >
-                        <X />
-                      </IconButton>
+                      {!locked && (
+                        <IconButton
+                          onClick={() => onCancelRegistration(reg)}
+                          aria-label="Cancel registration"
+                          variant="destructive"
+                          size="sm"
+                        >
+                          <X />
+                        </IconButton>
+                      )}
                     </>
                   }
                 />
                 <TransferControl
                   pending={pendingByFromPlayerId.get(String(reg.playerId))}
+                  locked={locked}
                   getPlayer={getPlayer}
                   respondingTo={respondingTo}
                   onOpenShareModal={onOpenShareModal}
@@ -125,6 +131,7 @@ export default function RegisteredSection({
 
 function TransferControl({
   pending,
+  locked,
   getPlayer,
   respondingTo,
   onOpenShareModal,
@@ -135,6 +142,7 @@ function TransferControl({
   'getPlayer' | 'respondingTo' | 'onOpenShareModal' | 'onAdminCancelTransfer'
 > & {
   pending: NormalisedTransfer | undefined
+  locked: boolean
   onStartTransfer: () => void
 }) {
   if (pending) {
@@ -148,7 +156,11 @@ function TransferControl({
         actions={
           recipient && (
             <OutgoingTransferActions
-              onResend={() => onOpenShareModal({ transferId: pending.id, toPlayer: recipient })}
+              onResend={
+                locked
+                  ? undefined
+                  : () => onOpenShareModal({ transferId: pending.id, toPlayer: recipient })
+              }
               onCancel={() => onAdminCancelTransfer(pending.id)}
               busy={respondingTo === pending.id}
             />
@@ -159,6 +171,10 @@ function TransferControl({
       </AlertBox>
     )
   }
+
+  // A pending offer stays visible after the lock so it can be cancelled; no
+  // new one starts.
+  if (locked) return null
 
   // A registration that arrived via a transfer can still be
   // transferred onward — payment_status stays 'transferred' as a

@@ -162,7 +162,7 @@ describe('MyTournament — not registered', () => {
     matches = []
     mockPhase = 'open'
 
-    renderMyTournament()
+    renderMyTournament({ date: '2099-06-01' })
 
     expect(screen.getByText(/haven't signed up yet/i)).not.toBeNull()
     expect(screen.getByRole('button', { name: /register for this event/i })).not.toBeNull()
@@ -220,6 +220,27 @@ describe('MyTournament — nothing to join once finished (EV-D1)', () => {
     mockPhase = 'social'
     renderMyTournament({ date: '2020-06-01' })
     expect(screen.queryByRole('button', { name: /register|waitlist/i })).toBeNull()
+  })
+})
+
+describe('MyTournament — closed from the lock (EV-D12)', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('offers no signup or waitlist, and says registration closed', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    // 07:00 on the event day, 12 hours before its 19:00 start.
+    vi.setSystemTime(new Date(2099, 5, 1, 7))
+    mockPhase = 'open'
+    for (const status of ['not_registered', 'waitlist'] as const) {
+      registrations =
+        status === 'waitlist'
+          ? [mkRegistration({ id: 'r1', playerId: 'p1', status: 'waitlist' })]
+          : [mkRegistration({ id: 'r1', playerId: 'someone-else', status: 'registered' })]
+      renderMyTournament({ date: '2099-06-01', time: '19:00' })
+      expect(screen.getByText(/registration closed 12 hours before the start/i)).not.toBeNull()
+      expect(screen.queryByRole('button', { name: /register|waitlist/i })).toBeNull()
+      cleanup()
+    }
   })
 })
 

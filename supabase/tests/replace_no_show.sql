@@ -176,10 +176,12 @@ begin
   perform pg_temp.refused(v_r.status, 'ratings_applied', 'R5: rating event');
 
   -- R5b: before the lock (12 hours before the start), the list is in charge.
+  -- No schedule can be saved before the lock (EV12): the match goes in while
+  -- the event is past, then the event moves to tomorrow.
   v_other := pg_temp.event();
-  update public.tournaments set date = (now() at time zone 'Europe/Amsterdam')::date + 1 where id = v_other;
   perform pg_temp.register(v_other, v_p[1]);
   perform pg_temp.match(v_other, 1, array[v_p[1], v_p[2]], array[v_p[3], v_p[4]]);
+  update public.tournaments set date = (now() at time zone 'Europe/Amsterdam')::date + 1 where id = v_other;
   select * into v_r from pg_temp.replace(v_other, v_p[1], null, 'Sam');
   perform pg_temp.refused(v_r.status, 'not_locked', 'R5b: a guest before the lock');
   select * into v_r from pg_temp.replace(v_other, v_p[1], v_member);
@@ -326,13 +328,10 @@ begin
   end;
 
   -- T1: a transfer to a sub can't put them twice in a round. Player 2 and the
-  -- member share round 2's match since H1.
-  begin
-    perform public.admin_transfer_registration(v_event, v_p[2], v_member);
-    raise exception 'FAILED: T1: the transfer should be refused';
-  exception when raise_exception then
-    perform pg_temp.check(sqlerrm = 'player_twice_in_round', 'T1: refused with ' || sqlerrm);
-  end;
+  -- member share round 2's match since H1. From the lock no transfer runs at
+  -- all (EV12); a schedule save is still held by the round check.
+  select * into v_r from public.admin_transfer_registration(v_event, v_p[2], v_member);
+  perform pg_temp.check(v_r.status = 'transfers_closed', 'T1: transfer refused at the lock, got ' || v_r.status);
   begin
     perform pg_temp.match(v_event, 1, array[v_bench, v_guest.id], array[v_waiting, v_cancelled]);
     raise exception 'FAILED: T1: a new match should not reuse a round-1 player';

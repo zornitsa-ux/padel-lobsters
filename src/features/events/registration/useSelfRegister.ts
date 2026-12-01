@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useRegistrationActions } from '../useRegistrations'
 import { NEEDS_LEVEL } from '../../levelling/levellingQueries'
 import { useNeedsLevelling, useRefreshLevelling } from '../../levelling/useMyLevelling'
+import { REGISTRATION_CLOSED_MESSAGE } from '../registrationCloses'
 
 export const SELF_REGISTER_ERROR = 'Could not sign you up. Please try again.'
 export const SELF_REGISTER_NEEDS_LEVEL = 'Set your level first, then you can register.'
@@ -46,7 +47,7 @@ export function useSelfRegister({
         // The card replaces Register once the gate re-reads; the message covers a failed re-read.
         setError(SELF_REGISTER_NEEDS_LEVEL)
         refreshLevelling()
-      }
+      } else if (status === 'registration_closed') setError(REGISTRATION_CLOSED_MESSAGE)
       // A null regId is the failure signal — see the note above.
       else if (!regId) setError(SELF_REGISTER_ERROR)
     } finally {

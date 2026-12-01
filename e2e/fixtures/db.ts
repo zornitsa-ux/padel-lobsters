@@ -51,8 +51,8 @@ export interface TournamentFixture {
 }
 
 /**
- * A 2-round, single-court tournament today: round 1 pre-scored, round 2 left
- * open. The smoke test enters round 2's score through the UI — that's
+ * A 2-round, single-court tournament a few hours out, past its lock so the
+ * matches can be saved: round 1 pre-scored, round 2 left open. The smoke test enters round 2's score through the UI — that's
  * genuinely "the last score" (it flips the tournament from `live` to
  * `sealed`), not just "the only score".
  *
@@ -73,7 +73,7 @@ export async function seedTournament(): Promise<TournamentFixture> {
   const { id: tournamentId } = await createEvent({
     name: `E2E Smoke ${Date.now()}`,
     status: 'active',
-    daysAhead: 0,
+    startsInHours: 3,
     maxPlayers: 8,
   })
   await registerPlayers({ eventId: tournamentId, playerIds: [adminId, playerId, p3, p4] })
@@ -175,6 +175,12 @@ export interface EventOptions {
   status?: 'upcoming' | 'active'
   maxPlayers?: number
   daysAhead?: number
+  /**
+   * Starts this many hours from now (Amsterdam time) instead of at 19:00
+   * `daysAhead` days out. Under 12 puts the event past its lock, where a
+   * schedule can be saved (event-system EV-D12).
+   */
+  startsInHours?: number
 }
 
 /** An event no one has registered for, upcoming by default. Delete it with deleteEvent. */
@@ -185,15 +191,15 @@ export async function createEvent({
   status = 'upcoming',
   maxPlayers = 16,
   daysAhead = 10,
+  startsInHours,
 }: EventOptions = {}): Promise<{ id: string; name: string }> {
-  const date = new Date()
-  date.setDate(date.getDate() + daysAhead)
+  const { date, time } = eventStart({ daysAhead, startsInHours })
   const { data, error } = await admin
     .from('tournaments')
     .insert({
       name,
-      date: localDateString(date),
-      time: '19:00',
+      date,
+      time,
       location: 'E2E Court',
       max_players: maxPlayers,
       format,
@@ -209,6 +215,38 @@ export async function createEvent({
     .single()
   if (error || !data) throw new Error(`e2e fixture: could not create an event: ${error?.message}`)
   return { id: data.id, name }
+}
+
+// The database reads an event's date and time in Europe/Amsterdam, so a start
+// `startsInHours` out is written in Amsterdam time, kept on Amsterdam's today
+// (23:59 at the latest), so the event is live by date whenever the suite runs.
+const AMSTERDAM = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Amsterdam',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+function amsterdamParts(at: Date): { date: string; time: string } {
+  const part = (type: string) => AMSTERDAM.formatToParts(at).find((p) => p.type === type)?.value
+  return {
+    date: `${part('year')}-${part('month')}-${part('day')}`,
+    time: `${part('hour')}:${part('minute')}`,
+  }
+}
+
+function eventStart({ daysAhead, startsInHours }: { daysAhead: number; startsInHours?: number }) {
+  if (startsInHours != null) {
+    const today = amsterdamParts(new Date()).date
+    const start = amsterdamParts(new Date(Date.now() + startsInHours * 3_600_000))
+    return start.date === today ? start : { date: today, time: '23:59' }
+  }
+  const date = new Date()
+  date.setDate(date.getDate() + daysAhead)
+  return { date: localDateString(date), time: '19:00' }
 }
 
 /** Registers players on an individual event, as if each had signed up. */

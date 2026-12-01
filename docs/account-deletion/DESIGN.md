@@ -66,10 +66,12 @@ the client first (§2.4).
   the last 10 minutes (`code_required`). For an admin deletion, that's the
   admin's token: the code goes to the admin.
 - **Not in a live event** (`in_live_event`): the target holds no active
-  registration in an event dated today or earlier that isn't completed.
-  Its schedule, results and ratings are still being written, so the
-  member is asked to try again once it's completed. The summary says so
-  up front.
+  registration in an event past its lock (12 hours before the start,
+  event-system C-9) that isn't finished. From the lock the registration
+  list is frozen, and the schedule, results and ratings are still being
+  written, so the member is asked to try again once it's finished. The
+  summary says so up front. (Until event-system EV12 this read "dated today
+  or earlier"; Jon, 1 Dec.)
 
 ### 2.2 The anonymised name
 

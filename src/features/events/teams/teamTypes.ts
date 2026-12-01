@@ -68,7 +68,7 @@ export type RegisterTeamStatus =
   | 'not_found'
   | 'not_team_event'
   | 'tournament_completed'
-  | 'event_finished'
+  | 'registration_closed'
   | 'captain_not_active'
   | 'needs_level'
   | 'captain_needs_level'
@@ -100,6 +100,7 @@ export type RespondInviteStatus =
   | 'tournament_started'
   | 'account_not_acknowledged'
   | 'needs_level'
+  | 'registration_closed'
 
 export interface TeamInvite {
   teamId: string
@@ -124,7 +125,11 @@ export type AcknowledgeAccountStatus = 'ok' | 'not_needed'
 
 export type NewPartnerEmailStatus = 'ok' | 'invalid_email' | 'email_in_use'
 
-export type CancelTeamStatus = 'cancelled' | 'already_cancelled' | 'not_found'
+export type CancelTeamStatus =
+  | 'cancelled'
+  | 'already_cancelled'
+  | 'not_found'
+  | 'registration_closed'
 
 export type PromoteTeamStatus =
   | 'promoted'
@@ -132,6 +137,7 @@ export type PromoteTeamStatus =
   | 'not_waitlisted'
   | 'tournament_full'
   | 'not_found'
+  | 'registration_closed'
 
 export interface PartnerInvite {
   playerId: string

@@ -18,7 +18,7 @@ import { leaveAfterDeletion } from './leaveDevice'
 const ADMIN_LINE =
   "Admins can't delete their own account. Ask Jon to remove your admin role first, then come back here."
 const LIVE_EVENT_LINE =
-  "You're in an event that's under way. You can delete your account once it's finished."
+  "You're in an event that starts within 12 hours or is under way. You can delete your account once it's finished."
 
 // What the member sees when the delete doesn't go through. `deleted` and
 // `already_deleted` both end on the goodbye screen.

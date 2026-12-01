@@ -28,7 +28,7 @@ interface Target {
 const adminLine = ({ name }: Target) =>
   `${name} is an admin, so their account can't be deleted here. Ask Jon to remove the admin role first.`
 const liveEventLine = ({ name }: Target) =>
-  `${name} is in an event that's under way. Their account can be deleted once it's finished.`
+  `${name} is in an event that starts within 12 hours or is under way. Their account can be deleted once it's finished.`
 
 function messagesFor(target: Target) {
   return {

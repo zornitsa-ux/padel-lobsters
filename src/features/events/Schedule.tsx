@@ -18,7 +18,8 @@ import ScheduleGeneratorControls from './schedule/ScheduleGeneratorControls'
 import ScheduleValidationSummary from './schedule/ScheduleValidationSummary'
 import MatchmakingContainer from '../matchmaking/MatchmakingContainer'
 import { useMmRatings } from '../matchmaking/useMatchmaking'
-import { isMatchScored } from './eventPhase'
+import { eventLockMs, isEventLocked, isMatchScored } from './eventPhase'
+import { lockLabel } from './registrationCloses'
 import {
   buildPlayerById,
   buildSavedRounds,
@@ -346,7 +347,9 @@ export default function Schedule({
           Lobster events are served by MatchmakingContainer; the legacy controls
           below only appear for older non-Lobster events. The saved-schedule
           display underneath is shared by both. */}
-      {useV2Matcher ? (
+      {isAdmin && !isEventLocked({ tournament }) ? (
+        <DrawOpensNotice lockMs={eventLockMs({ tournament })} />
+      ) : useV2Matcher ? (
         <MatchmakingContainer
           tournamentId={String(tournament.id)}
           roster={v2Roster}
@@ -594,5 +597,15 @@ export default function Schedule({
         <EmptyState icon={<Shuffle />} title="No schedule generated yet" />
       )}
     </div>
+  )
+}
+
+// No schedule before the lock (EV-D12): it's drawn from the final list.
+function DrawOpensNotice({ lockMs }: { lockMs: number | null }) {
+  return (
+    <AlertBox variant="info">
+      The draw opens when registration closes
+      {lockMs != null && <>, {lockLabel({ lockMs })}</>}.
+    </AlertBox>
   )
 }
