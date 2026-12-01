@@ -12,7 +12,8 @@ import { formatLabel } from '../../lib/formatLabels'
 import type { EventNavigate } from './eventHelpers'
 import type { NormalisedTournament, TournamentCourt } from '../../lib/normalise'
 import type { NormalisedTransfer } from './transferQueries'
-import { isEventFinished } from './eventPhase'
+import { isEventFinished, isEventLocked } from './eventPhase'
+import { registrationClosesLine } from './registrationCloses'
 import { ActionRow } from '../../components/ui/ActionRow'
 import { Button } from '../../components/ui/Button'
 import { AlertBox } from '../../components/ui/AlertBox'
@@ -55,6 +56,7 @@ export default function UpcomingEventCard({
 }: UpcomingEventCardProps) {
   const { data: regsData = [] } = useRegistrations(t?.id)
   const over = isEventFinished({ tournament: t })
+  const locked = isEventLocked({ tournament: t })
   const allBooked = (t.courts || []).every((c) => c.booked)
   const bookedCount = (t.courts || []).filter((c) => c.booked).length
   const totalCourts = (t.courts || []).length
@@ -116,13 +118,14 @@ export default function UpcomingEventCard({
               />
               <InfoChip icon={null} label={ppCost > 0 ? `${fmtEur(ppCost)}/pp` : 'Free'} />
             </div>
-            {isFull ? (
+            {!over && <p className="caption mb-2">{registrationClosesLine({ tournament: t })}</p>}
+            {locked ? null : isFull ? (
               <div className="mb-3">
                 <AlertBox variant="warning" size="sm" title="Sold out!">
                   Someone always cancels last minute. Join the waitlist and keep your racket warm.
                 </AlertBox>
               </div>
-            ) : !over ? (
+            ) : (
               <div className="mb-3">
                 <AlertBox
                   variant="success"
@@ -136,7 +139,7 @@ export default function UpcomingEventCard({
                   title="Spots open — sign up now!"
                 />
               </div>
-            ) : null}
+            )}
           </>
         )
       })()}

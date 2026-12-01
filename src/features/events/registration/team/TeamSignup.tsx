@@ -12,6 +12,7 @@ import { eligiblePlayers, endedTeamNotice } from './teamHelpers'
 import type { TeamSignupResult } from './useTeamSignup'
 import LevellingCard from '../../../levelling/LevellingCard'
 import { useNeedsLevelling } from '../../../levelling/useMyLevelling'
+import RegistrationClosedNotice from '../RegistrationClosedNotice'
 
 interface TeamSignupProps {
   tournament: NormalisedTournament
@@ -24,6 +25,8 @@ interface TeamSignupProps {
   getPlayer: GetPlayer
   displayName: DisplayName
   onSignedUp: (result: TeamSignupResult) => void
+  /** Past the lock: no new team can sign up (EV-D12). */
+  closed?: boolean
 }
 
 /** The signed-in player's own team surface: join, or their team card. */
@@ -37,6 +40,7 @@ export default function TeamSignup({
   getPlayer,
   displayName,
   onSignedUp,
+  closed = false,
 }: TeamSignupProps) {
   const [signup, setSignup] = useState<{ notices: string[]; status: string } | null>(null)
   const [joinOpen, setJoinOpen] = useState(false)
@@ -66,6 +70,8 @@ export default function TeamSignup({
           getPlayer={getPlayer}
           displayName={displayName}
         />
+      ) : closed ? (
+        <RegistrationClosedNotice />
       ) : needsLevelling ? (
         <>
           {ended && <EndedTeamNotice notice={ended} />}

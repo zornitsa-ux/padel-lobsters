@@ -297,10 +297,15 @@ begin
   raise notice 'CHECK 11 ok: captain changes partner before cutoff';
 
   -- CHECK 12: after the cutoff only an admin can change partner, including to a new one
-  v_t_soon := pg_temp.event(4, now() + interval '3 hours');
+  -- Signed up while open, then the event moves to three hours out (past the lock).
+  v_t_soon := pg_temp.event(4, now() + interval '10 days');
   perform pg_temp.act(v_p[13], false);
   select * into v_r from public.register_team_for_tournament(v_t_soon, v_p[13], v_p[14]);
   v_team1 := v_r.team_id;
+  update public.tournaments
+     set date = ((now() + interval '3 hours') at time zone 'Europe/Amsterdam')::date,
+         time = to_char((now() + interval '3 hours') at time zone 'Europe/Amsterdam', 'HH24:MI')
+   where id = v_t_soon;
   select * into v_r from public.change_team_partner(v_team1, v_p[2]);
   if v_r.status <> 'change_closed' then raise exception 'CHECK 12a FAILED: %', v_r.status; end if;
   perform pg_temp.act(v_admin, true);

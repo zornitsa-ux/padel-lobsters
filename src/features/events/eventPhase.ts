@@ -152,7 +152,14 @@ function unrecordedPhase({
   return hasSchedule(tournament) && tournament.startingCourtsPublishedAt ? 'set' : 'open'
 }
 
-export { eventEndMs, isEventFinished, isRosterLocked, type OverTournament } from './eventFinished'
+export {
+  eventEndMs,
+  eventLockMs,
+  isEventFinished,
+  isEventLocked,
+  isRosterHidden,
+  type OverTournament,
+} from './eventFinished'
 
 const OVERRUN_MS = 3 * 60 * 60_000
 

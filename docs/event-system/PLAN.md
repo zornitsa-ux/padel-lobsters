@@ -166,7 +166,7 @@ Organizers used an Americano and ignored its schedule. Decisions in EV-D9.
 | #    | Task                   | What ships                                                                                                                                                                                                                                                                  |
 | ---- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | EV9  | Signup-only preset     | Migration: `tournaments_format_check` allows `signup_only`; `tournaments_signup_only_is_individual` keeps it solo. `SIGNUP_ONLY_PRESET` and its parts (C-3). Form option "Signup only". No schedule, results, Oscars or format line for it (DESIGN §4). No to-dos. DB test. |
-| EV10 | Convert one past event | A past Americano used for signup only becomes `signup_only`: a one-off data fix Jon runs, not a migration. Format only; its matches stay for now (EV-D10). The You tab shows rounds only for a preset that records matches.                                                 |
+| EV10 | Convert one past event | A past Americano used for signup only becomes `signup_only`: a one-off data fix Jon runs, not a migration. Format only; its matches were then deleted by a second fix (EV-D10). The You tab shows rounds only for a preset that records matches.                            |
 
 **Order:** EV9, then its release (`npm run release`), then EV10. Until the
 release, saving a signup-only event fails at the format check (admins only).
@@ -299,11 +299,13 @@ cancels and transfers 12 hours earlier than today.
     the lock with a new code `registration_closed`, for players and admins
     (today: players once finished, admins until ratings are applied).
   - `cancel_registration`, `promote_waitlist_registration`,
-    `admin_promote_team`, `admin_transfer_registration`: refused from the
-    lock (today: open until ratings are applied).
+    `admin_cancel_team`, `admin_promote_team`, `admin_transfer_registration`:
+    refused from the lock (today: open until ratings are applied).
   - King of the Court has no schedule, so an admin partner change
     (`change_team_partner`, admin side) stays open after the lock: it is
-    that preset's replace until it gets one (EV-D12).
+    that preset's replace until it gets one (EV-D12). A preset that records
+    matches (a team Americano) closes it at the lock: Replace covers it.
+  - The full list of codes is in C-9.
   - Payments (`set_registration_payment`) are untouched (Principle 6).
 - **No schedule before the lock.** A trigger on `matches` refuses an insert
   before the lock, so a schedule is always drawn from the final list. Check
@@ -312,8 +314,9 @@ cancels and transfers 12 hours earlier than today.
   - `isEventLocked({ tournament, now })` (C-9), tested against shared cases
     with the database.
   - Registration list: Add, Cancel, Transfer and Promote leave at the lock,
-    for admins too (`isRosterLocked` reads the lock). The waitlist closes with
-    signups.
+    for admins too (`isEventLocked`). The list stays on screen until it's put
+    away (`isRosterHidden`: ratings applied, or finished for other presets),
+    since Replace works from it. The waitlist closes with signups.
   - Matchmaking: the draw opens at the lock; before it, it says when.
   - Players see when registration closes (event card and Info), and a signup
     refused with `registration_closed` gets its own message. Wording to Jon.

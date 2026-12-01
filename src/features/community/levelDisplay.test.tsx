@@ -40,7 +40,8 @@ describe('roster level badges read the Playtomic level', () => {
   it('RegisteredSection shows the Playtomic level', () => {
     render(
       <RegisteredSection
-        isCompleted={false}
+        hidden={false}
+        locked={false}
         getPlayer={() => player}
         registered={[mkRegistration({ id: 'r1', playerId: 'p1', paymentStatus: 'unpaid' })]}
         maxPlayers={16}

@@ -1,0 +1,292 @@
+-- ============================================================================
+-- The lock (20261202120000, docs/event-system/ PLAN EV12, C-9, EV-D12).
+--
+-- Every edit to the registration list, by players and admins, just before
+-- the lock and at it; payments after it; no schedule before it.
+--
+-- Invented players only. One transaction, rolled back.
+--
+--   docker exec -i supabase_db_padel-lobsters \
+--     psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q \
+--     < supabase/tests/event_lock.sql
+-- ============================================================================
+
+begin;
+
+set local client_min_messages = notice;
+
+create function pg_temp.act(input_player uuid, input_admin boolean default false) returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object(
+    'sub', input_player, 'role', 'authenticated',
+    'app_metadata', case when input_admin then json_build_object('role', 'admin') else '{}'::json end
+  )::text, true);
+end $$;
+
+create function pg_temp.player(input_name text) returns uuid
+language plpgsql as $$
+declare v_id uuid;
+begin
+  insert into public.players(name, email, playtomic_level, gender, status, role)
+  values (input_name, lower(replace(input_name, ' ', '.')) || '@example.test', 3, 'f', 'active', 'player')
+  returning id into v_id;
+  return v_id;
+end $$;
+
+-- An event ten days out: the list is open.
+create function pg_temp.event(input_max integer default 8, input_format text default 'lobster_matching',
+                              input_entry text default 'individual') returns uuid
+language plpgsql as $$
+declare v_id uuid;
+begin
+  insert into public.tournaments(name, date, time, duration, max_players, entry_mode, format)
+  values ('Lock test', (now() at time zone 'Europe/Amsterdam')::date + 10, '19:00', 90, input_max,
+          input_entry, input_format)
+  returning id into v_id;
+  return v_id;
+end $$;
+
+-- Moves the start so the lock (start - 12 hours) falls a minute after now
+-- ('before') or exactly at now's minute ('lock'). Times are whole minutes,
+-- and now() is fixed for the transaction.
+create function pg_temp.at(input_event uuid, input_when text) returns void
+language plpgsql as $$
+declare v_start timestamptz := date_trunc('minute', now()) + interval '12 hours'
+                               + case input_when when 'before' then interval '1 minute' else interval '0' end;
+begin
+  update public.tournaments
+     set date = (v_start at time zone 'Europe/Amsterdam')::date,
+         time = to_char(v_start at time zone 'Europe/Amsterdam', 'HH24:MI')
+   where id = input_event;
+  if private.event_locked(input_event) is distinct from (input_when = 'lock') then
+    raise exception 'FAILED: % is not % the lock', input_event, input_when;
+  end if;
+end $$;
+
+create function pg_temp.register(input_event uuid, input_player uuid, input_status text default 'registered')
+returns uuid
+language plpgsql as $$
+declare v_id uuid;
+begin
+  insert into public.registrations(tournament_id, player_id, status, payment_status)
+  values (input_event, input_player, input_status, 'unpaid')
+  returning id into v_id;
+  return v_id;
+end $$;
+
+create function pg_temp.reg(input_event uuid, input_player uuid) returns uuid
+language sql as $$
+  select r.id from public.registrations r
+   where r.tournament_id = input_event and r.player_id = input_player and r.status <> 'cancelled'
+$$;
+
+create function pg_temp.check(input_ok boolean, input_label text) returns void
+language plpgsql as $$
+begin
+  if input_ok is not true then
+    raise exception 'FAILED: %', input_label;
+  end if;
+end $$;
+
+create function pg_temp.is(input_got text, input_want text, input_label text) returns void
+language plpgsql as $$
+begin
+  perform pg_temp.check(input_got is not distinct from input_want,
+                        input_label || ': want ' || input_want || ', got ' || coalesce(input_got, 'null'));
+end $$;
+
+do $$
+declare
+  v_admin uuid := pg_temp.player('Ada Locktest');
+  v_p uuid[] := array[]::uuid[];
+  v_e uuid;
+  v_xfer uuid;
+  v_team uuid;
+  v_r record;
+  i int;
+begin
+  update public.players set role = 'admin' where id = v_admin;
+  for i in 1..12 loop
+    v_p := v_p || pg_temp.player('Lock Player' || i);
+  end loop;
+
+  -- ── Signups and the waitlist ─────────────────────────────────────────────
+  v_e := pg_temp.event(input_max => 1);
+  perform pg_temp.at(v_e, 'before');
+  perform pg_temp.act(v_p[1]);
+  select * into v_r from public.register_for_tournament(v_e, v_p[1]);
+  perform pg_temp.is(v_r.status, 'registered', 'S1: a player signs up just before the lock');
+  perform pg_temp.act(v_admin, true);
+  select * into v_r from public.register_for_tournament(v_e, v_p[2]);
+  perform pg_temp.is(v_r.status, 'waitlist', 'S1: an admin adds to the waitlist just before the lock');
+  perform pg_temp.at(v_e, 'lock');
+  perform pg_temp.act(v_p[3]);
+  select * into v_r from public.register_for_tournament(v_e, v_p[3]);
+  perform pg_temp.is(v_r.status, 'registration_closed', 'S1: a player at the lock');
+  perform pg_temp.act(v_admin, true);
+  select * into v_r from public.register_for_tournament(v_e, v_p[3]);
+  perform pg_temp.is(v_r.status, 'registration_closed', 'S1: an admin at the lock');
+  raise notice 'S1 ok: signups and the waitlist close at the lock, for admins too';
+
+  -- ── Cancels and promotions (admin only) ─────────────────────────────────
+  v_e := pg_temp.event(input_max => 1);
+  perform pg_temp.register(v_e, v_p[1]);
+  perform pg_temp.register(v_e, v_p[2], 'waitlist');
+  perform pg_temp.register(v_e, v_p[3], 'waitlist');
+  perform pg_temp.act(v_admin, true);
+  perform pg_temp.at(v_e, 'lock');
+  select * into v_r from public.cancel_registration(pg_temp.reg(v_e, v_p[1]));
+  perform pg_temp.is(v_r.status, 'registration_closed', 'C1: cancel at the lock');
+  select * into v_r from public.cancel_registration(pg_temp.reg(v_e, v_p[2]));
+  perform pg_temp.is(v_r.status, 'registration_closed', 'C1: leaving the waitlist at the lock');
+  update public.tournaments set max_players = 2 where id = v_e;
+  select * into v_r from public.promote_waitlist_registration(pg_temp.reg(v_e, v_p[2]));
+  perform pg_temp.is(v_r.status, 'registration_closed', 'C1: promote at the lock');
+  perform pg_temp.check((select count(*) from public.registrations r
+                          where r.tournament_id = v_e and r.status = 'cancelled') = 0
+                        and (select r.status from public.registrations r where r.id = pg_temp.reg(v_e, v_p[2])) = 'waitlist',
+                        'C1: nothing changed at the lock');
+  perform pg_temp.at(v_e, 'before');
+  select * into v_r from public.promote_waitlist_registration(pg_temp.reg(v_e, v_p[2]));
+  perform pg_temp.is(v_r.status, 'promoted', 'C1: promote just before the lock');
+  select * into v_r from public.cancel_registration(pg_temp.reg(v_e, v_p[1]));
+  perform pg_temp.is(v_r.status, 'cancelled', 'C1: cancel just before the lock');
+  perform pg_temp.is(v_r.promoted_player_id::text, v_p[3]::text, 'C1: the cancel promotes the next in line');
+  raise notice 'C1 ok: cancels and promotions close at the lock';
+
+  -- ── Transfers ────────────────────────────────────────────────────────────
+  v_e := pg_temp.event();
+  perform pg_temp.register(v_e, v_p[1]);
+  perform pg_temp.register(v_e, v_p[2]);
+  perform pg_temp.register(v_e, v_p[3]);
+  perform pg_temp.at(v_e, 'before');
+  perform pg_temp.act(v_p[1]);
+  select * into v_r from public.create_transfer(v_p[4], v_e);
+  perform pg_temp.is(v_r.status, 'ok', 'T1: a player offers just before the lock');
+  v_xfer := v_r.transfer_id;
+  perform pg_temp.act(v_admin, true);
+  select * into v_r from public.create_transfer(v_p[5], v_e, v_p[2]);
+  perform pg_temp.is(v_r.status, 'ok', 'T1: an admin offers for a player just before the lock');
+  select * into v_r from public.admin_transfer_registration(v_e, v_p[3], v_p[6]);
+  perform pg_temp.is(v_r.status, 'accepted', 'T1: an admin transfer just before the lock');
+
+  perform pg_temp.at(v_e, 'lock');
+  perform pg_temp.act(v_p[2]);
+  select * into v_r from public.create_transfer(v_p[7], v_e);
+  perform pg_temp.is(v_r.status, 'transfers_closed', 'T2: a player offers at the lock');
+  perform pg_temp.act(v_admin, true);
+  select * into v_r from public.admin_transfer_registration(v_e, v_p[6], v_p[7]);
+  perform pg_temp.is(v_r.status, 'transfers_closed', 'T2: an admin transfer at the lock');
+  perform pg_temp.act(v_p[4]);
+  select * into v_r from public.respond_to_transfer(v_xfer, true);
+  perform pg_temp.is(v_r.status, 'transfers_closed', 'T2: accepting at the lock');
+  perform pg_temp.act(v_admin, true);
+  select * into v_r from public.admin_force_accept_transfer(
+    (select id from public.registration_transfers where tournament_id = v_e and from_player_id = v_p[2]));
+  perform pg_temp.is(v_r.status, 'transfers_closed', 'T2: an admin force-accept at the lock');
+  perform pg_temp.check(not exists (select 1 from public.registrations r
+                                     where r.tournament_id = v_e and r.player_id in (v_p[4], v_p[5], v_p[7])),
+                        'T2: no spot moved at the lock');
+  raise notice 'T1/T2 ok: transfers close at the lock, for admins too';
+
+  -- ── Payments stand apart (Principle 6) ──────────────────────────────────
+  perform pg_temp.act(v_p[1]);
+  select * into v_r from public.set_registration_payment(pg_temp.reg(v_e, v_p[1]), 'pending_confirmation', 'tikkie');
+  perform pg_temp.is(v_r.status, 'ok', 'P1: a player marks a payment after the lock');
+  perform pg_temp.act(v_admin, true);
+  select * into v_r from public.set_registration_payment(pg_temp.reg(v_e, v_p[1]), 'paid', 'tikkie');
+  perform pg_temp.is(v_r.status, 'ok', 'P1: an admin marks a payment after the lock');
+  raise notice 'P1 ok: payments still change after the lock';
+
+  -- ── Team events ──────────────────────────────────────────────────────────
+  v_e := pg_temp.event(input_max => 4, input_format => 'king_of_court', input_entry => 'team');
+  perform pg_temp.at(v_e, 'before');
+  perform pg_temp.act(v_p[1]);
+  select * into v_r from public.register_team_for_tournament(v_e, v_p[1], v_p[2]);
+  perform pg_temp.is(v_r.status, 'registered', 'K1: a captain signs up just before the lock');
+  v_team := v_r.team_id;
+  perform pg_temp.act(v_admin, true);
+  select * into v_r from public.register_team_for_tournament(v_e, v_p[3], v_p[4]);
+  perform pg_temp.is(v_r.status, 'registered', 'K1: an admin signs a pair up just before the lock');
+  select * into v_r from public.register_team_for_tournament(v_e, v_p[5], v_p[6]);
+  perform pg_temp.is(v_r.status, 'waitlist', 'K1: the next pair waits');
+
+  perform pg_temp.at(v_e, 'lock');
+  perform pg_temp.act(v_p[7]);
+  select * into v_r from public.register_team_for_tournament(v_e, v_p[7], v_p[8]);
+  perform pg_temp.is(v_r.status, 'registration_closed', 'K2: a captain at the lock');
+  perform pg_temp.act(v_admin, true);
+  select * into v_r from public.register_team_for_tournament(v_e, v_p[7], v_p[8]);
+  perform pg_temp.is(v_r.status, 'registration_closed', 'K2: an admin at the lock');
+  perform pg_temp.act(v_p[1]);
+  select * into v_r from public.cancel_my_team(v_team);
+  perform pg_temp.is(v_r.status, 'cancel_closed', 'K2: a captain cancels at the lock');
+  select * into v_r from public.change_team_partner(v_team, v_p[9]);
+  perform pg_temp.is(v_r.status, 'change_closed', 'K2: a captain changes partner at the lock');
+  perform pg_temp.act(v_admin, true);
+  select * into v_r from public.admin_cancel_team(v_team);
+  perform pg_temp.is(v_r.status, 'registration_closed', 'K2: an admin cancels a team at the lock');
+  select * into v_r from public.admin_promote_team(
+    (select r.team_id from public.registrations r where r.tournament_id = v_e and r.player_id = v_p[5]));
+  perform pg_temp.is(v_r.status, 'registration_closed', 'K2: an admin promotes a team at the lock');
+  -- King of the Court has no schedule: an admin partner change is its replace.
+  select * into v_r from public.change_team_partner(v_team, v_p[9]);
+  perform pg_temp.is(v_r.status, 'changed', 'K2: an admin changes a King of the Court partner after the lock');
+
+  perform pg_temp.at(v_e, 'before');
+  select * into v_r from public.admin_promote_team(
+    (select r.team_id from public.registrations r where r.tournament_id = v_e and r.player_id = v_p[5]));
+  perform pg_temp.is(v_r.status, 'tournament_full', 'K3: promote just before the lock reaches capacity');
+  select * into v_r from public.admin_cancel_team(
+    (select r.team_id from public.registrations r where r.tournament_id = v_e and r.player_id = v_p[3]));
+  perform pg_temp.is(v_r.status, 'cancelled', 'K3: an admin cancels a team just before the lock');
+  perform pg_temp.act(v_p[1]);
+  select * into v_r from public.change_team_partner(v_team, v_p[10]);
+  perform pg_temp.is(v_r.status, 'changed', 'K3: a captain changes partner just before the lock');
+  select * into v_r from public.cancel_my_team(v_team);
+  perform pg_temp.is(v_r.status, 'cancelled', 'K3: a captain cancels just before the lock');
+  set constraints all immediate;
+  set constraints all deferred;
+  raise notice 'K1-K3 ok: team signups, cancels and promotions close at the lock';
+
+  -- A team Americano has a schedule, so Replace covers it, not a partner change.
+  v_e := pg_temp.event(input_max => 4, input_entry => 'team');
+  perform pg_temp.act(v_p[1]);
+  select * into v_r from public.register_team_for_tournament(v_e, v_p[1], v_p[2]);
+  v_team := v_r.team_id;
+  perform pg_temp.at(v_e, 'lock');
+  perform pg_temp.act(v_admin, true);
+  select * into v_r from public.change_team_partner(v_team, v_p[9]);
+  perform pg_temp.is(v_r.status, 'change_closed', 'K4: no admin partner change on a team Americano at the lock');
+  set constraints all immediate;
+  set constraints all deferred;
+  raise notice 'K4 ok: a team Americano''s partners are fixed at the lock';
+
+  -- ── No schedule before the lock ─────────────────────────────────────────
+  v_e := pg_temp.event();
+  perform pg_temp.at(v_e, 'before');
+  begin
+    insert into public.matches(tournament_id, round, court, team1_ids, team2_ids)
+    values (v_e, 1, '1', array[v_p[1], v_p[2]], array[v_p[3], v_p[4]]);
+    raise exception 'FAILED: M1: a match was saved before the lock';
+  exception when raise_exception then
+    perform pg_temp.check(sqlerrm = 'not_locked', 'M1: refused with ' || sqlerrm);
+  end;
+  perform pg_temp.at(v_e, 'lock');
+  insert into public.matches(tournament_id, round, court, team1_ids, team2_ids)
+  values (v_e, 1, '1', array[v_p[1], v_p[2]], array[v_p[3], v_p[4]]);
+  update public.matches set score1 = 6, score2 = 4, completed = true where tournament_id = v_e;
+  raise notice 'M1 ok: a schedule is saved from the lock, not before';
+
+  -- ── One name for the lock ───────────────────────────────────────────────
+  perform pg_temp.check(to_regprocedure('public.tournament_transfers_closed(uuid)') is null,
+                        'N1: tournament_transfers_closed is gone');
+  perform pg_temp.check(not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname in ('public', 'private') and p.prosrc like '%transfers_closed(%'),
+    'N1: nothing reads the old name');
+  raise notice 'N1 ok: every reader uses private.event_locked';
+end $$;
+
+rollback;

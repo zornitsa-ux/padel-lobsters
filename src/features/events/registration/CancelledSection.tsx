@@ -7,7 +7,7 @@ import { Section } from '../../../components/ui/Section'
 import { TextButton } from '../../../components/ui/TextButton'
 
 interface CancelledSectionProps {
-  isCompleted: boolean
+  hidden: boolean
   cancelled: NormalisedRegistration[]
   getPlayer: GetPlayer
   displayName: DisplayName
@@ -16,14 +16,14 @@ interface CancelledSectionProps {
 }
 
 export default function CancelledSection({
-  isCompleted,
+  hidden,
   cancelled,
   getPlayer,
   displayName,
   expanded,
   onToggle,
 }: CancelledSectionProps) {
-  if (isCompleted || cancelled.length === 0) return null
+  if (hidden || cancelled.length === 0) return null
 
   return (
     <Section

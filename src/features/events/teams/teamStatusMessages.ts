@@ -1,4 +1,5 @@
-import { registrationMessage } from '../registrationStatusMessages'
+import { LIST_CLOSED, registrationMessage } from '../registrationStatusMessages'
+import { REGISTRATION_CLOSED_MESSAGE } from '../registrationCloses'
 import type {
   CancelMyTeamStatus,
   CancelTeamStatus,
@@ -91,7 +92,7 @@ export const REGISTER_TEAM_MESSAGES: Partial<Record<RegisterTeamStatus | 'error'
   not_found: 'This event no longer exists. Refresh and try again.',
   not_team_event: 'This event takes individual signups.',
   tournament_completed: 'This event has already finished.',
-  event_finished: 'This event has already finished.',
+  registration_closed: REGISTRATION_CLOSED_MESSAGE,
   captain_not_active: "That player's account isn't active.",
   needs_level: 'Set your level first, then sign your team up.',
   captain_needs_level: 'That captain has no level yet. Enter their level, then try again.',
@@ -115,7 +116,7 @@ export const CANCEL_MY_TEAM_MESSAGES: Partial<Record<CancelMyTeamStatus | 'error
   tournament_completed: 'This event has already finished.',
   partner_accepted:
     'Your partner has accepted, so the team is confirmed. You can transfer your spot instead.',
-  cancel_closed: 'Cancelling closes 12 hours before the start. Ask an admin.',
+  cancel_closed: 'Cancelling closes 12 hours before the start.',
 }
 
 export const RESPOND_INVITE_MESSAGES: Partial<Record<RespondInviteStatus | 'error', string>> = {
@@ -131,6 +132,7 @@ export const CANCEL_TEAM_MESSAGES: Partial<Record<CancelTeamStatus | 'error', st
   error: 'Could not cancel the team. Please try again.',
   not_found: 'That team no longer exists. Refresh and try again.',
   already_cancelled: 'That team was already cancelled.',
+  registration_closed: LIST_CLOSED,
 }
 
 export const PROMOTE_TEAM_MESSAGES: Partial<Record<PromoteTeamStatus | 'error', string>> = {
@@ -139,4 +141,5 @@ export const PROMOTE_TEAM_MESSAGES: Partial<Record<PromoteTeamStatus | 'error', 
   not_found: 'That team no longer exists. Refresh and try again.',
   not_waitlisted: 'That team is no longer on the waitlist.',
   already_registered: 'That team is already registered.',
+  registration_closed: LIST_CLOSED,
 }

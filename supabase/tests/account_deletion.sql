@@ -148,8 +148,10 @@ begin
   perform pg_temp.check(v_r.status = 'ok', 'fixture: transfer to M pending, got ' || coalesce(v_r.status, 'null'));
 
   v_tl := pg_temp.event('Live test', 0, 8);
+  -- Today is past the lock (EV12) for most of the day, so no signup path takes it.
+  insert into public.registrations(tournament_id, player_id, status, payment_status)
+  values (v_tl, v_live, 'registered', 'unpaid');
   perform pg_temp.act(v_admin, true);
-  perform public.register_for_tournament(v_tl, v_live);
 
   insert into public.leagues(name, status) values ('League test', 'group_stage') returning id into v_league;
   insert into public.league_teams(league_id, division, player1_id, player2_id, team_name, experience_level)

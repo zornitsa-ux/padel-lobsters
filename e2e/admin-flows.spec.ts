@@ -332,7 +332,8 @@ test('cancel a registration', async ({ page }) => {
 })
 
 test('generate a schedule, save it and enter a score', async ({ page }) => {
-  const event = await createEvent({ status: 'active', daysAhead: 0 })
+  // Past the lock: no schedule is drawn before it (EV-D12).
+  const event = await createEvent({ status: 'active', startsInHours: 3 })
   try {
     await registerPlayers({ eventId: event.id, playerIds: [ADMIN.id, lena.id, noor.id, kofi.id] })
     await page.goto(`/events/${event.id}/schedule`)

@@ -39,12 +39,42 @@ export function isEventFinished({
   return end != null && now.getTime() >= end
 }
 
+/** Hours before the start at which the registration list locks (EV-D12). */
+export const LOCK_HOURS = 12
+
+/** The lock: the start minus 12 hours. Null when the event has no date. */
+export function eventLockMs({
+  tournament,
+}: {
+  tournament: Pick<OverTournament, 'date' | 'time'>
+}): number | null {
+  const start = tournamentStartMs(tournament)
+  return start == null ? null : start - LOCK_HOURS * 3_600_000
+}
+
 /**
- * Whether admins can still change the roster (add, cancel, transfer). A rated
- * event stays open until its ratings are applied, so who played can be fixed
- * first; any other event closes when it finishes (event-system EV-D3).
+ * From the lock the registration list is frozen and the schedule is in charge
+ * (event-system DESIGN Principles, C-9). No date counts as locked, as in the
+ * database's `private.event_locked`; both run the cases in
+ * supabase/tests/event_locked_cases.json.
  */
-export function isRosterLocked({
+export function isEventLocked({
+  tournament,
+  now = new Date(),
+}: {
+  tournament: Pick<OverTournament, 'date' | 'time'>
+  now?: Date
+}): boolean {
+  const lock = eventLockMs({ tournament })
+  return lock == null || now.getTime() >= lock
+}
+
+/**
+ * Whether the registration list is put away. A rated event keeps it until its
+ * ratings are applied, since Replace works from it on the night; any other
+ * event puts it away when it finishes. Edits stop earlier, at the lock.
+ */
+export function isRosterHidden({
   tournament,
   now = new Date(),
 }: {

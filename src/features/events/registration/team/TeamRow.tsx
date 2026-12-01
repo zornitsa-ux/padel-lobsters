@@ -20,8 +20,10 @@ interface TeamRowProps {
   candidates: Player[]
   displayName: (player: Player) => string
   notSignedInHint: string | null
-  onCancel: () => void
+  /** Left out from the lock, as Confirm is. */
+  onCancel?: () => void
   onConfirm?: () => void
+  canChangePartner: boolean
 }
 
 export default function TeamRow({
@@ -35,6 +37,7 @@ export default function TeamRow({
   notSignedInHint,
   onCancel,
   onConfirm,
+  canChangePartner,
 }: TeamRowProps) {
   const [changing, setChanging] = useState(false)
 
@@ -55,11 +58,13 @@ export default function TeamRow({
             Confirm
           </Button>
         )}
-        <IconButton onClick={onCancel} aria-label="Cancel team" variant="destructive" size="sm">
-          <X />
-        </IconButton>
+        {onCancel && (
+          <IconButton onClick={onCancel} aria-label="Cancel team" variant="destructive" size="sm">
+            <X />
+          </IconButton>
+        )}
       </div>
-      {changing ? (
+      {!canChangePartner ? null : changing ? (
         <ChangePartnerPanel
           tournamentId={tournamentId}
           teamId={entry.team.id}

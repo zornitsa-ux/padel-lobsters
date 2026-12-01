@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { CheckCircle, Clock } from 'lucide-react'
 import type { Player } from '../../../../lib/normalise'
-import { isRosterLocked } from '../../eventPhase'
+import { isEventLocked, isRosterHidden } from '../../eventPhase'
+import { recordsMatches } from '../../presets'
 import { useConfirm } from '../../../../lib/confirmBus'
 import { useToast } from '../../../../lib/toastBus'
 import type { NormalisedRegistration } from '../../registrationQueries'
@@ -54,7 +55,11 @@ export default function TeamLists({
     [invites],
   )
 
-  if (isRosterLocked({ tournament })) return null
+  if (isRosterHidden({ tournament })) return null
+  const locked = isEventLocked({ tournament })
+  // King of the Court has no schedule, so an admin partner change is its
+  // replace after the lock (EV-D12).
+  const partnerChangeOpen = !locked || !recordsMatches(tournament)
 
   const labelOf = (entry: TeamEntry) => teamLabel({ entry, getPlayer, displayName })
 
@@ -85,9 +90,10 @@ export default function TeamLists({
         captainUnseen: unseen.has(entry.captain.playerId),
         partnerUnseen: unseen.has(entry.partner.playerId),
       })}
-      onCancel={() => void cancel(entry)}
+      onCancel={locked ? undefined : () => void cancel(entry)}
+      canChangePartner={partnerChangeOpen}
       onConfirm={
-        entry.status === 'waitlist'
+        !locked && entry.status === 'waitlist'
           ? () => void adminPromoteTeam({ tournamentId, teamId: entry.team.id })
           : undefined
       }

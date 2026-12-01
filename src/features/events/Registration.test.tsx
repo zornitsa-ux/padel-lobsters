@@ -122,10 +122,10 @@ beforeEach(() => {
   vi.clearAllMocks()
   resetLevellingMock()
   registrations = allRegistered()
-  // The event day, before its 19:00 start: every event now finishes by the
-  // clock (event-system EV-D1), so the fixture's date must not be in the past.
+  // The day before the event, before its lock (07:00 on the day, EV-D12):
+  // the list is still open.
   vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date(2026, 6, 29, 12))
+  vi.setSystemTime(new Date(2026, 6, 28, 12))
 })
 afterEach(() => {
   cleanup()
@@ -273,6 +273,61 @@ describe('Info tab — players sign themselves up here', () => {
     renderInfo({ isAdmin: true })
 
     expect(screen.queryByRole('button', { name: /register for this event/i })).toBeNull()
+  })
+})
+
+describe('Info tab — the lock (EV-D12)', () => {
+  const withoutViewer = () => allRegistered().filter((r) => r.playerId !== 'p0')
+  // 07:00 on the event day, 12 hours before its 19:00 start.
+  const atTheLock = () => vi.setSystemTime(new Date(2026, 6, 29, 7))
+
+  it('says when registration closes', () => {
+    renderInfo()
+
+    expect(screen.getByText('Registration closes Wed 29 Jul, 07:00')).not.toBeNull()
+  })
+
+  it('closes signups and the waitlist at the lock', () => {
+    registrations = withoutViewer()
+    atTheLock()
+
+    renderInfo({ maxPlayers: 3 })
+
+    expect(screen.getByText('Registration closed')).not.toBeNull()
+    expect(screen.getByText(/registration closed 12 hours before the start/i)).not.toBeNull()
+    expect(screen.queryByRole('button', { name: /register for this event/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /join the waitlist/i })).toBeNull()
+  })
+
+  it('says why when the server refuses a signup at the lock', async () => {
+    registrations = withoutViewer()
+    mockRegisterPlayer.mockResolvedValue({ regId: null, status: 'registration_closed' })
+
+    renderInfo()
+    fireEvent.click(screen.getByRole('button', { name: /register for this event/i }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toMatch(/registration closed 12 hours/i),
+    )
+  })
+
+  it('keeps the list for admins, without add, cancel or transfer', () => {
+    atTheLock()
+
+    renderInfo({ isAdmin: true })
+
+    expect(screen.getByText('Registered (4/8)')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: /register a player/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /cancel registration/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /transfer spot/i })).toBeNull()
+  })
+
+  it('offers add, cancel and transfer to admins before the lock', () => {
+    renderInfo({ isAdmin: true })
+
+    expect(screen.getByRole('button', { name: /register a player/i })).not.toBeNull()
+    expect(screen.getAllByRole('button', { name: /cancel registration/i })).toHaveLength(4)
+    expect(screen.getAllByRole('button', { name: /transfer spot/i })).toHaveLength(4)
   })
 })
 

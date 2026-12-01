@@ -8,6 +8,7 @@ import { AlertBox } from '../../../components/ui/AlertBox'
 import { isSettled, isUnpaid } from '../paymentStatus'
 import PaymentStatusBadge from './PaymentStatusBadge'
 import LevellingCard from '../../levelling/LevellingCard'
+import RegistrationClosedNotice from './RegistrationClosedNotice'
 
 interface JoinEventCardProps {
   /** Derived by `myRegistrationSummary` — the same source /me reads. */
@@ -25,6 +26,8 @@ interface JoinEventCardProps {
   share?: ReactNode
   /** The viewer hasn't levelled yet: the levelling card stands in for Register (and the waitlist). */
   needsLevelling?: boolean
+  /** Past the lock: signups and the waitlist are closed (EV-D12). */
+  closed?: boolean
 }
 
 /**
@@ -43,8 +46,10 @@ export default function JoinEventCard({
   onGoToPayment,
   share,
   needsLevelling = false,
+  closed = false,
 }: JoinEventCardProps) {
   if (summary.status === 'not_registered' || summary.status === 'cancelled') {
+    if (closed) return <RegistrationClosedNotice />
     if (needsLevelling) return <LevellingCard place="event" />
     const wasCancelled = summary.status === 'cancelled'
     return (
