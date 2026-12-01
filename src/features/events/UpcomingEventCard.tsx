@@ -119,7 +119,7 @@ export default function UpcomingEventCard({
               <InfoChip icon={null} label={ppCost > 0 ? `${fmtEur(ppCost)}/pp` : 'Free'} />
             </div>
             {!over && <p className="caption mb-2">{registrationClosesLine({ tournament: t })}</p>}
-            {locked || over ? null : isFull ? (
+            {locked ? null : isFull ? (
               <div className="mb-3">
                 <AlertBox variant="warning" size="sm" title="Sold out!">
                   Someone always cancels last minute. Join the waitlist and keep your racket warm.

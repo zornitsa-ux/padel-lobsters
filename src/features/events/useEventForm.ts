@@ -16,7 +16,7 @@ import { isOpenToJoin } from './public/publicEventHelpers'
 
 export type EventFormSaveResult = 'saved' | 'format_reverted'
 
-// A back-dated event isn't taking sign-ups, so there's nothing to share.
+// An event past its lock (or back-dated) isn't taking sign-ups, so there's nothing to share.
 const promptToShare = (saved: NormalisedTournament | null) =>
   saved && isOpenToJoin({ event: saved }) ? saved : null
 
