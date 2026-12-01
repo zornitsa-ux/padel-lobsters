@@ -51,6 +51,11 @@ describe('spots left', () => {
 })
 
 describe('upcomingPublicEvents', () => {
+  it("drops tonight's event at the lock, as its sign-ups close (#241)", () => {
+    const tonight = event({ id: 'tonight', raw: { date: '2026-11-04', time: '19:00' } })
+    expect(upcomingPublicEvents({ events: [tonight], now: NOW })).toEqual([])
+  })
+
   it('keeps scheduled future events and drops finished or past ones', () => {
     const events = [
       event({ id: 'future' }),
