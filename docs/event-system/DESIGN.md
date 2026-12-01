@@ -180,6 +180,44 @@ Signup only has no to-dos: it is wrapped up once finished.
 
 ## 7. Later, not in this plan
 
-Signups closed (close time), cancelled events, minimums, walk-ins,
-round-by-round draws, live standings, more presets. Each gets its own plan or
+Signups closed (close time), cancelled events, minimums, walk-ins (beyond
+replacing a no-show, §8), round-by-round draws, live standings, more presets. Each gets its own plan or
 plan section when it starts.
+
+## 8. Replace a no-show (step 3a)
+
+When a player doesn't show, or leaves halfway, an admin puts someone in their
+place for the rest of the night (EV-D11). Built only for events that record
+matches (Americano).
+
+- **Not a transfer.** The player out keeps their registration and its payment
+  status: they still owe. The player in gets no registration, so capacity
+  doesn't change, and a guest is never charged.
+- **Only unscored matches move.** The player in takes the player out's place
+  in the event's matches without a saved score (C-8). Scored matches stay with
+  whoever played them, so leaving halfway is the same action as not showing.
+- **No-show.** `registrations.no_show_at` is set when, after the replace, the
+  player out has no scored match in the event. The row stays `registered`.
+  Someone who left halfway gets no mark.
+- **The player in** is a member (an active account) or a guest.
+- **A guest** is a `players` row with status `guest`: the first name the admin
+  types, no email, no account, never registered. Guests stay out of member
+  lists, pickers, Community, profiles, emails, signup name checks and anything
+  signed-out visitors read. The schedule and results name them from the
+  roster, without a profile link.
+- **Ratings** (EV12): Apply ratings takes its players from the matches and
+  skips any match with a guest. A member sub is rated; a no-show isn't.
+- **Who's in a match is the record.** After a replace, the matches say who
+  played and the registrations say who signed up and owes.
+
+### Where players are named
+
+- **Schedule and results** name every id in a match from the full roster
+  (`usePlayers`, the `players_public` view), so a sub or a guest is named
+  without a registration. Apply ratings and the generator's player list come
+  from `registered` rows (EV12 moves Apply ratings onto the matches).
+- **Standings** seed from `registered` rows and add every id in the event's
+  scored matches, then name them from the roster.
+- **Signed out,** no page shows a player name: anon reads no player table or
+  view, the guest event page shows event facts only, and link previews and
+  share images read event columns only (`api/_lib/eventPreview.ts`).

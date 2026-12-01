@@ -234,7 +234,102 @@ release, saving a signup-only event fails at the format check (admins only).
   Schedule, Results or Oscars tab (the routes redirect to Info); past card
   "Event info" only; no format line. Its kept matches stay out of the event:
   `MyTournament` shows rounds only when the preset records matches.
-- **Still read, as today:** the kept matches count in player stats (account
-  stats, the player page's record, partners, head-to-head and tournament
-  chips) and in the Lobster Review and its Admin breakdown, until they are
-  deleted.
+
+---
+
+## Step 3a: Replace a no-show
+
+When a player doesn't show, or leaves halfway, an admin puts a member or a
+guest in their place for the rest of the night. A smooth night and accurate
+records, not a walk-in system. Design in DESIGN §8, interface in C-8,
+decisions in EV-D11.
+
+| #    | Task                     | What ships                                                                                                                                                                                                                                                      |
+| ---- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EV11 | Replace, in the database | Migration: player status `guest` (no account, never registered); `registrations.no_show_at`; `admin_replace_player` (C-8). Guests stay out of signup name checks. DB test `supabase/tests/replace_no_show.sql`. Grants and types regenerated. No client change. |
+| EV12 | Client readiness         | Guests left out of member lists, pickers, Community, profiles and emails, with no profile link. Apply ratings takes its players from the matches and skips any match with a guest. An admin can't cancel a player who is on the saved schedule. No new screen.  |
+| EV13 | Replace, for admins      | On the registration list: a player, then "Replace", then a member or a guest's first name. Confirmed with `useConfirmOnBehalf`, naming both players. A "No-show" mark on the registration.                                                                      |
+
+**Order:** EV11, then its release (`npm run release`). EV12 any time after
+EV11 merges, and released before EV13: EV13 is the only way a guest comes to
+exist. EV13 after EV11's release and EV12.
+
+### EV11
+
+- **Guest.** A `players` row with `status = 'guest'`: the name as typed
+  (tidied: trimmed, inner spaces collapsed), no email, no auth user
+  (`ensure_auth_user_for_player` skips it). Not `placeholder`: signup refuses
+  any name that matches a placeholder, so a guest "Alex" would block the next
+  real Alex. Player status has no check constraint, so nothing else to allow.
+- **A guest is never registered.** Trigger `registrations_refuse_guest`
+  raises `player_is_guest` on any live spot for a guest, whatever the path.
+  Capacity, waitlist, payments, reminders, the raffle and Oscars votes all
+  read registrations, so a guest stays out of them.
+- **Signup names.** `signup_name_match` ignores guests; the signup hook only
+  checks placeholders and reserved names, so it needs no change.
+- **Anon.** Signed-out visitors read no player table or view
+  (`anon_read_lockdown.sql`); the public counts read registrations only.
+  `has_played_night` reads rating events, which a guest never gets (EV12).
+- **Deletion.** The deletion summary and follow-ups read registrations,
+  league teams and free text: a guest has none. An admin can still delete a
+  guest through `admin_delete_account` (it has no auth user to remove).
+- **DB test:** every refusal in C-8; leaving halfway (scored matches
+  untouched, no mark) against a no-show (every match replaced, marked);
+  registrations, payments and the public count unchanged; a guest has no
+  account, can't be registered or put in as a member, and is invisible to
+  anon.
+
+### EV12
+
+- **Guests out of member lists.** As deleted accounts are (account-deletion
+  AD3): `isSelectablePlayer` returns false for `guest`, so `useMembers` and
+  every picker leave them out. Also out of Community, the player page
+  (`PlayerDetailPage`), birthdays, member counts and anything that emails or
+  messages a player. The roster (`players_public`) still returns them, so the
+  schedule and results can name them. A guest's name never links to a
+  profile.
+- **Apply ratings from the matches.** Today `useEventLifecycle` builds the
+  rated players from `registered` rows, and the rating update throws
+  "player … not in ratings" for a match player outside that list
+  (`rating/update.ts`). Instead:
+  - the rated players are the ids in the event's matches;
+  - any match with a guest is skipped (Jon, 25 Nov: a walk-in's matches
+    never count for ratings);
+  - so a member sub is rated, and a no-show, who played no match, isn't.
+  - Priors for a member sub come as for anyone else: learned rating, else
+    level.
+- **No cancel from the schedule.** Today `cancel_registration` leaves the
+  player's id in the matches (only a transfer rewrites them), so Apply
+  ratings throws as above. An admin can't cancel a player who is in any
+  saved match; the registration list offers Replace instead (EV13). A
+  player's own cancel is already closed by then.
+- **Standings.** The final ranking seeds from registrations and adds the ids
+  in the matches (`computeTournamentStandings`): a member sub and a guest
+  appear from their matches, named from the roster. A no-show, registered
+  but in no match, appears last with no games, as anyone who registered and
+  didn't play does today. Whether to leave `no_show_at` registrations out of
+  the seed is Jon's call in EV12.
+- Ships before any guest can exist (before EV13).
+
+### EV13
+
+- **Flow.** Registration list (Manage), tap a registered player who is in an
+  unscored match, then "Replace". Pick a member (`useMembers`, active only),
+  or type a guest's first name. Confirm with `useConfirmOnBehalf`, naming the
+  player out and the player in, before calling `admin_replace_player`.
+- **After a replace,** invalidate the matches and `broadcastSchedule`, as
+  `saveMatches` does: Broadcast is the only live update, and an update to a
+  match row isn't pushed to peers otherwise.
+- **Marks.** A "No-show" mark on a registration with `no_show_at`. Each
+  refusal code in C-8 gets a message; the wording goes to Jon in review.
+- **Redraw.** Saving a new schedule deletes the matches and draws from the
+  registered players, so a redraw after a replace puts the player out back
+  and drops the sub. Decide with Jon in the EV13 PR whether redraw leaves
+  out no-shows, or is locked once anyone has been replaced.
+
+### Later, only if needed
+
+- **King of the Court:** it records no matches, so a sub there means a
+  partner change (`change_team_partner`), not a replace.
+- **Linking a guest to an account** once they sign up.
+- **A level guess for guests,** for the Mexicano draw (step 3b).

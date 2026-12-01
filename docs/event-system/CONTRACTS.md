@@ -153,3 +153,56 @@ export function resultsWithheld({ tournament, isAdmin }): boolean
 `event_finished` when a non-admin signs up after the end (`private.caller_is_admin()`
 decides who's an admin). The client shows the existing "This event has
 already finished."
+
+## C-8 Replace a no-show
+
+```sql
+public.admin_replace_player(
+  input_tournament_id uuid,
+  input_out_player_id uuid,
+  input_in_player_id uuid default null, -- a member
+  input_guest_name text default null    -- or a guest's first name
+) returns table(status text, in_player_id uuid, replaced_matches integer, no_show boolean)
+```
+
+- Admin only (`require_admin`). Sets `app.audit_source` to
+  `admin_replace_player`. Granted to `authenticated` and `service_role`.
+- **A saved score:** `private.match_scored(completed, score1, score2)`:
+  `completed` is true, or either score is set. The app saves both scores with
+  `completed = true` in one write (`ScoreEntry`), so in practice this is the
+  client's `isMatchScored`; a row half set by hand also counts as scored and
+  stays with its players.
+- **Result codes**, checked in this order. Every refusal writes nothing.
+
+| `status`                | When                                                                                                                                          |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invalid_input`         | the event or player out missing, or not exactly one of a member and a guest name                                                              |
+| `not_found`             | no such event                                                                                                                                 |
+| `no_matches`            | the event's preset records no matches (any format but `lobster_matching`)                                                                     |
+| `ratings_applied`       | `status = 'completed'`, or a `tournament` rating event exists for it                                                                          |
+| `not_registered`        | the player out has no `registered` row (waitlisted, cancelled or never signed up)                                                             |
+| `not_in_unscored_match` | the player out is in no unscored match                                                                                                        |
+| `invalid_member`        | the member in isn't an active account (deleted, placeholder, inactive, guest or unknown)                                                      |
+| `already_in_round`      | the member in is in any match, scored or not, of a round the player out has an unscored match in                                              |
+| `invalid_name`          | the guest name is blank, over 100 characters or reserved (`private.is_reserved_name`)                                                         |
+| `replaced`              | done: `in_player_id` is the member or the new guest, `replaced_matches` how many matches moved, `no_show` whether the registration was marked |
+
+- **On `replaced`:** a guest is created (`status = 'guest'`, the name trimmed
+  with inner spaces collapsed, no email). `array_replace` swaps the player
+  out for the player in, in the event's unscored matches only. If no match of
+  the event still has the player out, `no_show_at` is set (kept if already
+  set). No registration, payment, waitlist or capacity change.
+- Locks the event row, so two replaces in one event run one after the other.
+
+### Guest status
+
+- `players.status = 'guest'`. No auth user (`ensure_auth_user_for_player`
+  skips it), no email.
+- `registrations_refuse_guest` raises `player_is_guest` on any `registered`
+  or `waitlist` row for a guest.
+- `signup_name_match` never matches a guest.
+
+### `registrations.no_show_at`
+
+`timestamptz`, null by default. Set only by `admin_replace_player`. Says the
+player didn't play; the row stays `registered` and keeps its payment status.
