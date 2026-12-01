@@ -39,7 +39,12 @@ vi.mock('../features/events/useTransfers', () => ({
 const AdminTransferPanel = (await import('./AdminTransferPanel')).default
 
 const renderPanel = () =>
-  render(<AdminTransferPanel tournament={{ id: 't1', name: 'Social' }} onClose={vi.fn()} />)
+  render(
+    <AdminTransferPanel
+      tournament={{ id: 't1', name: 'Social', date: '2099-06-01', time: '19:00' }}
+      onClose={vi.fn()}
+    />,
+  )
 
 beforeEach(() => {
   vi.clearAllMocks()
