@@ -37,7 +37,7 @@ language plpgsql as $$
 declare v_id uuid;
 begin
   insert into public.tournaments(name, date, time, duration, max_players, entry_mode, format)
-  values ('Replace test', (now() at time zone 'Europe/Amsterdam')::date, '19:00', 120, 12,
+  values ('Replace test', (now() at time zone 'Europe/Amsterdam')::date - 1, '19:00', 120, 12,
           input_entry, input_format)
   returning id into v_id;
   return v_id;
@@ -101,6 +101,7 @@ declare
   v_waiting uuid := pg_temp.player('Replace Waiting');
   v_cancelled uuid := pg_temp.player('Replace Cancelled');
   v_bench uuid := pg_temp.player('Replace Bench');
+  v_no_level uuid := pg_temp.player('Replace No Level');
   v_event uuid := pg_temp.event();
   v_other uuid;
   v_m1 uuid; v_m2 uuid; v_m3 uuid; v_m4 uuid;
@@ -114,6 +115,7 @@ declare
 begin
   set constraints public.matches_one_place_per_round immediate;
   update public.players set role = 'admin' where id = v_admin;
+  update public.players set playtomic_level = null where id = v_no_level;
   for i in 1..8 loop
     v_p := v_p || pg_temp.player('Replace Player ' || i);
     perform pg_temp.register(v_event, v_p[i], 'registered', case when i = 5 then 'paid' else 'unpaid' end);
@@ -173,6 +175,16 @@ begin
   select * into v_r from pg_temp.replace(v_other, v_p[1], v_member);
   perform pg_temp.refused(v_r.status, 'ratings_applied', 'R5: rating event');
 
+  -- R5b: before the start, a spot moves by transfer, not a replace.
+  v_other := pg_temp.event();
+  update public.tournaments set date = (now() at time zone 'Europe/Amsterdam')::date + 1 where id = v_other;
+  perform pg_temp.register(v_other, v_p[1]);
+  perform pg_temp.match(v_other, 1, array[v_p[1], v_p[2]], array[v_p[3], v_p[4]]);
+  select * into v_r from pg_temp.replace(v_other, v_p[1], null, 'Sam');
+  perform pg_temp.refused(v_r.status, 'not_started', 'R5b: a guest before the start');
+  select * into v_r from pg_temp.replace(v_other, v_p[1], v_member);
+  perform pg_temp.refused(v_r.status, 'not_started', 'R5b: a member before the start');
+
   -- R6: the player out must hold a registered spot.
   select * into v_r from pg_temp.replace(v_event, v_member, v_bench);
   perform pg_temp.refused(v_r.status, 'not_registered', 'R6: no registration');
@@ -194,6 +206,8 @@ begin
   perform pg_temp.refused(v_r.status, 'invalid_member', 'R8: inactive');
   select * into v_r from pg_temp.replace(v_event, v_p[1], gen_random_uuid());
   perform pg_temp.refused(v_r.status, 'invalid_member', 'R8: unknown');
+  select * into v_r from pg_temp.replace(v_event, v_p[1], v_no_level);
+  perform pg_temp.refused(v_r.status, 'member_needs_level', 'R8: a member with no level');
 
   -- R9: nobody plays twice in a round, scored match or not.
   select * into v_r from pg_temp.replace(v_event, v_p[5], v_p[7]);

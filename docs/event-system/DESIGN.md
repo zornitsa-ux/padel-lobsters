@@ -190,6 +190,10 @@ When a player doesn't show, or leaves halfway, an admin puts someone in their
 place for the rest of the night (EV-D11). Built only for events that record
 matches (Americano).
 
+- **From the start only.** Before the event's start, a spot that changes hands
+  moves by transfer (the registration, payment and every match go with it),
+  never to a guest. A replace is for the night itself.
+
 - **Not a transfer.** The player out keeps their registration and its payment
   status: they still owe. The player in gets no registration, so capacity
   doesn't change, and a guest is never charged.
@@ -199,7 +203,10 @@ matches (Americano).
 - **No-show.** `registrations.no_show_at` is set when, after the replace, the
   player out has no scored match in the event. The row stays `registered`.
   Someone who left halfway gets no mark.
-- **The player in** is a member (an active account) or a guest.
+- **The player in** is a member (an active account with a level, as every
+  spot needs) or a guest.
+- **A redraw leaves out no-shows.** It draws from the registered players
+  without `no_show_at`.
 - **A guest** is a `players` row with status `guest`: the first name the admin
   types, no email, no account, never registered. Guests stay out of member
   lists, pickers, Community, profiles, emails, signup name checks and anything

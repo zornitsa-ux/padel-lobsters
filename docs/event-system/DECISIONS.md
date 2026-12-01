@@ -143,6 +143,15 @@ them with a member or a guest.
 - **An admin can't cancel a player who is on the saved schedule;** they
   replace them instead.
 
+Added the same day (Jon):
+
+- **From the start only.** Someone replaced ahead of the night is a transfer,
+  never a guest: the replace refuses before the event's start.
+- **A redraw leaves out no-shows.**
+- **A member sub needs a level,** as every spot and transfer does: they are
+  rated, and one rule for everyone on a court is the predictable one. A guest
+  needs none, because a guest's matches are never rated.
+
 **Why:** a transfer moves the spot and the payment, which is wrong for a
 no-show who still owes and for a stranger who walks in. The matches already
 say who played, so moving only the unscored ones keeps the record true

@@ -244,11 +244,11 @@ guest in their place for the rest of the night. A smooth night and accurate
 records, not a walk-in system. Design in DESIGN §8, interface in C-8,
 decisions in EV-D11.
 
-| #    | Task                     | What ships                                                                                                                                                                                                                                                      |
-| ---- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| EV11 | Replace, in the database | Migration: player status `guest` (no account, never registered); `registrations.no_show_at`; `admin_replace_player` (C-8). Guests stay out of signup name checks. DB test `supabase/tests/replace_no_show.sql`. Grants and types regenerated. No client change. |
-| EV12 | Client readiness         | Guests left out of member lists, pickers, Community, profiles and emails, with no profile link. Apply ratings takes its players from the matches and skips any match with a guest. An admin can't cancel a player who is on the saved schedule. No new screen.  |
-| EV13 | Replace, for admins      | On the registration list: a player, then "Replace", then a member or a guest's first name. Confirmed with `useConfirmOnBehalf`, naming both players. A "No-show" mark on the registration.                                                                      |
+| #    | Task                     | What ships                                                                                                                                                                                                                                                                                                   |
+| ---- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| EV11 | Replace, in the database | Migration: player status `guest` (no account, never registered); `registrations.no_show_at`; `admin_replace_player` (C-8). Guests stay out of signup name checks. DB test `supabase/tests/replace_no_show.sql`. Grants and types regenerated. No client change.                                              |
+| EV12 | Client readiness         | Guests left out of member lists, pickers, Community, profiles and emails, with no profile link. Apply ratings takes its players from the matches and skips any match with a guest. From the start, an admin can't cancel a player who is on the saved schedule. A redraw leaves out no-shows. No new screen. |
+| EV13 | Replace, for admins      | From the event's start, on the registration list: a player, then "Replace", then a member or a guest's first name. Confirmed with `useConfirmOnBehalf`, naming both players. A "No-show" mark on the registration.                                                                                           |
 
 **Order:** EV11, then its release (`npm run release`). EV12 any time after
 EV11 merges, and released before EV13: EV13 is the only way a guest comes to
@@ -305,9 +305,13 @@ exist. EV13 after EV11's release and EV12.
     level.
 - **No cancel from the schedule.** Today `cancel_registration` leaves the
   player's id in the matches (only a transfer rewrites them), so Apply
-  ratings throws as above. An admin can't cancel a player who is in any
-  saved match; the registration list offers Replace instead (EV13). A
-  player's own cancel is already closed by then.
+  ratings throws as above. From the start, an admin can't cancel a player
+  who is in any saved match; the registration list offers Replace instead
+  (EV13). Before the start, the spot moves by transfer, or the admin cancels
+  and redraws. A player's own cancel is already closed by then.
+- **Redraw leaves out no-shows** (EV-D11): the generator draws from the
+  registered players without `no_show_at`. Subs hold no registration, so a
+  redraw doesn't include them either.
 - **Standings.** The final ranking seeds from registrations and adds the ids
   in the matches (`computeTournamentStandings`): a member sub and a guest
   appear from their matches, named from the roster. A no-show, registered
@@ -332,11 +336,8 @@ exist. EV13 after EV11's release and EV12.
   null as 0, and `{match.team1Level && …}` in `Schedule.tsx` would then
   render "0": show the average only for a level above 0, and leave the CSV
   cell empty.
-- **Redraw.** Saving a new schedule deletes the matches and draws from the
-  registered players, so a redraw after a replace puts the player out back,
-  drops the sub and leaves the no-show mark set. Decide with Jon in the EV13
-  PR whether redraw leaves out no-shows, or is locked once anyone has been
-  replaced.
+- **Replace shows from the start.** Before it, the registration list offers
+  the existing transfer, not Replace (`not_started`).
 
 ### Later, only if needed
 

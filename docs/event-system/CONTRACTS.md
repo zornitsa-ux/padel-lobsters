@@ -180,9 +180,11 @@ public.admin_replace_player(
 | `not_found`             | no such event                                                                                                                                 |
 | `no_matches`            | the event's preset records no matches (any format but `lobster_matching`)                                                                     |
 | `ratings_applied`       | `status = 'completed'`, or a `tournament` rating event exists for it                                                                          |
+| `not_started`           | before the event's start (`tournament_start_ts`): a spot moves by transfer then                                                               |
 | `not_registered`        | the player out has no `registered` row (waitlisted, cancelled or never signed up)                                                             |
 | `not_in_unscored_match` | the player out is in no unscored match                                                                                                        |
 | `invalid_member`        | the member in isn't an active account (deleted, placeholder, inactive, guest or unknown)                                                      |
+| `member_needs_level`    | the member in has no level (`private.needs_levelling`), as a spot or a transfer would refuse                                                  |
 | `already_in_round`      | the member in is in any match, scored or not, of a round the player out has an unscored match in                                              |
 | `invalid_name`          | the guest name is blank, over 100 characters or reserved (`private.is_reserved_name`)                                                         |
 | `replaced`              | done: `in_player_id` is the member or the new guest, `replaced_matches` how many matches moved, `no_show` whether the registration was marked |
@@ -200,9 +202,8 @@ public.admin_replace_player(
   matches were redrawn between the checks and the swap and nothing moved, it
   raises `schedule_changed` and changes nothing.
 - **Limits:** only a registered player can be replaced, so a sub who leaves
-  can't be (Jon's rule; revisit if it happens). The no-show mark is never
-  cleared by anything else: a redraw that puts the player back leaves it set
-  (see PLAN EV13, Redraw).
+  can't be (Jon's rule; revisit if it happens). Nothing clears the no-show
+  mark; a redraw leaves no-shows out (EV-D11), so it stays true.
 
 ### Nobody twice in a round
 

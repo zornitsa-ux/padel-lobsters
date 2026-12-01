@@ -2,8 +2,9 @@
 -- Event system EV11: replace a no-show (docs/event-system DESIGN §8,
 -- CONTRACTS C-8, EV-D11).
 --
--- An admin swaps a player out of an event's unscored matches for a member or
--- a guest. Not a transfer: the player out keeps their registration and its
+-- From the event's start, an admin swaps a player out of its unscored
+-- matches for a member or a guest (before the start, a spot moves by
+-- transfer). Not a transfer: the player out keeps their registration and its
 -- payment status, the player in gets no registration, so capacity and
 -- charges don't move. Scored matches stay with the player out. The
 -- registration is marked a no-show when the player out has no scored match.
@@ -245,6 +246,10 @@ begin
   ) then
     return query select 'ratings_applied'::text, null::uuid, 0, false; return;
   end if;
+  -- Before the night a spot moves by transfer, which carries the registration.
+  if coalesce(now() < public.tournament_start_ts(input_tournament_id), true) then
+    return query select 'not_started'::text, null::uuid, 0, false; return;
+  end if;
 
   select r.id into v_registration_id
     from public.registrations r
@@ -271,6 +276,10 @@ begin
        where p.id = v_in and coalesce(p.status, 'active') = 'active'
     ) then
       return query select 'invalid_member'::text, null::uuid, 0, false; return;
+    end if;
+    -- A member sub is rated, so needs a level, as every spot and transfer does.
+    if private.needs_levelling(v_in) then
+      return query select 'member_needs_level'::text, null::uuid, 0, false; return;
     end if;
     if exists (
       select 1 from public.matches m
