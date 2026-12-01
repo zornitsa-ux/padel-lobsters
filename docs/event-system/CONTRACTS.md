@@ -180,7 +180,7 @@ public.admin_replace_player(
 | `not_found`             | no such event                                                                                                                                 |
 | `no_matches`            | the event's preset records no matches (any format but `lobster_matching`)                                                                     |
 | `ratings_applied`       | `status = 'completed'`, or a `tournament` rating event exists for it                                                                          |
-| `not_started`           | before the event's start (`tournament_start_ts`): a spot moves by transfer then                                                               |
+| `not_locked`            | before the lock (`private.event_locked`, C-9): the registration list is still in charge                                                       |
 | `not_registered`        | the player out has no `registered` row (waitlisted, cancelled or never signed up)                                                             |
 | `not_in_unscored_match` | the player out is in no unscored match                                                                                                        |
 | `invalid_member`        | the member in isn't an active account (deleted, placeholder, inactive, guest or unknown)                                                      |
@@ -229,3 +229,19 @@ Production had no such round when it was added.
 
 `timestamptz`, null by default. Set only by `admin_replace_player`. Says the
 player didn't play; the row stays `registered` and keeps its payment status.
+
+## C-9 The lock
+
+```sql
+-- start - 12 hours <= input_now. No start time counts as locked, as
+-- tournament_transfers_closed does.
+private.event_locked(input_tournament_id uuid, input_now timestamptz default now()) returns boolean
+```
+
+- `stable`, `security definer`, `search_path` set, no grants to `anon` or
+  `authenticated`.
+- The same line as `public.tournament_transfers_closed`. EV12 moves every
+  reader of the lock onto `event_locked` and gates the registration list on
+  it (EV-D12).
+- Client (EV12): `isEventLocked({ tournament, now })` beside `isEventFinished`,
+  tested against shared cases, as C-4.

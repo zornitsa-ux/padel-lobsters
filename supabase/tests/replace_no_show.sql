@@ -175,15 +175,32 @@ begin
   select * into v_r from pg_temp.replace(v_other, v_p[1], v_member);
   perform pg_temp.refused(v_r.status, 'ratings_applied', 'R5: rating event');
 
-  -- R5b: before the start, a spot moves by transfer, not a replace.
+  -- R5b: before the lock (12 hours before the start), the list is in charge.
   v_other := pg_temp.event();
   update public.tournaments set date = (now() at time zone 'Europe/Amsterdam')::date + 1 where id = v_other;
   perform pg_temp.register(v_other, v_p[1]);
   perform pg_temp.match(v_other, 1, array[v_p[1], v_p[2]], array[v_p[3], v_p[4]]);
   select * into v_r from pg_temp.replace(v_other, v_p[1], null, 'Sam');
-  perform pg_temp.refused(v_r.status, 'not_started', 'R5b: a guest before the start');
+  perform pg_temp.refused(v_r.status, 'not_locked', 'R5b: a guest before the lock');
   select * into v_r from pg_temp.replace(v_other, v_p[1], v_member);
-  perform pg_temp.refused(v_r.status, 'not_started', 'R5b: a member before the start');
+  perform pg_temp.refused(v_r.status, 'not_locked', 'R5b: a member before the lock');
+
+  -- L1: from the lock, before the start, a dropout is a no-show a guest can fill.
+  v_other := pg_temp.event();
+  update public.tournaments
+     set date = ((now() + interval '6 hours') at time zone 'Europe/Amsterdam')::date,
+         time = to_char((now() + interval '6 hours') at time zone 'Europe/Amsterdam', 'HH24:MI')
+   where id = v_other;
+  perform pg_temp.check(private.event_locked(v_other) and now() < public.tournament_start_ts(v_other),
+                        'L1: six hours out is locked and not started');
+  perform pg_temp.register(v_other, v_p[1]);
+  perform pg_temp.match(v_other, 1, array[v_p[1], v_p[2]], array[v_p[3], v_p[4]]);
+  select * into v_r from pg_temp.replace(v_other, v_p[1], null, 'Sam');
+  perform pg_temp.check(v_r.status = 'replaced' and v_r.no_show, 'L1: replaced and a no-show, got ' || to_jsonb(v_r)::text);
+  perform pg_temp.check(not private.event_locked(v_other, public.tournament_start_ts(v_other) - interval '12 hours 1 minute')
+                        and private.event_locked(v_other, public.tournament_start_ts(v_other) - interval '12 hours'),
+                        'L1: the lock falls exactly 12 hours before the start');
+  select count(*) into v_guests_before from public.players p where p.status = 'guest';
 
   -- R6: the player out must hold a registered spot.
   select * into v_r from pg_temp.replace(v_event, v_member, v_bench);

@@ -2,9 +2,9 @@
 -- Event system EV11: replace a no-show (docs/event-system DESIGN §8,
 -- CONTRACTS C-8, EV-D11).
 --
--- From the event's start, an admin swaps a player out of its unscored
--- matches for a member or a guest (before the start, a spot moves by
--- transfer). Not a transfer: the player out keeps their registration and its
+-- From the lock (12 hours before the start, EV-D12), an admin swaps a player
+-- out of the event's unscored matches for a member or a guest; before it, a
+-- spot moves on the registration list. Not a transfer: the player out keeps their registration and its
 -- payment status, the player in gets no registration, so capacity and
 -- charges don't move. Scored matches stay with the player out. The
 -- registration is marked a no-show when the player out has no scored match.
@@ -20,7 +20,21 @@ alter table public.registrations add column no_show_at timestamptz;
 comment on column public.registrations.no_show_at is
   'When admin_replace_player replaced this player in every unscored match and they had no scored match: they didn''t play. The row stays registered and keeps its payment status.';
 
--- ── 2. A saved score (C-8) ─────────────────────────────────────────────────
+-- ── 2. The lock (C-9) and a saved score (C-8) ─────────────────────────────
+
+-- Until the lock the registration list is in charge; from it, the schedule.
+-- Same line as tournament_transfers_closed: no start time counts as locked.
+create function private.event_locked(input_tournament_id uuid, input_now timestamptz default now())
+returns boolean
+language sql
+stable
+security definer
+set search_path to 'pg_catalog', 'public'
+as $function$
+  select coalesce(public.tournament_start_ts(input_tournament_id) - interval '12 hours' <= input_now, true)
+$function$;
+revoke all on function private.event_locked(uuid, timestamptz) from public, anon, authenticated;
+
 
 -- Scores are saved with completed = true. Any of the three counts, so a
 -- match any reader treats as played stays with whoever played it.
@@ -246,9 +260,9 @@ begin
   ) then
     return query select 'ratings_applied'::text, null::uuid, 0, false; return;
   end if;
-  -- Before the night a spot moves by transfer, which carries the registration.
-  if coalesce(now() < public.tournament_start_ts(input_tournament_id), true) then
-    return query select 'not_started'::text, null::uuid, 0, false; return;
+  -- Before the lock, who plays changes on the registration list.
+  if not private.event_locked(input_tournament_id) then
+    return query select 'not_locked'::text, null::uuid, 0, false; return;
   end if;
 
   select r.id into v_registration_id
