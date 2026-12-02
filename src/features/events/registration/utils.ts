@@ -1,11 +1,7 @@
 import type { Player } from '../../../lib/normalise'
 import type { NormalisedRegistration } from '../registrationQueries'
-import type { NormalisedMatch } from '../matchQueries'
 import type { NormalisedTransfer } from '../transferQueries'
 import { pricePerEntry } from '../eventHelpers'
-import { firstName } from '../../../lib/playerName'
-
-const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000
 
 // Lookups the Registration container hands down to every section.
 export type GetPlayer = (id: string | null | undefined) => Player | undefined
@@ -89,8 +85,6 @@ export interface PayableEvent {
   tikkieLink?: string | null
 }
 
-export type MatchesByRound = Record<number, NormalisedMatch[]>
-
 const byRegisteredAt = (a: NormalisedRegistration, b: NormalisedRegistration): number =>
   (a.registeredAt?.seconds || 0) - (b.registeredAt?.seconds || 0)
 
@@ -143,16 +137,6 @@ export const formatEventDate = (dateValue: string | number | Date | null | undef
   })
 }
 
-export const isWithinResultsWindow = (
-  tournamentDate: string | number | Date | null | undefined,
-): boolean => {
-  if (!tournamentDate) return false
-  const refMs = new Date(tournamentDate).getTime()
-  if (Number.isNaN(refMs)) return false
-  const elapsed = Date.now() - refMs
-  return elapsed >= -TWO_DAYS_MS && elapsed < TWO_DAYS_MS
-}
-
 export const getPendingTransfersForTournament = (
   transfers: NormalisedTransfer[] = [],
   tournamentId: string | number | null | undefined,
@@ -175,48 +159,3 @@ export const buildPendingByFromPlayerId = (
   pendingTransfers: NormalisedTransfer[] = [],
 ): Map<string, NormalisedTransfer> =>
   new Map(pendingTransfers.map((t) => [String(t.fromPlayerId), t]))
-
-const courtOrder = (label: string | null | undefined): number => {
-  const m = String(label ?? '').match(/(\d+)/)
-  return m ? parseInt(m[1], 10) : Number.MAX_SAFE_INTEGER
-}
-
-export const groupMatchesByRound = (matches: NormalisedMatch[] = []): MatchesByRound => {
-  const byRound: MatchesByRound = {}
-  matches.forEach((m) => {
-    const r = m.round || 1
-    if (!byRound[r]) byRound[r] = []
-    byRound[r].push(m)
-  })
-
-  Object.keys(byRound).forEach((r) => {
-    byRound[Number(r)].sort((a, b) => courtOrder(a.court) - courtOrder(b.court))
-  })
-
-  return byRound
-}
-
-export const getSortedRoundNumbers = (byRound: MatchesByRound = {}): number[] =>
-  Object.keys(byRound)
-    .map(Number)
-    .sort((a, b) => a - b)
-
-export const getPlayerFirstName = (
-  players: Player[] = [],
-  playerId: string | null | undefined,
-): string => {
-  const p = players.find((x) => x.id === playerId)
-  return firstName({ name: p?.name, fallback: '?' })
-}
-
-export const isMatchVisibleForPlayer = (
-  match: NormalisedMatch,
-  claimedId: string | null | undefined,
-): boolean => {
-  const claimedStr = claimedId ? String(claimedId) : null
-  if (!claimedStr) return false
-  return (
-    (match.team1Ids || []).map(String).includes(claimedStr) ||
-    (match.team2Ids || []).map(String).includes(claimedStr)
-  )
-}

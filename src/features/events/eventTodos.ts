@@ -82,15 +82,14 @@ export function eventsToWrapUp<T extends WrapUpTournament>({
 }): EventToWrapUp<T>[] {
   const byEvent = matchesByEvent({ matches })
   return tournaments
-    .map((tournament) => ({ tournament, matches: byEvent.get(tournament.id) ?? [] }))
-    .filter(
-      ({ tournament, matches }) =>
-        isEventFinished({ tournament, now }) && !isWrappedUp({ tournament, matches, now }),
-    )
-    .map(({ tournament, matches }) => ({
+    .filter((tournament) => isEventFinished({ tournament, now }))
+    .map((tournament) => ({
       tournament,
-      openTodos: eventTodos({ tournament, matches }).filter((t) => t.required && !t.done),
+      openTodos: eventTodos({ tournament, matches: byEvent.get(tournament.id) ?? [] }).filter(
+        (t) => t.required && !t.done,
+      ),
     }))
+    .filter(({ openTodos }) => openTodos.length > 0)
     .sort(
       (a, b) => endOrZero({ tournament: b.tournament }) - endOrZero({ tournament: a.tournament }),
     )

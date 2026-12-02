@@ -204,7 +204,9 @@ public.admin_replace_player(
   can't be (Jon's rule; revisit if it happens). Nothing clears the no-show
   mark. A full redraw on the night isn't planned for (EV-D11): it would
   draw from the registrations again. A guest typed by mistake stays a guest
-  row with no matches; fixed by hand if ever needed.
+  row with no matches; fixed by hand if ever needed. A team event offers no
+  Replace on screen (`ReplacePanel` is in the solo list only); unreachable
+  today, since the form saves an Americano as solo.
 - **Client (EV14):** the admin's registration list on the Info tab, from the
   lock, offers Replace for each registered player still in a match with no
   result by the server's rule (`holdsResult` = `private.match_scored`), with
@@ -332,6 +334,9 @@ export function isEventLocked({ tournament, now }): boolean // no date: locked
   `private.event_locked` (`supabase/tests/event_locked.sh`), as C-4.
 - `registrationClosesLine` (`registrationCloses.ts`): "Registration closes
   <day>, <time>" before the lock, "Registration closed" from it.
+- `isOfferOpen({ transfer, tournaments, now })` (`transferStatus.ts`): a
+  pending transfer on an event before its lock. From the lock a player has
+  nothing to answer or withdraw; admins still see the offer.
 
 ## C-10 Mexicano preset (EV15)
 

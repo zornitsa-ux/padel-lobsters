@@ -213,6 +213,18 @@ describe('Info tab — the event, and only the event', () => {
 
     expect(screen.queryByText('Padel Inc')).not.toBeNull()
   })
+
+  it('puts the roster line and the lists away together once ratings are applied', () => {
+    // An admin sees full names, so "Player 0" is a name in the list.
+    renderInfo({ isAdmin: true })
+    expect(screen.queryAllByText(/Player \d/).length).toBeGreaterThan(0)
+    cleanup()
+
+    renderInfo({ isAdmin: true, status: 'completed' })
+
+    expect(screen.queryByText(/4 of 8/)).toBeNull()
+    expect(screen.queryAllByText(/Player \d/)).toHaveLength(0)
+  })
 })
 
 describe('Info tab — players sign themselves up here', () => {

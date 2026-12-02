@@ -135,7 +135,7 @@ describe('useTransferActions', () => {
   it('leaves the list alone when a force-accept fails for another reason', async () => {
     ;(q.forceAcceptTransfer as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: false,
-      status: 'tournament_started',
+      status: 'recipient_needs_level',
     })
     const client = makeTestQueryClient()
     vi.spyOn(client, 'invalidateQueries')

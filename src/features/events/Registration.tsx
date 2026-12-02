@@ -185,7 +185,7 @@ export default function Registration({
     tournamentId: tournament?.id,
     playerId: claimedId,
   })
-  const isCompleted = tournament != null && isEventFinished({ tournament })
+  const isFinished = tournament != null && isEventFinished({ tournament })
   // From the lock the list is frozen, for admins too (EV-D12); it stays on
   // screen until it's put away.
   const locked = tournament != null && isEventLocked({ tournament })
@@ -513,7 +513,7 @@ export default function Registration({
               <span className="font-medium text-lob-slate">{formatLabel(tournament.format)}</span>
             </p>
           )}
-          {!isCompleted && <p className="caption">{registrationClosesLine({ tournament })}</p>}
+          {!isFinished && <p className="caption">{registrationClosesLine({ tournament })}</p>}
           {/* Calendar sits with the date and time it acts on. Share is in the event header. */}
           <AddToCalendarButton tournament={tournament} variant="compact" />
         </div>
@@ -521,7 +521,7 @@ export default function Registration({
 
       {/* 2. Sign-up, straight under the date so it's on screen on landing
              (G3). /me owns payment; this links there rather than repeat it. */}
-      {isTeamEvent && !isAdmin && claimedId && !isCompleted && (
+      {isTeamEvent && !isAdmin && claimedId && !isFinished && (
         <TeamSignup
           tournament={tournament}
           viewerId={claimedId}
@@ -535,11 +535,11 @@ export default function Registration({
           closed={locked}
         />
       )}
-      {isTeamEvent && !isAdmin && !isCompleted && myTeamEntry?.status === 'registered' && (
+      {isTeamEvent && !isAdmin && !isFinished && myTeamEntry?.status === 'registered' && (
         <ShareEventButton event={tournament} registeredCount={registered.length} variant="full" />
       )}
 
-      {!isTeamEvent && !isAdmin && claimedId && !isCompleted && (
+      {!isTeamEvent && !isAdmin && claimedId && !isFinished && (
         <JoinEventCard
           summary={myRegistrationSummary({ registrations: regs, playerId: claimedId })}
           isEventFull={registered.length >= maxPlayers}
@@ -562,7 +562,7 @@ export default function Registration({
 
       {/* Spot-transfer flow — payment lives on /me; this stays here since /me
           deliberately doesn't host transfers. */}
-      {!isAdmin && claimedId && !isCompleted && (
+      {!isAdmin && claimedId && !isFinished && (
         <TransferSection
           isTeamEvent={isTeamEvent}
           teamEntry={myTeamEntry}
@@ -637,57 +637,58 @@ export default function Registration({
         />
       )}
 
-      {/* 5. Registered · Waitlist · Cancelled (collapsed). */}
-      {isTeamEvent ? (
-        <TeamLists
-          tournament={tournament}
-          isAdmin={isAdmin}
-          players={players}
-          regs={regs}
-          entries={teamEntries}
-          getPlayer={getPlayer}
-          displayName={displayName}
-        />
-      ) : (
+      {/* 5. Registered · Waitlist · Cancelled (collapsed), put away with the roster line. */}
+      {!rosterHidden && (
         <>
-          <RegisteredSection
-            hidden={rosterHidden}
-            replace={replace}
-            locked={locked}
-            getPlayer={getPlayer}
-            registered={registered}
-            maxPlayers={maxPlayers}
-            isAdmin={isAdmin}
-            displayName={displayName}
-            onCancelRegistration={handleCancel}
-            pendingByFromPlayerId={pendingByFromPlayerId}
-            respondingTo={respondingTo}
-            onOpenShareModal={setShareModal}
-            onAdminCancelTransfer={handleAdminCancelTransfer}
-            onStartTransfer={startTransfer}
-          />
+          {isTeamEvent ? (
+            <TeamLists
+              tournament={tournament}
+              isAdmin={isAdmin}
+              players={players}
+              regs={regs}
+              entries={teamEntries}
+              getPlayer={getPlayer}
+              displayName={displayName}
+            />
+          ) : (
+            <>
+              <RegisteredSection
+                replace={replace}
+                locked={locked}
+                getPlayer={getPlayer}
+                registered={registered}
+                maxPlayers={maxPlayers}
+                isAdmin={isAdmin}
+                displayName={displayName}
+                onCancelRegistration={handleCancel}
+                pendingByFromPlayerId={pendingByFromPlayerId}
+                respondingTo={respondingTo}
+                onOpenShareModal={setShareModal}
+                onAdminCancelTransfer={handleAdminCancelTransfer}
+                onStartTransfer={startTransfer}
+              />
 
-          <WaitlistSection
-            hidden={rosterHidden}
-            locked={locked}
-            waitlisted={waitlisted}
+              <WaitlistSection
+                locked={locked}
+                waitlisted={waitlisted}
+                getPlayer={getPlayer}
+                displayName={displayName}
+                isAdmin={isAdmin}
+                onMoveToRegistered={handleMoveToRegistered}
+                onCancel={handleCancel}
+              />
+            </>
+          )}
+
+          <CancelledSection
+            cancelled={cancelled}
             getPlayer={getPlayer}
             displayName={displayName}
-            isAdmin={isAdmin}
-            onMoveToRegistered={handleMoveToRegistered}
-            onCancel={handleCancel}
+            expanded={cancelledExpanded}
+            onToggle={() => setCancelledExpanded((v) => !v)}
           />
         </>
       )}
-
-      <CancelledSection
-        hidden={rosterHidden}
-        cancelled={cancelled}
-        getPlayer={getPlayer}
-        displayName={displayName}
-        expanded={cancelledExpanded}
-        onToggle={() => setCancelledExpanded((v) => !v)}
-      />
 
       {/* ── POST-ADD PAYMENT SHEET (admin) ── */}
       <RegistrationPaymentSheetModal
