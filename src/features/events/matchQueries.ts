@@ -93,6 +93,18 @@ export async function fetchRecentMatches(sinceDate: string): Promise<NormalisedM
   return normaliseMatches(rows)
 }
 
+// The events a player has a match in, for the attendance streak on Home,
+// which doesn't load every match (~110KB). One id per match row.
+export async function fetchEventIdsPlayedIn(playerId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('matches')
+    .select('tournament_id')
+    .or(`team1_ids.cs.{${playerId}},team2_ids.cs.{${playerId}}`)
+  if (error) throw error
+  const rows = z.array(z.object({ tournament_id: z.string() })).parse(data ?? [])
+  return [...new Set(rows.map((r) => r.tournament_id))]
+}
+
 export async function fetchAllMatches(): Promise<NormalisedMatch[]> {
   const { data, error } = await supabase.from('matches').select('*')
   if (error) throw error

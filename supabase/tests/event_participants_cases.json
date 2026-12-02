@@ -1,0 +1,60 @@
+{
+  "about": "Who took part in an event (docs/event-system C-15, EV-D22): registered and not a no-show, plus every member in the event's matches; guests are always out. Read by the client's unit test (eventParticipantIds) and by supabase/tests/event_participants.sh (private.event_participants). Players are named; `guest` marks a guest.",
+  "cases": [
+    {
+      "name": "everyone registered, no schedule yet",
+      "players": ["ana", "ben", "cas"],
+      "registrations": [{ "player": "ana" }, { "player": "ben" }, { "player": "cas" }],
+      "matches": [],
+      "participants": ["ana", "ben", "cas"]
+    },
+    {
+      "name": "the waitlist and cancels are out",
+      "players": ["ana", "ben", "cas"],
+      "registrations": [
+        { "player": "ana" },
+        { "player": "ben", "status": "waitlist" },
+        { "player": "cas", "status": "cancelled" }
+      ],
+      "matches": [],
+      "participants": ["ana"]
+    },
+    {
+      "name": "a member sub is in, the no-show they replaced is out",
+      "players": ["ana", "ben", "cas", "dan", "sub"],
+      "registrations": [
+        { "player": "ana" },
+        { "player": "ben" },
+        { "player": "cas" },
+        { "player": "dan", "noShow": true }
+      ],
+      "matches": [{ "team1": ["ana", "sub"], "team2": ["ben", "cas"] }],
+      "participants": ["ana", "ben", "cas", "sub"]
+    },
+    {
+      "name": "a guest sub is out",
+      "players": ["ana", "ben", "cas", "dan", { "name": "gus", "guest": true }],
+      "registrations": [
+        { "player": "ana" },
+        { "player": "ben" },
+        { "player": "cas" },
+        { "player": "dan", "noShow": true }
+      ],
+      "matches": [{ "team1": ["ana", "gus"], "team2": ["ben", "cas"] }],
+      "participants": ["ana", "ben", "cas"]
+    },
+    {
+      "name": "registered with no match and not replaced is still in",
+      "players": ["ana", "ben", "cas", "dan", "eve"],
+      "registrations": [
+        { "player": "ana" },
+        { "player": "ben" },
+        { "player": "cas" },
+        { "player": "dan" },
+        { "player": "eve" }
+      ],
+      "matches": [{ "team1": ["ana", "ben"], "team2": ["cas", "dan"] }],
+      "participants": ["ana", "ben", "cas", "dan", "eve"]
+    }
+  ]
+}

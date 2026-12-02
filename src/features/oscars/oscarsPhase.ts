@@ -97,8 +97,8 @@ const CAST_VOTE_ERRORS: Record<string, string> = {
   not_started: "Voting hasn't started yet.",
   closed: 'Voting has closed.',
   invalid_category: 'That category no longer exists.',
-  invalid_target: "That player isn't registered for this tournament.",
-  voter_not_registered: "You're not registered for this tournament.",
+  invalid_target: "That player didn't take part in this event.",
+  voter_not_registered: 'Only players who took part in this event can vote.',
 }
 
 /** Map a `lobster_oscars_cast_vote` status code to a friendly message. */

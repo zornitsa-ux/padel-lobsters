@@ -1,4 +1,4 @@
-import { useMemo, useCallback } from 'react'
+import { useMemo } from 'react'
 import { usePlayers } from '../players/usePlayers'
 import { useAllMatches } from '../events/useMatches'
 import { useAllRegistrations } from '../events/useRegistrations'
@@ -6,6 +6,7 @@ import { useTournaments } from '../events/useTournaments'
 import { buildPlayerStats } from '../../lib/playerStats'
 import YourStatsCard from './YourStatsCard'
 import { isEventFinished } from '../events/eventPhase'
+import { attendanceStreak, eventIdsPlayedIn } from '../events/eventParticipants'
 import { firstName } from '../../lib/playerName'
 
 export default function AccountStatsSection({ claimedId }: { claimedId: string | null }) {
@@ -13,11 +14,6 @@ export default function AccountStatsSection({ claimedId }: { claimedId: string |
   const { data: players = [] } = usePlayers()
   const { data: allMatchesData = [] } = useAllMatches()
   const { data: allRegsData = [] } = useAllRegistrations()
-
-  const getTournamentRegistrations = useCallback(
-    (id: string) => allRegsData.filter((r) => r.tournamentId === id),
-    [allRegsData],
-  )
 
   const myStats = useMemo(() => {
     if (!claimedId) return null
@@ -43,15 +39,12 @@ export default function AccountStatsSection({ claimedId }: { claimedId: string |
         .filter((x): x is NonNullable<typeof x> => x !== null)
         .sort((a, b) => b.wins - a.wins)[0] || null
 
-    const completedSorted = tournaments
-      .filter((t) => isEventFinished({ tournament: t }))
-      .sort((a, b) => ((b.date || '') > (a.date || '') ? 1 : -1))
-    let streak = 0
-    for (const t of completedSorted) {
-      const tRegs = getTournamentRegistrations(t.id)
-      if (tRegs.some((r) => r.playerId === claimedId && r.status === 'registered')) streak++
-      else break
-    }
+    const streak = attendanceStreak({
+      playerId: claimedId,
+      finishedEvents: tournaments.filter((t) => isEventFinished({ tournament: t })),
+      registrations: allRegsData,
+      playedIn: eventIdsPlayedIn({ playerId: claimedId, matches: allMatchesData }),
+    })
 
     return {
       played: base.played,
@@ -67,7 +60,7 @@ export default function AccountStatsSection({ claimedId }: { claimedId: string |
       nemesis,
       bestPartner,
     }
-  }, [claimedId, allMatchesData, tournaments, allRegsData, players, getTournamentRegistrations])
+  }, [claimedId, allMatchesData, tournaments, allRegsData, players])
 
   if (!claimedId || !myStats) return null
 
