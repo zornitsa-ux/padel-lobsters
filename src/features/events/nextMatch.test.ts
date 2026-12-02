@@ -303,6 +303,7 @@ describe('myFinalPlacing', () => {
     expect(
       myFinalPlacing({
         tournamentId: 't1',
+        format: null,
         matches: [],
         playerId: null,
         registrations: [],
@@ -324,6 +325,7 @@ describe('myFinalPlacing', () => {
     ]
     const placing = myFinalPlacing({
       tournamentId: 't1',
+      format: null,
       matches,
       playerId: 'p1',
       registrations: ['p1', 'p2', 'p3', 'p4'].map((playerId) =>
@@ -349,7 +351,13 @@ describe('myFinalPlacing', () => {
       ...['p1', 'p3', 'p4'].map((playerId) => mkRegistration({ id: `r-${playerId}`, playerId })),
       mkRegistration({ id: 'r-p2', playerId: 'p2', noShowAt: '2026-12-05T19:30:00Z' }),
     ]
-    const placing = myFinalPlacing({ tournamentId: 't1', matches, playerId: 'p3', registrations })
+    const placing = myFinalPlacing({
+      tournamentId: 't1',
+      format: null,
+      matches,
+      playerId: 'p3',
+      registrations,
+    })
     expect(placing).toEqual({ rank: 3, total: 4 })
   })
 })

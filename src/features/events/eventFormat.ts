@@ -1,7 +1,9 @@
 import { PRESET_FORMAT_LABELS } from '../../lib/formatLabels'
+import { ratingsApplied } from './eventFinished'
 import {
   AMERICANO_PRESET,
   KING_OF_THE_COURT_PRESET,
+  MEXICANO_PRESET,
   PRESETS,
   presetFor,
   recordsMatches,
@@ -26,10 +28,12 @@ export const formatOption = ({ format }: { format?: string | null }) =>
 
 const PRESET_LABELS: Record<EventPreset['format'], string> = PRESET_FORMAT_LABELS
 
-export const FORMAT_OPTIONS = PRESETS.map(({ format }) => ({
-  value: format,
-  label: PRESET_LABELS[format],
-}))
+// Mexicano joins the form with its draw (EV16).
+const NOT_OFFERED_YET: readonly EventPreset['format'][] = [MEXICANO_PRESET.format]
+
+export const FORMAT_OPTIONS = PRESETS.filter(({ format }) => !NOT_OFFERED_YET.includes(format)).map(
+  ({ format }) => ({ value: format, label: PRESET_LABELS[format] }),
+)
 
 export const formatOptionLabel = ({ format }: { format?: string | null }): string =>
   PRESET_LABELS[presetFor({ format }).format]
@@ -40,7 +44,7 @@ export type EventKind = { entryMode?: string | null; format?: string | null }
 export const isTeamEvent = ({ entryMode, format }: EventKind): boolean =>
   entryMode === 'team' || presetFor({ format }).entry === 'team'
 
-// Scores sync live until ratings are applied (status `completed`), and only for
-// a preset that records matches (King of the Court doesn't, D-006).
+// Scores sync live until ratings are applied, and only for a preset that
+// records matches (King of the Court doesn't, D-006).
 export const hasLiveScores = ({ status, format }: { status: string; format?: string | null }) =>
-  status !== 'completed' && recordsMatches({ format })
+  !ratingsApplied({ status }) && recordsMatches({ format })

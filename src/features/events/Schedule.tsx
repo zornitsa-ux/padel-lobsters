@@ -45,6 +45,7 @@ import { AlertBox } from '../../components/ui/AlertBox'
 import { Well } from '../../components/ui/Well'
 import { Tag } from '../../components/ui/Tag'
 import { levelOrNoLevelStart } from '../../lib/level'
+import { maxMatchTotal } from './presets'
 
 // A player slot the admin has tapped first in swap mode.
 interface SwapAnchor {
@@ -539,6 +540,7 @@ export default function Schedule({
                             }}
                             onUpdate={updateMatch}
                             variant="input"
+                            maxTotal={maxMatchTotal({ format })}
                           />
                         ) : (
                           <div className="flex items-center gap-1 text-lg font-bold text-lob-slate">

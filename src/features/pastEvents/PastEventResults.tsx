@@ -124,6 +124,7 @@ export default function PastEventResults({ tournaments, onNavigate }: PastEventR
         const rankings = withPlayers({
           standings: eventStandings({
             tournamentId: t.id,
+            format: t.format,
             matches: tMatches,
             registrations: tAllRegs,
           }),

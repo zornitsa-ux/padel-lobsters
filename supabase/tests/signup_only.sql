@@ -45,7 +45,7 @@ begin
   -- S4: a format outside the presets is still refused.
   begin
     insert into public.tournaments(name, date, max_players, format)
-    values ('Unknown format test', (now() at time zone 'Europe/Amsterdam')::date + 7, 16, 'mexicano');
+    values ('Unknown format test', (now() at time zone 'Europe/Amsterdam')::date + 7, 16, 'bingo');
     raise exception 'FAILED: S4: an unknown format should be refused';
   exception when check_violation then
     perform pg_temp.check(sqlerrm like '%tournaments_format_check%', 'S4: refused by ' || sqlerrm);

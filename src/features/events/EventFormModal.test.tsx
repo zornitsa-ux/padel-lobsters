@@ -267,3 +267,11 @@ describe('EventFormModal — format lock', () => {
     expect(isEntryModeLocked(new Error('boom'))).toBe(false)
   })
 })
+
+describe('EventFormModal — Mexicano', () => {
+  it('does not ask for the Player Mix, which the draw does not read', () => {
+    render(<Harness initial={{ ...baseForm, format: 'mexicano' }} />)
+    expect(screen.queryByText('Player Mix')).toBeNull()
+    expect(screen.getByText('Max Players')).toBeTruthy()
+  })
+})

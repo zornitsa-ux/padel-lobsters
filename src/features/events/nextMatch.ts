@@ -249,16 +249,18 @@ export function buildMyTournamentView({
 
 export function myFinalPlacing({
   tournamentId,
+  format,
   matches,
   playerId,
   registrations,
 }: {
   tournamentId: string
+  format: string | null | undefined
   matches: NormalisedMatch[]
   playerId: string | null | undefined
   registrations: readonly NormalisedRegistration[]
 }): PlayerRank | null {
   if (!playerId) return null
-  const standings = eventStandings({ tournamentId, matches, registrations })
+  const standings = eventStandings({ tournamentId, format, matches, registrations })
   return placingIn({ standings, playerId })
 }

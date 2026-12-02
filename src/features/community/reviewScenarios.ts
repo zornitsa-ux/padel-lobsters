@@ -2,6 +2,7 @@ import { formatLevel, levelOrNoLevelStart } from '../../lib/level'
 import { computeTournamentStandings, type MatchForStandings } from '../../lib/standings'
 import type { TeamResultsByEvent } from '../events/kingOfCourt/kotcPlayer'
 import { firstName } from '../../lib/playerName'
+import { ratingsApplied } from '../events/eventFinished'
 
 export interface ReviewScenario {
   id: string
@@ -143,7 +144,7 @@ export function corpReview({
   // ── Compute tournament attendance ────────────────────────────────────────
   const today = new Date()
   const pastTournaments = tournaments.filter(
-    (t) => t.status === 'completed' || new Date(t.date ?? '') <= today,
+    (t) => ratingsApplied(t) || new Date(t.date ?? '') <= today,
   )
   const pastTournamentIds = new Set(pastTournaments.map((t) => String(t.id)))
 

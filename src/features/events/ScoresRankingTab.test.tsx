@@ -42,3 +42,15 @@ describe('ScoresRankingTab — results withheld (D-029)', () => {
     expect(screen.queryByText(/results pending/i)).toBeNull()
   })
 })
+
+describe('ScoresRankingTab — Mexicano (C-14)', () => {
+  it('shows the average per match in place of total points', () => {
+    const rows = [{ ...standings[0], average: 20 }]
+    render(<ScoresRankingTab standings={rows} matches={matches} byAverage />)
+
+    expect(screen.getByText('Avg')).toBeTruthy()
+    expect(screen.queryByText('Pts')).toBeNull()
+    expect(screen.getByText('20.0')).toBeTruthy()
+    expect(screen.getByText(/Average points per match/)).toBeTruthy()
+  })
+})

@@ -11,7 +11,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { Section } from '../../components/ui/Section'
 import { useTournamentSync } from './useTournamentSync'
 import { hasLiveScores } from './eventFormat'
-import { ranksEntries, recordsMatches, savesPlacings } from './presets'
+import { ranksByAverage, ranksEntries, recordsMatches, savesPlacings } from './presets'
 import { useOscarResults } from '../oscars/useOscarResults'
 import { useRaffleWinners } from '../raffle/useRaffle'
 import { groupOscarResultsByCategory } from '../oscars/oscarResults'
@@ -101,6 +101,7 @@ export default function Scores({ tournament, onNavigate }: ScoresProps) {
     if (!tournament) return []
     const standings = eventStandings({
       tournamentId: tournament.id,
+      format: tournament.format,
       matches: allMatches,
       registrations: regsData,
     })
@@ -150,7 +151,12 @@ export default function Scores({ tournament, onNavigate }: ScoresProps) {
         (savesPlacings(tournament) ? (
           <KingOfCourtResults tournament={tournament} />
         ) : (
-          <ScoresRankingTab standings={standings} matches={matches} withheld={withheld} />
+          <ScoresRankingTab
+            standings={standings}
+            matches={matches}
+            withheld={withheld}
+            byAverage={ranksByAverage(tournament)}
+          />
         ))}
 
       {/* ── MATCHES tab ─────────────────────────────────────────────────── */}

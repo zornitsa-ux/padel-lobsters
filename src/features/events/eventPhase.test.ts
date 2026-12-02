@@ -779,6 +779,72 @@ describe('isRunOfShowVisible', () => {
   })
 })
 
+describe('Mexicano (DESIGN §9)', () => {
+  // 19:00 for 120 minutes: ends 21:00 on the day.
+  const mexicano = ({ date = TODAY } = {}) => ({
+    format: 'mexicano',
+    status: 'active',
+    date,
+    time: '19:00',
+    duration: 120,
+    resultsSharedAt: null,
+  })
+  const at = (hour: number, minute = 0) => new Date(2026, 6, 29, hour, minute)
+  const phase = (matches: PhaseMatch[], now: Date, tournament = mexicano()) =>
+    eventPhase({ tournament, matches, now })
+
+  it('is open until round 1 is drawn, and set when drawn before the day', () => {
+    expect(phase([], at(18))).toBe('open')
+    expect(phase([unscored()], at(8), mexicano({ date: TOMORROW }))).toBe('set')
+  })
+
+  it('stays live between rounds: every drawn match scored is never sealed', () => {
+    expect(phase([unscored(), unscored()], at(19, 10))).toBe('live')
+    expect(phase([scored(), scored()], at(19, 30))).toBe('live')
+  })
+
+  it('is revealed by the clock once finished, never social', () => {
+    expect(phase([scored(), scored()], at(21))).toBe('revealed')
+    expect(phase([], at(21))).toBe('revealed')
+  })
+
+  it('stays live past its end while the overrun rule holds, then is revealed', () => {
+    expect(phase([scored(), unscored()], at(21, 15))).toBe('live')
+    expect(phase([scored(), unscored()], at(23, 59))).toBe('live')
+    expect(
+      eventPhase({
+        tournament: mexicano(),
+        matches: [scored(), unscored()],
+        now: new Date(2026, 6, 30, 0, 30),
+      }),
+    ).toBe('revealed')
+  })
+
+  it('shows players Results from the first scored match', () => {
+    const tabs = (anyScored: boolean) =>
+      visibleEventTabs({ phase: 'live', isAdmin: false, format: 'mexicano', anyScored })
+    expect(tabs(false)).not.toContain('results')
+    expect(tabs(true)).toContain('results')
+  })
+
+  it("keeps an Americano's Results behind the reveal, scored or not", () => {
+    const tabs = visibleEventTabs({ phase: 'live', isAdmin: false, format: null, anyScored: true })
+    expect(tabs).not.toContain('results')
+  })
+
+  it('opens the run of show from live, so the Oscars and raffle run on the night', () => {
+    const format = 'mexicano'
+    expect(isRunOfShowVisible({ phase: 'set', isAdmin: true, format })).toBe(false)
+    for (const phase of ['live', 'revealed'] as EventPhase[]) {
+      expect(isRunOfShowVisible({ phase, isAdmin: true, format })).toBe(true)
+    }
+  })
+
+  it('has no ratings to wait for, so goes straight to finished', () => {
+    expect(eventTimeGroup({ tournament: mexicano({ date: YESTERDAY }), now: NOW })).toBe('finished')
+  })
+})
+
 describe('Signup only (EV-D9)', () => {
   // NOW is 2026-07-29 00:00 local; a 10:00 start with 120 minutes ends at 12:00.
   const signupOnly = ({ date = TOMORROW, status = 'upcoming' } = {}) => ({

@@ -207,3 +207,45 @@ describe('ScoreEntry — mobile keypad and auto-advance (input variant)', () => 
     expect(document.activeElement).toBe(boxes().t1)
   })
 })
+
+describe('ScoreEntry — a match to 24 (Mexicano)', () => {
+  it('waits on a "2", which may be 22, then saves 22–2', () => {
+    const onUpdate = vi.fn()
+    render(<ScoreEntry match={match()} onUpdate={onUpdate} maxTotal={24} />)
+    fireEvent.change(boxes().t1, { target: { value: '2' } })
+    expect(document.activeElement).not.toBe(boxes().t2)
+    fireEvent.change(boxes().t1, { target: { value: '22' } })
+    expect(document.activeElement).toBe(boxes().t2)
+    fireEvent.change(boxes().t2, { target: { value: '2' } })
+    fireEvent.blur(boxes().t2)
+    expect(onUpdate).toHaveBeenCalledWith('m1', { score1: 22, score2: 2, completed: true })
+  })
+
+  it('refuses a total over 24 and puts the saved score back', () => {
+    const onUpdate = vi.fn()
+    render(
+      <ScoreEntry
+        match={match({ score1: 12, score2: 10, completed: true })}
+        onUpdate={onUpdate}
+        maxTotal={24}
+      />,
+    )
+    fireEvent.change(boxes().t2, { target: { value: '13' } })
+    fireEvent.blur(boxes().t2)
+    expect(onUpdate).not.toHaveBeenCalled()
+    expect(boxes().t2.value).toBe('10')
+  })
+
+  it('offers 0 to 24 in the select variant', () => {
+    render(<ScoreEntry match={match()} onUpdate={vi.fn()} variant="select" maxTotal={24} />)
+    const values = [...(boxes().t1 as HTMLSelectElement).options].map((o) => o.value)
+    expect(values.at(-1)).toBe('24')
+    expect(values).toHaveLength(26)
+  })
+
+  it('keeps an Americano score to 15 a side', () => {
+    render(<ScoreEntry match={match()} onUpdate={vi.fn()} variant="select" />)
+    const values = [...(boxes().t1 as HTMLSelectElement).options].map((o) => o.value)
+    expect(values.at(-1)).toBe('15')
+  })
+})

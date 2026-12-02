@@ -26,7 +26,7 @@ type Props = {
 
 export default function EventShell({ tournament }: Props) {
   const { isAdmin } = useApp()
-  const { phase, oscarsPhase } = useEventPhase(tournament)
+  const { phase, oscarsPhase, anyScored } = useEventPhase(tournament)
   const base = `/events/${tournament.id}`
   const openToJoin = isOpenToJoin({ event: tournament })
   // Same query key as the tabs, so the spots-left count costs no extra fetch. ShareEventButton
@@ -44,6 +44,7 @@ export default function EventShell({ tournament }: Props) {
     oscarsPhase,
     rafflePublished: Boolean(tournament.rafflePublishedAt),
     format: tournament.format,
+    anyScored,
   }).map((tab) => ({
     label: TAB_LABELS[tab],
     to: `${base}/${tab}`,
