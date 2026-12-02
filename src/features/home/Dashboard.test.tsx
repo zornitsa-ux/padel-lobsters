@@ -50,6 +50,7 @@ vi.mock('../players/usePlayers', () => ({
 vi.mock('./DeletionFollowups', () => ({ default: () => null }))
 vi.mock('../events/useMatches', () => ({
   useRecentMatches: () => matchesQuery(),
+  useEventIdsPlayedIn: () => ({ data: [] }),
 }))
 vi.mock('../events/useRegistrations', () => ({
   useAllRegistrations: () => registrationsQuery(),

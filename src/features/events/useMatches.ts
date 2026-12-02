@@ -50,6 +50,15 @@ export function useRecentMatches() {
   })
 }
 
+// The events the player has a match in (Home's attendance streak).
+export function useEventIdsPlayedIn(playerId: string | null | undefined) {
+  return useQuery({
+    queryKey: matchKeys.playedIn(playerId ?? ''),
+    queryFn: () => q.fetchEventIdsPlayedIn(playerId!),
+    enabled: !!playerId,
+  })
+}
+
 interface UpdateMatchVars {
   id: string
   data: MatchScoreUpdate

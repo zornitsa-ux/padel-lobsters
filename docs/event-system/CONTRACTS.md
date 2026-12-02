@@ -425,3 +425,26 @@ then head to head: only matches where the two were on opposite sides
 count, and two who never met stay tied. A player with no scored match
 sits last, unranked, until they play (EV-D20). Scores and the Results tab pick the function by preset
 (`scoring === 'points_to_24'`).
+
+## C-15 Who took part (EV-D22, EV-D23)
+
+Registered and not a no-show (`no_show_at` null), plus every member in the
+event's matches, scored or not. Guests are always out. Someone registered
+who played no match and wasn't replaced is in.
+
+- **Database:** `private.event_participants(tournament_id) returns
+table(player_id uuid)`, not granted to clients. Read by
+  `admin_draw_raffle_winners`, `admin_get_raffle_ineligible`,
+  `lobster_oscars_cast_vote` (voter and nominee), and the Oscars admin's
+  `lobster_oscars_admin_get_category_voters` and
+  `lobster_oscars_admin_get_stats`. A deleted account stays left out of the
+  draw and the nominees, as before.
+- **Client:** `eventParticipantIds({ registrations, matches, players })`
+  (`src/features/events/eventParticipants.ts`): the raffle eligibility list
+  and the Oscars voters and nominees. `attendanceStreak` uses the same rule
+  for one player, with the events they have a match in
+  (`useEventIdsPlayedIn` on Home, the loaded matches on Account).
+- **Shared cases:** `supabase/tests/event_participants_cases.json`, read by
+  the client test and `supabase/tests/event_participants.sh`, as in C-4.
+- **Refusals:** `voter_not_registered` and `invalid_target` keep their codes;
+  their messages now say "took part".
