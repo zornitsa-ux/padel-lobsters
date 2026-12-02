@@ -117,6 +117,20 @@ describe('guest event page', () => {
     expect(message).toContain(`Sign up: ${window.location.origin}/events/evt-1`)
   })
 
+  it('closes sign-ups and the share at the lock, 12 hours before the start (#241)', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2099-11-15T13:00:00'))
+    try {
+      loaded([event({ time: '19:00' }, 10)])
+      renderAt('/events/evt-1/info')
+      expect(screen.getByText('Sign-ups are closed')).toBeTruthy()
+      expect(screen.queryByRole('link', { name: /join/i })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Share event' })).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('offers no share once sign-ups close', () => {
     loaded([event({ status: 'completed' }, 20)])
     renderAt('/events/evt-1/info')
