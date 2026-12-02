@@ -38,7 +38,7 @@ begin
   loop
     insert into public.tournaments(name, date, time, duration, status)
     values ('Clock case', (v_case ->> 'date')::date, v_case ->> 'time',
-            case when v_case ? 'duration' then (v_case ->> 'duration')::int else 90 end,
+            (v_case ->> 'duration')::int,
             coalesce(v_case ->> 'status', 'upcoming'))
     returning id into v_id;
     v_got := case input_rule
