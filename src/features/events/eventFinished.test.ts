@@ -1,18 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import finishedCases from '../../../supabase/tests/event_finished_cases.json'
 import lockedCases from '../../../supabase/tests/event_locked_cases.json'
 import { isEventFinished, isEventLocked, isRosterHidden } from './eventFinished'
+import { pinTimeZone } from '../../test/clock'
 
 // The client parses an event's start in local time; the database in
-// Europe/Amsterdam. Pin the zone for this file so the cases mean the same here.
-const zone = process.env.TZ
-beforeAll(() => {
-  process.env.TZ = 'Europe/Amsterdam'
-})
-afterAll(() => {
-  if (zone === undefined) delete process.env.TZ
-  else process.env.TZ = zone
-})
+// Europe/Amsterdam. Pin the zone so the cases mean the same here.
+pinTimeZone({ zone: 'Europe/Amsterdam' })
 
 type FinishedCase = {
   name: string
@@ -24,7 +18,7 @@ type FinishedCase = {
   finished: boolean
 }
 
-// The same cases supabase/tests/event_finished.sh runs through
+// The same cases supabase/tests/event_clock.sh runs through
 // private.event_finished (event-system CONTRACTS C-4).
 describe('isEventFinished, shared with the database', () => {
   it.each(finishedCases.cases as FinishedCase[])('$name', ({ now, finished, ...tournament }) => {
@@ -40,7 +34,7 @@ type LockedCase = {
   locked: boolean
 }
 
-// The same cases supabase/tests/event_locked.sh runs through
+// The same cases supabase/tests/event_clock.sh runs through
 // private.event_locked (event-system CONTRACTS C-9).
 describe('isEventLocked, shared with the database', () => {
   it.each(lockedCases.cases as LockedCase[])('$name', ({ now, locked, ...tournament }) => {

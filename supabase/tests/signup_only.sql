@@ -3,40 +3,13 @@
 --
 -- Invented players only. One transaction, rolled back.
 --
---   docker exec -i supabase_db_padel-lobsters \
---     psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q \
---     < supabase/tests/signup_only.sql
+--   cat supabase/tests/_helpers.sql supabase/tests/signup_only.sql | docker exec -i \
+--     supabase_db_padel-lobsters psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q
 -- ============================================================================
 
 begin;
 
 set local client_min_messages = notice;
-
-create function pg_temp.act(input_player uuid) returns void
-language plpgsql as $$
-begin
-  perform set_config('request.jwt.claims', json_build_object(
-    'sub', input_player, 'role', 'authenticated', 'app_metadata', '{}'::json
-  )::text, true);
-end $$;
-
-create function pg_temp.player(input_name text) returns uuid
-language plpgsql as $$
-declare v_id uuid;
-begin
-  insert into public.players(name, email, playtomic_level, gender, status, role)
-  values (input_name, lower(replace(input_name, ' ', '.')) || '@example.test', 3, 'f', 'active', 'player')
-  returning id into v_id;
-  return v_id;
-end $$;
-
-create function pg_temp.check(input_ok boolean, input_label text) returns void
-language plpgsql as $$
-begin
-  if input_ok is distinct from true then
-    raise exception 'FAILED: %', input_label;
-  end if;
-end $$;
 
 do $$
 declare

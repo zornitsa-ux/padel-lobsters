@@ -3,6 +3,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import type { NormalisedTournament } from '../../../../lib/normalise'
+import { mkTournament } from '../../../../test/factories'
+import { atLock, beforeLock } from '../../../../test/clock'
 
 const m = vi.hoisted(() => ({
   useApp: vi.fn(),
@@ -131,23 +133,12 @@ const team = (
   cancelledReason,
 })
 
-const teamTournament = {
-  id: 't1',
+const teamTournament = mkTournament({
   name: 'Team Friday',
   date: '2026-12-01',
-  time: '19:00',
-  location: 'Padel Inc',
-  status: 'upcoming',
-  format: 'lobster_matching',
   entryMode: 'team',
-  notes: '',
-  maxPlayers: 8,
-  duration: 90,
-  courts: [],
   totalPrice: 80,
-  tikkieLink: '',
-  genderMode: 'mixed',
-} as unknown as NormalisedTournament
+})
 
 function renderInfo({
   isAdmin = false,
@@ -182,9 +173,9 @@ beforeEach(() => {
   registrations = [reg('r1', 'p2', 'tm1', 'registered'), reg('r2', 'p3', 'tm1', 'registered')]
   m.confirm.mockResolvedValue(true)
   m.checkEmail.mockResolvedValue('ok')
-  // Before the fixture event's 12-hour transfer cutoff, whatever today is.
+  // Before the lock (EV-D12), so the team can still change.
   vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date(2026, 10, 20, 12))
+  vi.setSystemTime(beforeLock({ tournament: teamTournament }))
 })
 afterEach(() => {
   cleanup()
@@ -365,8 +356,7 @@ const theirs = ({ partnerAccepted }: { partnerAccepted: boolean }) => {
 }
 
 describe('team card from the lock (EV-D12, #236)', () => {
-  // 07:00 on the event day: 12 hours before its 19:00 start.
-  const atTheLock = () => vi.setSystemTime(new Date(2026, 11, 1, 7))
+  const atTheLock = () => vi.setSystemTime(atLock({ tournament: teamTournament }))
 
   it('offers a captain no partner change or cancel', () => {
     mine({ partnerAccepted: false })

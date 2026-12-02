@@ -35,14 +35,6 @@ returns text language sql as $$
   select status from public.complete_levelling(input_answers);
 $$;
 
-create function pg_temp.check(input_ok boolean, input_label text)
-returns void language plpgsql as $$
-begin
-  if input_ok is distinct from true then
-    raise exception 'FAILED: %', input_label;
-  end if;
-end $$;
-
 do $$
 declare
   v_done uuid;      -- completed individual event

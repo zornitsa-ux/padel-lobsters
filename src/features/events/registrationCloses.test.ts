@@ -1,14 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { registrationClosesLine } from './registrationCloses'
+import { pinTimeZone } from '../../test/clock'
 
-const zone = process.env.TZ
-beforeAll(() => {
-  process.env.TZ = 'Europe/Amsterdam'
-})
-afterAll(() => {
-  if (zone === undefined) delete process.env.TZ
-  else process.env.TZ = zone
-})
+pinTimeZone({ zone: 'Europe/Amsterdam' })
 
 describe('registrationClosesLine', () => {
   const tournament = { date: '2026-06-10', time: '19:00' }

@@ -45,6 +45,10 @@ npm run db:test   # plus a test in supabase/tests for what the migration enforce
 # 4. Commit the migration file and open a PR
 ```
 
+A `.sql` test runs after `supabase/tests/_helpers.sql`, in the same session, so
+it can call `pg_temp.check`, `pg_temp.act` and `pg_temp.player` without
+defining them. Files starting with `_` aren't run as tests.
+
 ### Rehearsing a migration on production data
 
 For migrations that touch players or auth, rehearse on a copy of production

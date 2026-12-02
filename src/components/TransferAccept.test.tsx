@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen } from '@testing-library/react'
 import { renderWithClient } from '../test/renderWithClient'
+import { atLock } from '../test/clock'
 
 const mockRespond = vi.fn()
 let eventDate = '2099-06-01'
@@ -57,8 +58,7 @@ describe('TransferAccept and the lock (EV-D12)', () => {
 
   it('says transfers are closed from the lock, with nothing to answer', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    // 07:00 on the event day, 12 hours before its 19:00 start.
-    vi.setSystemTime(new Date(2099, 5, 1, 7))
+    vi.setSystemTime(atLock({ tournament: { date: eventDate, time: '19:00' } }))
     renderWithClient(<TransferAccept transferId="x1" onNavigate={vi.fn()} />)
 
     expect(screen.getByText(/transfers are closed for this event/i)).toBeTruthy()

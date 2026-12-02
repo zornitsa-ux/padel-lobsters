@@ -1,4 +1,9 @@
-import type { NormalisedMatch, NormalisedRegistration, NormalisedTransfer } from '../lib/normalise'
+import type {
+  NormalisedMatch,
+  NormalisedRegistration,
+  NormalisedTournament,
+  NormalisedTransfer,
+} from '../lib/normalise'
 
 // Fixture builders for the normalised event shapes. Tests only need to state
 // the fields under test; everything else gets the value the normaliser would
@@ -38,5 +43,28 @@ export const mkTransfer = (t: WithId<NormalisedTransfer>): NormalisedTransfer =>
   respondedAt: null,
   closedAt: null,
   createdAt: null,
+  ...t,
+})
+
+export const mkTournament = (t: Partial<NormalisedTournament> = {}): NormalisedTournament => ({
+  id: 't1',
+  name: 'Friday Padel',
+  date: '2026-07-29',
+  time: '19:00',
+  location: 'Padel Inc',
+  status: 'upcoming',
+  format: 'lobster_matching',
+  notes: '',
+  maxPlayers: 8,
+  duration: 90,
+  courts: [],
+  totalPrice: 0,
+  tikkieLink: '',
+  genderMode: 'mixed',
+  completedAt: null,
+  resultsSharedAt: null,
+  rafflePublishedAt: null,
+  entryMode: 'individual',
+  startingCourtsPublishedAt: null,
   ...t,
 })
