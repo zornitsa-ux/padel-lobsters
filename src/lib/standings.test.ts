@@ -177,43 +177,52 @@ describe('computeMexicanoStandings', () => {
 
   it('returns nothing before a match is scored', () => {
     const unscored = { ...match({ team1Ids: ['a', 'b'], team2Ids: ['c', 'd'] }), completed: false }
-    expect(computeMexicanoStandings('t1', [{ ...unscored, score1: null, score2: null }])).toEqual(
-      [],
-    )
+    expect(
+      computeMexicanoStandings({
+        tournamentId: 't1',
+        matches: [{ ...unscored, score1: null, score2: null }],
+      }),
+    ).toEqual([])
   })
 
   it('ranks by average, so a sit-out costs nothing', () => {
-    const rows = computeMexicanoStandings('t1', [
-      match({ team1Ids: ['a', 'b'], team2Ids: ['c', 'd'], score1: 16, score2: 8 }),
-      // e sat out round 1, d sits out round 2.
-      match({ team1Ids: ['a', 'e'], team2Ids: ['b', 'c'], score1: 14, score2: 10 }),
-    ])
+    const rows = computeMexicanoStandings({
+      tournamentId: 't1',
+      matches: [
+        match({ team1Ids: ['a', 'b'], team2Ids: ['c', 'd'], score1: 16, score2: 8 }),
+        // e sat out round 1, d sits out round 2.
+        match({ team1Ids: ['a', 'e'], team2Ids: ['b', 'c'], score1: 14, score2: 10 }),
+      ],
+    })
     expect(ids(rows)).toEqual(['a', 'e', 'b', 'c', 'd'])
     expect(row(rows, 'a')).toMatchObject({ played: 2, won: 2, pointsFor: 30, average: 15 })
     expect(row(rows, 'e')).toMatchObject({ played: 1, average: 14 })
   })
 
   it('counts a draw as half a win, then ranks by win share', () => {
-    const rows = computeMexicanoStandings('t1', [
-      match({ team1Ids: ['a', 'p1'], team2Ids: ['q1', 'q2'], score1: 12, score2: 12 }),
-      match({ team1Ids: ['a', 'p2'], team2Ids: ['q3', 'q4'], score1: 12, score2: 11 }),
-      match({ team1Ids: ['b', 'p3'], team2Ids: ['q5', 'q6'], score1: 12, score2: 13 }),
-      match({ team1Ids: ['b', 'p4'], team2Ids: ['q7', 'q8'], score1: 12, score2: 11 }),
-    ])
+    const rows = computeMexicanoStandings({
+      tournamentId: 't1',
+      matches: [
+        match({ team1Ids: ['a', 'p1'], team2Ids: ['q1', 'q2'], score1: 12, score2: 12 }),
+        match({ team1Ids: ['a', 'p2'], team2Ids: ['q3', 'q4'], score1: 12, score2: 11 }),
+        match({ team1Ids: ['b', 'p3'], team2Ids: ['q5', 'q6'], score1: 12, score2: 13 }),
+        match({ team1Ids: ['b', 'p4'], team2Ids: ['q7', 'q8'], score1: 12, score2: 11 }),
+      ],
+    })
     expect(row(rows, 'a')).toMatchObject({ average: 12, won: 1, lost: 0, winShare: 0.75 })
     expect(row(rows, 'b')).toMatchObject({ average: 12, won: 1, lost: 1, winShare: 0.5 })
     expect(ids(rows).indexOf('a')).toBeLessThan(ids(rows).indexOf('b'))
   })
 
   it('keeps a leaver with their matches, and puts a player with none last', () => {
-    const rows = computeMexicanoStandings(
-      't1',
-      [
+    const rows = computeMexicanoStandings({
+      tournamentId: 't1',
+      matches: [
         match({ team1Ids: ['a', 'leaver'], team2Ids: ['c', 'd'], score1: 4, score2: 20 }),
         match({ team1Ids: ['a', 'c'], team2Ids: ['d', 'e'], score1: 12, score2: 12 }),
       ],
-      ['unplayed', 'leaver', 'a', 'c', 'd', 'e'],
-    )
+      playerIds: ['unplayed', 'leaver', 'a', 'c', 'd', 'e'],
+    })
     expect(ids(rows).at(-1)).toBe('unplayed')
     expect(row(rows, 'unplayed')).toMatchObject({ played: 0, average: null, winShare: null })
     expect(row(rows, 'leaver')).toMatchObject({ played: 1, lost: 1, average: 4 })
@@ -221,15 +230,15 @@ describe('computeMexicanoStandings', () => {
   })
 
   it('breaks a tie by head to head between opponents', () => {
-    const rows = computeMexicanoStandings(
-      't1',
-      [
+    const rows = computeMexicanoStandings({
+      tournamentId: 't1',
+      matches: [
         match({ team1Ids: ['c', 'x1'], team2Ids: ['d', 'x2'], score1: 14, score2: 10 }),
         match({ team1Ids: ['d', 'x3'], team2Ids: ['y1', 'y2'], score1: 14, score2: 10 }),
         match({ team1Ids: ['c', 'x4'], team2Ids: ['y3', 'y4'], score1: 10, score2: 14 }),
       ],
-      ['d', 'c'],
-    )
+      playerIds: ['d', 'c'],
+    })
     expect(row(rows, 'c')).toMatchObject({ average: 12, winShare: 0.5 })
     expect(row(rows, 'd')).toMatchObject({ average: 12, winShare: 0.5 })
     expect(ids(rows).filter((id) => id === 'c' || id === 'd')).toEqual(['c', 'd'])
@@ -243,21 +252,23 @@ describe('computeMexicanoStandings', () => {
       match({ team1Ids: ['f', 'w4'], team2Ids: ['w5', 'w6'], score1: 10, score2: 14 }),
     ]
     const pair = (seed: string[]) =>
-      ids(computeMexicanoStandings('t1', matches, seed)).filter((id) => id === 'e' || id === 'f')
+      ids(computeMexicanoStandings({ tournamentId: 't1', matches, playerIds: seed })).filter(
+        (id) => id === 'e' || id === 'f',
+      )
     expect(pair(['e', 'f'])).toEqual(['e', 'f'])
     expect(pair(['f', 'e'])).toEqual(['f', 'e'])
   })
 
   it('does not count partners as head to head', () => {
-    const rows = computeMexicanoStandings(
-      't1',
-      [
+    const rows = computeMexicanoStandings({
+      tournamentId: 't1',
+      matches: [
         match({ team1Ids: ['g', 'h'], team2Ids: ['v1', 'v2'], score1: 14, score2: 10 }),
         match({ team1Ids: ['g', 'v3'], team2Ids: ['v4', 'v5'], score1: 10, score2: 14 }),
         match({ team1Ids: ['h', 'v6'], team2Ids: ['v7', 'v8'], score1: 10, score2: 14 }),
       ],
-      ['h', 'g'],
-    )
+      playerIds: ['h', 'g'],
+    })
     expect(ids(rows).filter((id) => id === 'g' || id === 'h')).toEqual(['h', 'g'])
   })
 })

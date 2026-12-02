@@ -143,11 +143,15 @@ const scoreOf = (v: string | number | null | undefined) => parseInt(String(v)) |
  * sides. Two who never met stay tied. A player with no scored match sits last
  * until they play (EV-D20).
  */
-export function computeMexicanoStandings(
-  tournamentId: string | number,
-  matches: MatchForStandings[],
-  playerIds: (string | number)[] | null = null,
-): MexicanoStanding[] {
+export function computeMexicanoStandings({
+  tournamentId,
+  matches,
+  playerIds = null,
+}: {
+  tournamentId: string | number
+  matches: readonly MatchForStandings[]
+  playerIds?: readonly (string | number)[] | null
+}): MexicanoStanding[] {
   const tMs = matches.filter(
     (m) => String(m.tournamentId) === String(tournamentId) && isMatchScored(m),
   )

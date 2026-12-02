@@ -101,11 +101,8 @@ export default function ScoreEntry({
       // Only persist a complete score…
       if (Number.isNaN(typed1) || Number.isNaN(typed2)) return
       const capped = cappedScore({ score1: typed1, score2: typed2, limits })
-      // …within the match total: past it, the field goes back to what's saved.
-      if (capped == null) {
-        applyExternal(toStr(match.score1), toStr(match.score2))
-        return
-      }
+      // …within the match total: past it, the draft stays, marked, unsaved.
+      if (capped == null) return
       const { score1: n1, score2: n2 } = capped
       // A complete score settles this admin's intent, so the draft stops being
       // dirty and any parked peer value is resolved — before the changed check,
@@ -119,8 +116,15 @@ export default function ScoreEntry({
       if (n1 === (match.score1 ?? null) && n2 === (match.score2 ?? null) && match.completed) return
       onUpdate(match.id, { score1: n1, score2: n2, completed: true })
     },
-    [match.id, match.score1, match.score2, match.completed, onUpdate, limits, applyExternal],
+    [match.id, match.score1, match.score2, match.completed, onUpdate, limits],
   )
+
+  // Both sides typed and together past the match total: shown, never saved.
+  const overTotal =
+    s1 !== '' &&
+    s2 !== '' &&
+    cappedScore({ score1: parseInt(s1, 10), score2: parseInt(s2, 10), limits }) == null
+  const lineClass = overTotal ? 'border-lob-danger' : 'border-lob-line-strong'
 
   const markDirty = useCallback(() => {
     dirtyRef.current = true
@@ -169,7 +173,7 @@ export default function ScoreEntry({
       }
     }
     const selectClass =
-      'w-11 h-9 text-center text-base font-bold border border-lob-line-strong rounded-xl focus:outline-none focus:ring-2 focus:ring-lob-teal bg-white'
+      'w-11 h-9 text-center text-base font-bold border rounded-xl focus:outline-none focus:ring-2 focus:ring-lob-teal bg-white'
     const options = [
       <option key="blank" value="">
         —
@@ -187,7 +191,8 @@ export default function ScoreEntry({
             aria-label="Team 1 score"
             value={s1}
             onChange={(e) => onPick(1, e.target.value)}
-            className={selectClass}
+            aria-invalid={overTotal}
+            className={`${selectClass} ${lineClass}`}
           >
             {options}
           </select>
@@ -196,7 +201,8 @@ export default function ScoreEntry({
             aria-label="Team 2 score"
             value={s2}
             onChange={(e) => onPick(2, e.target.value)}
-            className={selectClass}
+            aria-invalid={overTotal}
+            className={`${selectClass} ${lineClass}`}
           >
             {options}
           </select>
@@ -207,7 +213,7 @@ export default function ScoreEntry({
   }
 
   const inputClass =
-    'w-10 h-9 text-center text-lg font-bold border border-lob-line-strong rounded-xl focus:outline-none focus:ring-2 focus:ring-lob-teal'
+    'w-10 h-9 text-center text-lg font-bold border rounded-xl focus:outline-none focus:ring-2 focus:ring-lob-teal'
   const onType = (setter: (value: string) => void) => (value: string) => {
     markDirty()
     setter(value)
@@ -230,7 +236,8 @@ export default function ScoreEntry({
           min="0"
           max={limits.maxSide}
           aria-label="Team 1 score"
-          className={inputClass}
+          aria-invalid={overTotal}
+          className={`${inputClass} ${lineClass}`}
           value={s1}
           onChange={(e) => handleTeam1Change(e.target.value)}
           onBlur={() => commit(s1, s2)}
@@ -243,7 +250,8 @@ export default function ScoreEntry({
           min="0"
           max={limits.maxSide}
           aria-label="Team 2 score"
-          className={inputClass}
+          aria-invalid={overTotal}
+          className={`${inputClass} ${lineClass}`}
           value={s2}
           onChange={(e) => onType(setS2)(e.target.value)}
           onBlur={() => commit(s1, s2)}

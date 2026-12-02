@@ -221,19 +221,26 @@ describe('ScoreEntry — a match to 24 (Mexicano)', () => {
     expect(onUpdate).toHaveBeenCalledWith('m1', { score1: 22, score2: 2, completed: true })
   })
 
-  it('refuses a total over 24 and puts the saved score back', () => {
+  it('marks a total over 24 and saves nothing until it is fixed', () => {
     const onUpdate = vi.fn()
     render(
       <ScoreEntry
-        match={match({ score1: 12, score2: 10, completed: true })}
+        match={match({ score1: 20, score2: 4, completed: true })}
         onUpdate={onUpdate}
         maxTotal={24}
       />,
     )
-    fireEvent.change(boxes().t2, { target: { value: '13' } })
-    fireEvent.blur(boxes().t2)
+    // Correcting 20–4 to 22–2 from team 1: 22–4 is over 24 on the way.
+    fireEvent.change(boxes().t1, { target: { value: '22' } })
+    fireEvent.blur(boxes().t1)
     expect(onUpdate).not.toHaveBeenCalled()
-    expect(boxes().t2.value).toBe('10')
+    expect(boxes().t1.value).toBe('22')
+    expect(boxes().t1.getAttribute('aria-invalid')).toBe('true')
+
+    fireEvent.change(boxes().t2, { target: { value: '2' } })
+    fireEvent.blur(boxes().t2)
+    expect(onUpdate).toHaveBeenCalledWith('m1', { score1: 22, score2: 2, completed: true })
+    expect(boxes().t1.getAttribute('aria-invalid')).toBe('false')
   })
 
   it('offers 0 to 24 in the select variant', () => {

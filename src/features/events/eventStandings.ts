@@ -46,8 +46,10 @@ export function eventStandings({
   matches: readonly MatchForStandings[]
   registrations: readonly SeedRegistration[]
 }): EventStanding[] {
-  const compute = ranksByAverage({ format }) ? computeMexicanoStandings : computeTournamentStandings
-  return compute(tournamentId, [...matches], standingsSeedIds({ registrations }))
+  const playerIds = standingsSeedIds({ registrations })
+  if (ranksByAverage({ format }))
+    return computeMexicanoStandings({ tournamentId, matches, playerIds })
+  return computeTournamentStandings(tournamentId, [...matches], playerIds)
 }
 
 /** A player's place in `standings`, or null if they aren't in it. */

@@ -222,3 +222,25 @@ describe('corpReview — King of the Court ranks by team (T11)', () => {
     ).toBe('shows-up-no-data')
   })
 })
+
+describe('corpReview — Mexicano ranks by average (C-14)', () => {
+  // p1 plays three times for 36 points (12 a match); p5 once, for 20.
+  const matches = [
+    match(12, 10),
+    match(12, 10, 2),
+    match(12, 10, 3),
+    { ...match(20, 4, 4), team1Ids: ['p5', 'p6'], team2Ids: ['p7', 'p8'] },
+  ]
+  const review = (format: string) =>
+    corpReview({
+      player: player(),
+      matches,
+      registrations,
+      tournaments: tournaments.map((t) => (t.id === 't1' ? { ...t, format } : t)),
+    }).scenario
+
+  it('ranks the same matches as the Scores tab does for each format', () => {
+    expect(review('lobster_matching')).toBe('recent-winner')
+    expect(review('mexicano')).not.toBe('recent-winner')
+  })
+})
