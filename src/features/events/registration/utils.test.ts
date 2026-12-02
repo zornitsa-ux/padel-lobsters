@@ -17,7 +17,6 @@ import {
   groupMatchesByRound,
   getSortedRoundNumbers,
   getPlayerFirstName,
-  computeRankings,
   isMatchVisibleForPlayer,
   sheetForName,
 } from './utils'
@@ -298,103 +297,6 @@ describe('getPlayerFirstName', () => {
 
   it('returns a question mark for an unknown player', () => {
     expect(getPlayerFirstName(players, 'nope')).toBe('?')
-  })
-})
-
-describe('computeRankings', () => {
-  const regs = [
-    reg('r1', 'p1', 'registered'),
-    reg('r2', 'p2', 'registered'),
-    reg('r3', 'p4', 'registered'),
-    reg('r4', 'p3', 'waitlist'),
-  ]
-
-  it('seeds every registered player with a known profile at zero', () => {
-    const rankings = computeRankings({ matches: [], regs, players })
-
-    expect(rankings.map((r) => r.player.id).sort()).toEqual(['p1', 'p2', 'p4'])
-    expect(rankings.every((r) => r.played === 0 && r.pts === 0)).toBe(true)
-  })
-
-  it('ignores waitlisted players and registrations with no matching profile', () => {
-    const rankings = computeRankings({
-      matches: [],
-      regs: [...regs, reg('r5', 'ghost', 'registered')],
-      players,
-    })
-
-    expect(rankings.map((r) => r.player.id)).not.toContain('p3')
-    expect(rankings).toHaveLength(3)
-  })
-
-  it('accumulates points for and against and ranks on total points', () => {
-    const matches = mkMatches([
-      {
-        id: 'm1',
-        completed: true,
-        score1: 6,
-        score2: 3,
-        team1Ids: ['p1'],
-        team2Ids: ['p2'],
-      },
-      {
-        id: 'm2',
-        completed: true,
-        score1: 5,
-        score2: 4,
-        team1Ids: ['p4'],
-        team2Ids: ['p1'],
-      },
-    ])
-
-    const rankings = computeRankings({ matches, regs, players })
-
-    expect(rankings.map((r) => r.player.id)).toEqual(['p1', 'p4', 'p2'])
-    expect(rankings[0]).toMatchObject({ played: 2, won: 1, lost: 1, pf: 10, pa: 8, pts: 10 })
-    expect(rankings[1]).toMatchObject({ played: 1, won: 1, lost: 0, pf: 5, pa: 4, pts: 5 })
-  })
-
-  it('skips matches that are not completed or missing a score', () => {
-    const matches = mkMatches([
-      { id: 'm1', completed: false, score1: 6, score2: 3, team1Ids: ['p1'], team2Ids: ['p2'] },
-      { id: 'm2', completed: true, score1: null, score2: 3, team1Ids: ['p1'], team2Ids: ['p2'] },
-    ])
-
-    expect(computeRankings({ matches, regs, players }).every((r) => r.played === 0)).toBe(true)
-  })
-
-  it('a draw counts as played but neither won nor lost', () => {
-    const matches = mkMatches([
-      { id: 'm1', completed: true, score1: 4, score2: 4, team1Ids: ['p1'], team2Ids: ['p2'] },
-    ])
-
-    const p1 = computeRankings({ matches, regs, players }).find((r) => r.player.id === 'p1')
-
-    expect(p1).toMatchObject({ played: 1, won: 0, lost: 0, pts: 4 })
-  })
-
-  it('breaks a points tie on matches won, then on point difference', () => {
-    const matches = mkMatches([
-      { id: 'm1', completed: true, score1: 6, score2: 0, team1Ids: ['p1'], team2Ids: ['p2'] },
-      { id: 'm2', completed: true, score1: 3, score2: 3, team1Ids: ['p4'], team2Ids: ['p2'] },
-      { id: 'm3', completed: true, score1: 3, score2: 3, team1Ids: ['p4'], team2Ids: ['p2'] },
-    ])
-
-    // p1 and p4 both hold 6 points; p1 won a match, p4 drew twice.
-    const rankings = computeRankings({ matches, regs, players })
-
-    expect(rankings.map((r) => r.player.id)).toEqual(['p1', 'p4', 'p2'])
-  })
-
-  it('does not mutate its inputs', () => {
-    const matches = mkMatches([
-      { id: 'm1', completed: true, score1: 6, score2: 3, team1Ids: ['p1'], team2Ids: ['p2'] },
-    ])
-    const snapshot = JSON.stringify({ matches, regs, players })
-
-    computeRankings({ matches, regs, players })
-
-    expect(JSON.stringify({ matches, regs, players })).toBe(snapshot)
   })
 })
 

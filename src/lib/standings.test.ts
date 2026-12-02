@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeTournamentStandings, rankOfPlayer } from './standings'
+import { computeTournamentStandings } from './standings'
 import type { MatchForStandings } from './standings'
 
 function match(
@@ -35,6 +35,11 @@ describe('computeTournamentStandings', () => {
 
   it('returns [] when all matches for the tournament are incomplete', () => {
     const m = match({ team1Ids: ['p1'], team2Ids: ['p2'], score1: 5, score2: 3, completed: false })
+    expect(computeTournamentStandings('t1', [m])).toEqual([])
+  })
+
+  it('leaves out a completed match with a score missing (isMatchScored)', () => {
+    const m = match({ team1Ids: ['p1'], team2Ids: ['p2'], score1: 5, score2: null })
     expect(computeTournamentStandings('t1', [m])).toEqual([])
   })
 
@@ -163,28 +168,5 @@ describe('computeTournamentStandings', () => {
       const standings = computeTournamentStandings('t1', [m], [1, 2, 3])
       expect(standings).toHaveLength(3)
     })
-  })
-})
-
-describe('rankOfPlayer', () => {
-  it('returns null when there are no completed matches', () => {
-    expect(rankOfPlayer('p1', 't1', [])).toBeNull()
-  })
-
-  it('returns null when the player is not in the standings', () => {
-    const m = match({ team1Ids: ['p1'], team2Ids: ['p2'], score1: 5, score2: 3 })
-    expect(rankOfPlayer('p99', 't1', [m])).toBeNull()
-  })
-
-  it('returns rank 1 for the top player', () => {
-    const m = match({ team1Ids: ['p1'], team2Ids: ['p2'], score1: 8, score2: 2 })
-    expect(rankOfPlayer('p1', 't1', [m])).toEqual({ rank: 1, total: 2 })
-  })
-
-  it('returns correct rank and total for a mid-table player', () => {
-    const m1 = match({ team1Ids: ['p1'], team2Ids: ['p2'], score1: 8, score2: 2 })
-    const m2 = match({ team1Ids: ['p3'], team2Ids: ['p2'], score1: 7, score2: 3 })
-    // p1: 8pts, p3: 7pts, p2: 5pts
-    expect(rankOfPlayer('p3', 't1', [m1, m2])).toEqual({ rank: 2, total: 3 })
   })
 })

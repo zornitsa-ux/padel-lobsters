@@ -102,9 +102,9 @@ export default function MyTournament({ tournament, onNavigate }: Props) {
       tournamentId: tournament.id,
       matches,
       playerId: claimedId,
-      registeredPlayerIds: registered.map((r) => r.playerId),
+      registrations,
     })
-  }, [kingOfCourt, kotc.placing, withheld, claimedId, tournament, matches, registered])
+  }, [kingOfCourt, kotc.placing, withheld, claimedId, tournament, matches, registrations])
 
   const [tikkieClicked, setTikkieClicked] = useState(false)
   const [declaring, setDeclaring] = useState(false)

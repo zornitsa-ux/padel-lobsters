@@ -163,3 +163,67 @@ describe('RecentlyCompletedBanners — signup only (EV-D9)', () => {
     expect(container.textContent).toBe('')
   })
 })
+
+describe('RecentlyCompletedBanners — the final ranking (EV-D13)', () => {
+  it('names a sub who won, not the no-show they replaced (#240)', () => {
+    render(
+      <RecentlyCompletedBanners
+        recentlyCompleted={[
+          {
+            id: 't1',
+            name: 'Saturday Lobster',
+            status: 'completed',
+            resultsSharedAt: '2026-07-25T00:00:00Z',
+            format: 'lobster_matching',
+          },
+        ]}
+        getTournamentMatches={() => [
+          mkMatch({
+            id: 'm1',
+            completed: true,
+            score1: 21,
+            score2: 10,
+            team1Ids: ['sub'],
+            team2Ids: ['p2'],
+          }),
+        ]}
+        getTournamentRegistrations={() => [
+          mkRegistration({ id: 'r1', playerId: 'p1', noShowAt: '2026-07-24T19:30:00Z' }),
+          mkRegistration({ id: 'r2', playerId: 'p2' }),
+        ]}
+        players={[...players, { id: 'sub', name: 'Katherine Johnson' }]}
+        teamResults={new Map()}
+        isAdmin={false}
+        onNavigate={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('Katherine Johnson')).toBeTruthy()
+  })
+})
+
+describe('RecentlyCompletedBanners — a winner not in the player list', () => {
+  it('names nobody rather than the runner-up', () => {
+    render(
+      <RecentlyCompletedBanners
+        recentlyCompleted={[
+          {
+            id: 't1',
+            name: 'Saturday Lobster',
+            status: 'completed',
+            resultsSharedAt: '2026-07-25T00:00:00Z',
+            format: 'lobster_matching',
+          },
+        ]}
+        getTournamentMatches={() => matches}
+        getTournamentRegistrations={() => registrations}
+        players={players.filter((p) => p.id !== 'p1')}
+        teamResults={new Map()}
+        isAdmin={false}
+        onNavigate={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByText(/winner/i)).toBeNull()
+  })
+})
