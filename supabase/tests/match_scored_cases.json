@@ -1,0 +1,101 @@
+{
+  "about": "When a match counts as scored (docs/event-system CONTRACTS C-8). `holdsResult` is the database's private.match_scored and the client's holdsResult: completed, or either score set; a match that holds a result keeps its players under Replace. `scored` is the client's isMatchScored: completed and both scores; the ranking, ratings, to-dos and scoring progress read it. Read by the client's unit test and by supabase/tests/match_scored.sh.",
+  "cases": [
+    {
+      "name": "completed, both scores",
+      "completed": true,
+      "score1": 6,
+      "score2": 4,
+      "scored": true,
+      "holdsResult": true
+    },
+    {
+      "name": "completed, a 0-0",
+      "completed": true,
+      "score1": 0,
+      "score2": 0,
+      "scored": true,
+      "holdsResult": true
+    },
+    {
+      "name": "completed, score1 only",
+      "completed": true,
+      "score1": 6,
+      "score2": null,
+      "scored": false,
+      "holdsResult": true
+    },
+    {
+      "name": "completed, score2 only",
+      "completed": true,
+      "score1": null,
+      "score2": 4,
+      "scored": false,
+      "holdsResult": true
+    },
+    {
+      "name": "completed, no scores",
+      "completed": true,
+      "score1": null,
+      "score2": null,
+      "scored": false,
+      "holdsResult": true
+    },
+    {
+      "name": "not completed, both scores",
+      "completed": false,
+      "score1": 6,
+      "score2": 4,
+      "scored": false,
+      "holdsResult": true
+    },
+    {
+      "name": "not completed, score1 only",
+      "completed": false,
+      "score1": 6,
+      "score2": null,
+      "scored": false,
+      "holdsResult": true
+    },
+    {
+      "name": "not completed, score2 only",
+      "completed": false,
+      "score1": null,
+      "score2": 4,
+      "scored": false,
+      "holdsResult": true
+    },
+    {
+      "name": "not completed, no scores",
+      "completed": false,
+      "score1": null,
+      "score2": null,
+      "scored": false,
+      "holdsResult": false
+    },
+    {
+      "name": "completed unset, both scores",
+      "completed": null,
+      "score1": 6,
+      "score2": 4,
+      "scored": false,
+      "holdsResult": true
+    },
+    {
+      "name": "completed unset, no scores",
+      "completed": null,
+      "score1": null,
+      "score2": null,
+      "scored": false,
+      "holdsResult": false
+    },
+    {
+      "name": "not completed, a score of 0",
+      "completed": false,
+      "score1": null,
+      "score2": 0,
+      "scored": false,
+      "holdsResult": true
+    }
+  ]
+}

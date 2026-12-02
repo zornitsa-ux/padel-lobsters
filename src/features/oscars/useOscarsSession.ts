@@ -3,6 +3,7 @@ import { useApp } from '../../context/useApp'
 import { useMembers, usePlayers } from '../players/usePlayers'
 import { useRegistrations } from '../events/useRegistrations'
 import { useMatches } from '../events/useMatches'
+import { eventParticipantIds } from '../events/eventParticipants'
 import { useConfirm } from '../../lib/confirmBus'
 import * as oscarsApi from '../../api/oscars'
 import { derivePhase, castVoteErrorMessage, toPhaseSession } from './oscarsPhase'
@@ -107,16 +108,18 @@ export function useOscarsSession(
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const regs = useMemo(() => regsData.filter((r) => r.status === 'registered'), [regsData])
-  // Nominees: a deleted account keeps its past registration but can't be voted for.
+  const { data: matchRows = [] } = useMatches(tournamentId || null)
+  // Who took part votes and is nominated (C-15): a sub who played, not the
+  // no-show. A deleted account keeps its past registration but isn't a member.
+  const participantIds = useMemo(
+    () => new Set(eventParticipantIds({ registrations: regsData, matches: matchRows, players })),
+    [regsData, matchRows, players],
+  )
   const regPlayers = useMemo(
-    () => members.filter((p) => regs.some((r) => r.playerId === p.id)),
-    [members, regs],
+    () => members.filter((p) => participantIds.has(String(p.id))),
+    [members, participantIds],
   )
-  const amRegistered = useMemo(
-    () => !!claimedId && regs.some((r) => String(r.playerId) === String(claimedId)),
-    [regs, claimedId],
-  )
+  const amRegistered = !!claimedId && participantIds.has(String(claimedId))
   const shortLabels = useMemo(() => shortLabelMap(regPlayers), [regPlayers])
   const shortName = useCallback(
     (p: ShortNamePlayer | null | undefined) =>
@@ -148,7 +151,6 @@ export function useOscarsSession(
 
   /* ── Matches for the head-to-head history (shared cache: matchKeys.list) ─ */
 
-  const { data: matchRows = [] } = useMatches(tournamentId || null)
   const matches = useMemo<OscarMatch[]>(
     () =>
       matchRows.map((m) => ({

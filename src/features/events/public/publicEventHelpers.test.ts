@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { normaliseTournaments } from '../../../lib/normalise'
 import type { PublicEvent } from './publicEventQueries'
-import { isFull, joinPath, spotsLabel, spotsLeft, upcomingPublicEvents } from './publicEventHelpers'
+import {
+  isFull,
+  isOpenToJoin,
+  joinPath,
+  spotsLabel,
+  spotsLeft,
+  upcomingPublicEvents,
+} from './publicEventHelpers'
 
 const NOW = new Date('2026-11-04T12:00:00')
 
@@ -44,6 +51,11 @@ describe('spots left', () => {
 })
 
 describe('upcomingPublicEvents', () => {
+  it("drops tonight's event at the lock, as its sign-ups close (#241)", () => {
+    const tonight = event({ id: 'tonight', raw: { date: '2026-11-04', time: '19:00' } })
+    expect(upcomingPublicEvents({ events: [tonight], now: NOW })).toEqual([])
+  })
+
   it('keeps scheduled future events and drops finished or past ones', () => {
     const events = [
       event({ id: 'future' }),
@@ -52,6 +64,20 @@ describe('upcomingPublicEvents', () => {
       event({ id: 'awaiting', raw: { date: '2026-10-18', format: 'lobster_matching' } }),
     ]
     expect(upcomingPublicEvents({ events, now: NOW }).map((e) => e.id)).toEqual(['future'])
+  })
+})
+
+// Sign-ups close at the lock, 12 hours before the start (EV-D12, #241).
+describe('isOpenToJoin', () => {
+  const tonight = event({ raw: { date: '2026-11-15', time: '19:00' } })
+
+  it('is open until the lock', () => {
+    expect(isOpenToJoin({ event: tonight, now: new Date('2026-11-15T06:59:00') })).toBe(true)
+  })
+
+  it('is closed from the lock, before the event starts', () => {
+    expect(isOpenToJoin({ event: tonight, now: new Date('2026-11-15T07:00:00') })).toBe(false)
+    expect(isOpenToJoin({ event: tonight, now: new Date('2026-11-15T18:00:00') })).toBe(false)
   })
 })
 

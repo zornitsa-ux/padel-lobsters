@@ -4,7 +4,8 @@ import { useSettings } from '../settings/useSettings'
 import { useTournaments } from '../events/useTournaments'
 import { useTransfers, useTransferActions } from '../events/useTransfers'
 import { useMembers, usePlayers } from '../players/usePlayers'
-import { useRecentMatches } from '../events/useMatches'
+import { useEventIdsPlayedIn, useRecentMatches } from '../events/useMatches'
+import { attendanceStreak } from '../events/eventParticipants'
 import { useAllRegistrations } from '../events/useRegistrations'
 import DEFAULT_TIPS from '../../data/padelTips'
 import { AlertBox } from '../../components/ui/AlertBox'
@@ -177,25 +178,18 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
 
   const countdown = useCountdown(countdownTarget({ events: tournaments }))
 
-  // Attendance streak — consecutive completed tournaments the player registered
-  // for. Shown in CountdownClock as a motivational nudge.
+  // Attendance streak (C-15), shown in CountdownClock as a motivational nudge.
+  // No streak until the events played in have loaded, rather than a low one.
+  const playedIn = useEventIdsPlayedIn(claimedId)
   const myStreak = useMemo(() => {
-    if (!claimedId) return 0
-    const completed = tournaments
-      .filter((t) => isEventFinished({ tournament: t }))
-      .sort((a, b) => ((b.date || '') > (a.date || '') ? 1 : -1))
-    let s = 0
-    for (const t of completed) {
-      if (
-        getTournamentRegistrations(t.id).some(
-          (r) => r.playerId === claimedId && r.status === 'registered',
-        )
-      )
-        s++
-      else break
-    }
-    return s
-  }, [claimedId, tournaments, getTournamentRegistrations])
+    if (!claimedId || !playedIn.isSuccess) return 0
+    return attendanceStreak({
+      playerId: claimedId,
+      finishedEvents: tournaments.filter((t) => isEventFinished({ tournament: t })),
+      registrations,
+      playedIn: new Set(playedIn.data),
+    })
+  }, [claimedId, tournaments, registrations, playedIn.isSuccess, playedIn.data])
 
   // Members only: signed-out visitors get GuestHome. The name comes from the
   // roster, which lands after the session does. Rather than greet a placeholder

@@ -1,4 +1,4 @@
-import { eventLockMs } from './eventFinished'
+import { eventLockMs, isEventLocked } from './eventFinished'
 import type { OverTournament } from './eventFinished'
 
 /** Said when a signup is refused at the lock (`registration_closed`), and in its place. */
@@ -21,6 +21,6 @@ export function registrationClosesLine({
   now?: Date
 }): string {
   const lockMs = eventLockMs({ tournament })
-  if (lockMs == null || now.getTime() >= lockMs) return 'Registration closed'
+  if (lockMs == null || isEventLocked({ tournament, now })) return 'Registration closed'
   return `Registration closes ${lockLabel({ lockMs })}`
 }

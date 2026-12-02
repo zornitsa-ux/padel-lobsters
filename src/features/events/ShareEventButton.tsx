@@ -73,8 +73,8 @@ function ShareTrigger({
 }
 
 /**
- * Opens the share sheet for an event. Renders nothing once sign-ups close (started, finished or
- * past), since the message invites people to sign up.
+ * Opens the share sheet for an event. Renders nothing once sign-ups close at the lock, 12 hours
+ * before the start, since the message invites people to sign up.
  */
 export default function ShareEventButton({
   event,

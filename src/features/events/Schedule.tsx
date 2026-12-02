@@ -18,7 +18,7 @@ import ScheduleGeneratorControls from './schedule/ScheduleGeneratorControls'
 import ScheduleValidationSummary from './schedule/ScheduleValidationSummary'
 import MatchmakingContainer from '../matchmaking/MatchmakingContainer'
 import { useMmRatings } from '../matchmaking/useMatchmaking'
-import { eventLockMs, isEventLocked, isMatchScored } from './eventPhase'
+import { eventLockMs, holdsResult, isEventLocked, scoringProgress } from './eventPhase'
 import { lockLabel } from './registrationCloses'
 import {
   buildPlayerById,
@@ -175,10 +175,7 @@ export default function Schedule({
     ? (genderMode as GenderMode)
     : 'mixed'
   const v2Rounds = roundsForDuration(tournament?.duration)
-  const scoresEntered = useMemo(
-    () => (savedMatches || []).some((m) => m.score1 != null || m.score2 != null),
-    [savedMatches],
-  )
+  const scoresEntered = useMemo(() => (savedMatches || []).some(holdsResult), [savedMatches])
   // The learned prior comes from the admin-only RPC, not the roster: mm_* is
   // excluded from players_public (DESIGN §5), so reading it off `players` would
   // always be null and every event would re-seed from playtomic_level.
@@ -208,11 +205,10 @@ export default function Schedule({
   // Scoring progress is read off the saved schedule, not a live preview —
   // an in-progress reshuffle has no real scores to count.
   const savedFlatMatches = useMemo(() => savedRounds.flatMap((r) => r.matches), [savedRounds])
-  const scoredCount = useMemo(
-    () => savedFlatMatches.filter(isMatchScored).length,
+  const { scored: scoredCount, total: totalMatchCount } = useMemo(
+    () => scoringProgress({ matches: savedFlatMatches }),
     [savedFlatMatches],
   )
-  const totalMatchCount = savedFlatMatches.length
   const nextUnscored = useMemo(() => findNextUnscoredMatch(savedRounds), [savedRounds])
 
   const playerById = useMemo(() => buildPlayerById(players), [players])

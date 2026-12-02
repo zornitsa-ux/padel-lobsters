@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { replaceOptions } from './replaceOptions'
-import { holdsResult } from './eventPhase'
 
 const player = (id: string, status = 'active') => ({ id, name: id, status }) as never
 const players = ['a', 'b', 'c', 'd', 'e', 'f', 'free'].map((id) => player(id))
@@ -39,14 +38,5 @@ describe('replaceOptions (EV14)', () => {
   it('offers as subs only active members free in the rounds the player out still plays', () => {
     // a still plays round 2, where c, e and f play too; b and d are free there.
     expect(options.candidatesFor('a').map((p: { id: string }) => p.id)).toEqual(['b', 'd', 'free'])
-  })
-})
-
-describe('holdsResult (private.match_scored)', () => {
-  it('holds once completed or either score is set', () => {
-    expect(holdsResult({ completed: true })).toBe(true)
-    expect(holdsResult({ score1: 3 })).toBe(true)
-    expect(holdsResult({ score2: 0 })).toBe(true)
-    expect(holdsResult({ completed: false, score1: null, score2: null })).toBe(false)
   })
 })

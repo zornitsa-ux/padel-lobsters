@@ -2,6 +2,7 @@ import React from 'react'
 import { resultsWithheld } from '../events/resultsPhase'
 import { isKingOfTheCourt } from '../events/eventFormat'
 import { ranksEntries } from '../events/presets'
+import { eventStandings } from '../events/eventStandings'
 import { eventClimbers, eventWinner, teamResultLabel } from '../events/kingOfCourt/kotcPlayer'
 import type { TeamResultsByEvent } from '../events/kingOfCourt/kotcPlayer'
 import BiggestClimberLine from '../events/kingOfCourt/BiggestClimberLine'
@@ -87,39 +88,13 @@ export default function RecentlyCompletedBanners<T extends CompletedTournament>(
         // players already saw their own match scores live, so only the final
         // "who won" line is withheld here.
         const withheld = resultsWithheld({ tournament: t, isAdmin })
-        const tMatches = getTournamentMatches(t.id)
-        const tRegs = getTournamentRegistrations(t.id).filter((r) => r.status === 'registered')
-        const stats: Record<string, { pts: number; won: number }> = {}
-        tRegs.forEach((r) => {
-          stats[r.playerId] = { pts: 0, won: 0 }
+        const [first] = eventStandings({
+          tournamentId: t.id,
+          matches: getTournamentMatches(t.id),
+          registrations: getTournamentRegistrations(t.id),
         })
-        tMatches
-          .filter((m) => m.completed && m.score1 != null)
-          .forEach((m) => {
-            const s1 = m.score1 ?? 0,
-              s2 = m.score2 ?? 0
-            ;(m.team1Ids || []).forEach((id: string) => {
-              if (stats[id]) {
-                stats[id].pts += s1
-                if (s1 > s2) stats[id].won++
-              }
-            })
-            ;(m.team2Ids || []).forEach((id: string) => {
-              if (stats[id]) {
-                stats[id].pts += s2
-                if (s2 > s1) stats[id].won++
-              }
-            })
-          })
-        const sorted = tRegs
-          .map((r) => ({
-            ...r,
-            pts: stats[r.playerId]?.pts ?? 0,
-            won: stats[r.playerId]?.won ?? 0,
-            player: players.find((p) => p.id === r.playerId),
-          }))
-          .sort((a, b) => (b.pts !== a.pts ? b.pts - a.pts : b.won - a.won))
-        const winner = sorted[0]?.player
+        // No winner line, rather than the runner-up, if the winner isn't in the list.
+        const winner = first && players.find((p) => String(p.id) === first.id)
 
         return (
           <CompletedBanner

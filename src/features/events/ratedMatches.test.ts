@@ -13,6 +13,7 @@ const match = (
   team2Ids: team2,
   score1: score?.[0] ?? null,
   score2: score?.[1] ?? null,
+  completed: score != null,
 })
 
 const guests = new Set(['guest'])
@@ -68,5 +69,10 @@ describe('ratedMatches (event-system Principle 5)', () => {
     })
     expect(matches).toEqual([])
     expect(playerIds).toEqual([])
+  })
+
+  it('leaves out a match with scores not marked completed, as the ranking does (#237)', () => {
+    const half = { ...match('m1', ['a', 'b'], ['c', 'd'], [6, 4]), completed: false }
+    expect(ratedMatches({ matches: [half], isGuest }).matches).toEqual([])
   })
 })

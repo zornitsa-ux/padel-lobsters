@@ -18,6 +18,7 @@
 
 import { isEventDayReached, localDateString } from '../../lib/tournamentDate'
 import { hasSchedule, ratingsOn, recordsMatches, runsOscars, savesPlacings } from './presets'
+import { isMatchScored } from '../../lib/matchScored'
 import { eventEndMs, isEventFinished, type OverTournament } from './eventFinished'
 import type { OscarsPhase } from '../oscars/oscarsPhase'
 
@@ -72,27 +73,21 @@ export type PhaseTournament = {
   duration?: number | null
 }
 
-/**
- * A match counts as scored only with `completed` AND both scores present.
- * The weaker `completed`-only predicate that used to live on the Info tab let a
- * half-saved row read as final.
- */
-export function isMatchScored(match: PhaseMatch): boolean {
-  return Boolean(match.completed) && match.score1 != null && match.score2 != null
-}
-
-/**
- * The database's rule for a match that keeps its players (`private.match_scored`,
- * C-8): marked completed, or either score set. Looser than `isMatchScored`, so
- * Replace is offered only where the server will move the player.
- */
-export function holdsResult(match: PhaseMatch): boolean {
-  return Boolean(match.completed) || match.score1 != null || match.score2 != null
-}
+export { holdsResult, isMatchScored } from '../../lib/matchScored'
 
 /** Empty is not "all scored" — an event with no schedule has nothing to seal. */
 export function allMatchesScored(matches: readonly PhaseMatch[]): boolean {
   return matches.length > 0 && matches.every(isMatchScored)
+}
+
+/** How far scoring has got: scored matches out of the schedule. */
+export function scoringProgress({ matches }: { matches: readonly PhaseMatch[] }): {
+  scored: number
+  total: number
+  all: boolean
+} {
+  const scored = matches.filter(isMatchScored).length
+  return { scored, total: matches.length, all: allMatchesScored(matches) }
 }
 
 /**

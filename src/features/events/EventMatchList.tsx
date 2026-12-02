@@ -1,5 +1,6 @@
 import { ListCard, ListRow } from '../../components/ui/ListCard'
 import { Tag } from '../../components/ui/Tag'
+import { isMatchScored } from './eventPhase'
 import type { NormalisedMatch } from './matchQueries'
 
 /** One round's matches: court, both teams and the score, a row each. */
@@ -31,8 +32,7 @@ function EventMatchRow({
   match: NormalisedMatch
   nameFor: (playerId: string) => string
 }) {
-  const { score1: s1, score2: s2 } = match
-  const score = match.completed && s1 != null && s2 != null ? { s1, s2 } : null
+  const score = isMatchScored(match) ? { s1: match.score1, s2: match.score2 } : null
   const t1won = score !== null && score.s1 > score.s2
   const t2won = score !== null && score.s2 > score.s1
   return (

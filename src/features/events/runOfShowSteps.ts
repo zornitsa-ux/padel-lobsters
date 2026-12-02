@@ -22,7 +22,7 @@
    has no Oscars either (EV-D9): just the raffle.
    ════════════════════════════════════════════════════════════════════════════ */
 
-import { isMatchScored } from './eventPhase'
+import { scoringProgress } from './eventPhase'
 import { eventTodos, type EventTodoId } from './eventTodos'
 import {
   presetFor,
@@ -117,7 +117,7 @@ export function runOfShowSteps({
   hasRaffleWinners,
   turnout = null,
 }: RunOfShowInput): RunOfShowStep[] {
-  const scored = matches.filter(isMatchScored).length
+  const { scored } = scoringProgress({ matches })
   // The required steps are the event's to-dos (event-system DESIGN §5).
   const todos = eventTodos({ tournament, matches })
   const todoDone = (id: EventTodoId) => todos.some((t) => t.id === id && t.done)
