@@ -4,6 +4,7 @@ import { cleanup, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { renderWithClient } from '../../test/renderWithClient'
 import { normaliseTournaments } from '../../lib/normalise'
+import { atLock, beforeLock } from '../../test/clock'
 
 vi.mock('./useRegistrations', () => ({ useRegistrations: () => ({ data: [] }) }))
 vi.mock('../../context/useApp', () => ({ useApp: () => ({ isAdmin: false, session: null }) }))
@@ -51,7 +52,7 @@ describe('UpcomingEventCard', () => {
 
   it('says when registration closes, and invites signups until then (EV-D12)', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date(2026, 5, 9, 12))
+    vi.setSystemTime(beforeLock({ tournament: { date: '2026-06-10', time: '19:00' } }))
     card('lobster_matching', '2026-06-10')
     expect(screen.getByText('Registration closes Wed 10 Jun, 07:00')).toBeTruthy()
     expect(screen.getByText('Spots open — sign up now!')).toBeTruthy()
@@ -59,7 +60,7 @@ describe('UpcomingEventCard', () => {
 
   it('says registration closed from the lock, with no invite to sign up', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date(2026, 5, 10, 7))
+    vi.setSystemTime(atLock({ tournament: { date: '2026-06-10', time: '19:00' } }))
     card('lobster_matching', '2026-06-10')
     expect(screen.getByText('Registration closed')).toBeTruthy()
     expect(screen.queryByText('Spots open — sign up now!')).toBeNull()

@@ -14,13 +14,6 @@ begin;
 
 set local client_min_messages = notice;
 
-create function pg_temp.act_as(input_player_id uuid, input_role text default 'member')
-returns void language sql as $$
-  select set_config('request.jwt.claims',
-    json_build_object('sub', input_player_id,
-                      'app_metadata', json_build_object('role', input_role))::text, true);
-$$;
-
 create function pg_temp.answers(input_walls text default 'lets_go', input_level numeric default null)
 returns jsonb language sql as $$
   select jsonb_build_object(
@@ -31,17 +24,9 @@ $$;
 
 create function pg_temp.complete(input_player_id uuid, input_answers jsonb)
 returns text language sql as $$
-  select pg_temp.act_as(input_player_id);
+  select pg_temp.act(input_player_id);
   select status from public.complete_levelling(input_answers);
 $$;
-
-create function pg_temp.check(input_ok boolean, input_label text)
-returns void language plpgsql as $$
-begin
-  if input_ok is distinct from true then
-    raise exception 'FAILED: %', input_label;
-  end if;
-end $$;
 
 do $$
 declare
@@ -99,19 +84,19 @@ begin
   raise notice 'CHECK 1 ok: needs_levelling';
 
   -- ── 2. get_my_levelling ───────────────────────────────────────────────────
-  perform pg_temp.act_as(v_p[1]);
+  perform pg_temp.act(v_p[1]);
   select * into v_row from public.get_my_levelling();
   perform pg_temp.check(
     not v_row.needs_levelling and v_row.playtomic_level = 2.3 and v_row.questions_open, '2a: level on file');
-  perform pg_temp.act_as(v_p[8]);
+  perform pg_temp.act(v_p[8]);
   select * into v_row from public.get_my_levelling();
   perform pg_temp.check(
     v_row.needs_levelling and v_row.playtomic_level is null and not v_row.questions_open,
     '2b: no level, and no prompt');
-  perform pg_temp.act_as(v_p[2]);
+  perform pg_temp.act(v_p[2]);
   select * into v_row from public.get_my_levelling();
   perform pg_temp.check(v_row.needs_levelling, '2c: played night, no level');
-  perform pg_temp.act_as(gen_random_uuid());
+  perform pg_temp.act(gen_random_uuid());
   select * into v_row from public.get_my_levelling();
   perform pg_temp.check(
     not v_row.needs_levelling and v_row.playtomic_level is null and not v_row.questions_open,
@@ -230,7 +215,7 @@ begin
     (select mm_rating is null and playtomic_level = 2.3 from public.players where id = v_p[1])
     and not exists (select 1 from public.rating_events where player_id = v_p[1]),
     '8l: rating and profile untouched');
-  perform pg_temp.act_as(v_p[1]);
+  perform pg_temp.act(v_p[1]);
   select * into v_row from public.get_my_levelling();
   perform pg_temp.check(not v_row.needs_levelling and not v_row.questions_open, '8m: prompt closed');
   perform pg_temp.check(pg_temp.complete(v_p[1], pg_temp.answers()) = 'already_levelled', '8n: once only');
@@ -259,7 +244,7 @@ begin
 
   -- ── 9. Reset guard in update_my_profile (C-7) ─────────────────────────────
   -- Levelled, no played night: the profile level changes, the start stands.
-  perform pg_temp.act_as(v_p[8]);
+  perform pg_temp.act(v_p[8]);
   perform public.update_my_profile('{"playtomic_level": 3.1}');
   perform pg_temp.check(
     (select playtomic_level = 3.1 and mm_rating = 1.0 from public.players where id = v_p[8])
@@ -267,7 +252,7 @@ begin
     '9a: levelled start stands');
 
   -- Answers only, no start (8a): today's reset.
-  perform pg_temp.act_as(v_p[1]);
+  perform pg_temp.act(v_p[1]);
   perform public.update_my_profile('{"playtomic_level": 2.8}');
   perform pg_temp.check(
     (select mm_rating = 2.8 and mm_sigma = 0.7 from public.players where id = v_p[1])
@@ -307,13 +292,13 @@ begin
   -- Levelled with a played night since: today's reset.
   insert into public.rating_events (kind, player_id, prior_mu, prior_sigma, proposed_delta, applied_delta, breakdown)
   values ('tournament', v_p[9], 1.5, 1.0, 0.2, 0.2, '[]');
-  perform pg_temp.act_as(v_p[9]);
+  perform pg_temp.act(v_p[9]);
   perform public.update_my_profile('{"playtomic_level": 2.4}');
   perform pg_temp.check(
     (select mm_rating = 2.4 from public.players where id = v_p[9]),
     '9d: played night resets');
   -- No level and no mm_rating: the prior falls back to 0 (prior_mu is NOT NULL).
-  perform pg_temp.act_as(v_p[7]);
+  perform pg_temp.act(v_p[7]);
   perform public.update_my_profile('{"playtomic_level": 2.0}');
   perform pg_temp.check(
     (select prior_mu = 0 from public.rating_events where player_id = v_p[7] and kind = 'self_reset'),
@@ -325,7 +310,7 @@ begin
   returning id into v_team;
   insert into public.registrations (tournament_id, player_id, status, team_id)
   values (v_team_t, v_p[10], 'registered', v_team);
-  perform pg_temp.act_as(v_p[10]);
+  perform pg_temp.act(v_p[10]);
   perform public.update_my_profile('{"playtomic_level": 3.3}');
   perform pg_temp.check(
     (select playtomic_level = 3.3 and mm_rating = 2.0 from public.players where id = v_p[10])
@@ -338,20 +323,20 @@ begin
   raise notice 'CHECK 9 ok: reset guard';
 
   -- ── 10. RLS: members read no levelling row, not even their own ───────────
-  perform pg_temp.act_as(v_p[8]);
+  perform pg_temp.act(v_p[8]);
   set local role authenticated;
   select count(*) into v_count from public.player_levelling;
   reset role;
   perform pg_temp.check(v_count = 0, '10a: member reads nothing');
 
-  perform pg_temp.act_as(v_p[14], 'admin');
+  perform pg_temp.act(v_p[14], true);
   set local role authenticated;
   select count(*) into v_count from public.player_levelling where player_id = any(v_p);
   reset role;
   perform pg_temp.check(v_count = 10, '10b: admin reads all (' || v_count || ')');
 
   v_err := null;
-  perform pg_temp.act_as(v_p[1]);
+  perform pg_temp.act(v_p[1]);
   set local role authenticated;
   begin
     insert into public.player_levelling (player_id, years_playing, frequency, lessons, racket_sports,
@@ -386,7 +371,7 @@ begin
   insert into public.rating_events (kind, player_id, prior_mu, prior_sigma, proposed_delta, applied_delta, breakdown)
   values ('tournament', v_p[3], 2.0, 1.0, 0.2, 0.2, '[]');
 
-  perform pg_temp.act_as(v_p[1]);
+  perform pg_temp.act(v_p[1]);
   v_err := null;
   begin
     perform public.admin_update_player(v_p[1], '{"playtomic_level": 2.5}');
@@ -394,7 +379,7 @@ begin
   end;
   perform pg_temp.check(v_err like 'unauthorized%', '11a: members refused');
 
-  perform pg_temp.act_as(v_p[1], 'admin');
+  perform pg_temp.act(v_p[1], true);
   perform pg_temp.check(public.admin_update_player(v_p[1], '{"playtomic_level": "2.5"}'), '11b: saved');
   select * into v_row from public.rating_events where player_id = v_p[1] and kind = 'admin_edit';
   perform pg_temp.check(

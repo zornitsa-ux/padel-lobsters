@@ -109,7 +109,7 @@ status, now, finished } ] }`, with `now` an ISO instant with offset. At least:
 - **Client:** a vitest suite runs every case through `isEventFinished`, with
   `process.env.TZ = 'Europe/Amsterdam'` set at the top of the file (the
   client parses the start in local time).
-- **Database:** `supabase/tests/event_finished.sh` inserts each case as a
+- **Database:** `supabase/tests/event_clock.sh` inserts each case as a
   tournament inside one rolled-back transaction and checks
   `private.event_finished(id, now)`.
 
@@ -331,7 +331,7 @@ export function isEventLocked({ tournament, now }): boolean // no date: locked
 
 - Shared cases: `supabase/tests/event_locked_cases.json`, run through
   `isEventLocked` (vitest, `TZ = Europe/Amsterdam`) and through
-  `private.event_locked` (`supabase/tests/event_locked.sh`), as C-4.
+  `private.event_locked` (`supabase/tests/event_clock.sh`), as C-4.
 - `registrationClosesLine` (`registrationCloses.ts`): "Registration closes
   <day>, <time>" before the lock, "Registration closed" from it.
 - `isOfferOpen({ transfer, tournaments, now })` (`transferStatus.ts`): a

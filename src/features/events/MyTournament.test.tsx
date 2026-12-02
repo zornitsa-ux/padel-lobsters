@@ -4,6 +4,7 @@ import { render, screen, cleanup, within } from '@testing-library/react'
 import type { NormalisedTournament } from '../../lib/normalise'
 import type { EventPhase } from './eventPhase'
 import { mkMatch, mkRegistration } from '../../test/factories'
+import { atLock } from '../../test/clock'
 
 const mockRegisterPlayer = vi.fn()
 const mockUpdateRegistration = vi.fn()
@@ -227,16 +228,16 @@ describe('MyTournament — closed from the lock (EV-D12)', () => {
   afterEach(() => vi.useRealTimers())
 
   it('offers no signup or waitlist, and says registration closed', () => {
+    const event = { date: '2099-06-01', time: '19:00' }
     vi.useFakeTimers({ toFake: ['Date'] })
-    // 07:00 on the event day, 12 hours before its 19:00 start.
-    vi.setSystemTime(new Date(2099, 5, 1, 7))
+    vi.setSystemTime(atLock({ tournament: event }))
     mockPhase = 'open'
     for (const status of ['not_registered', 'waitlist'] as const) {
       registrations =
         status === 'waitlist'
           ? [mkRegistration({ id: 'r1', playerId: 'p1', status: 'waitlist' })]
           : [mkRegistration({ id: 'r1', playerId: 'someone-else', status: 'registered' })]
-      renderMyTournament({ date: '2099-06-01', time: '19:00' })
+      renderMyTournament(event)
       expect(screen.getByText(/registration closed 12 hours before the start/i)).not.toBeNull()
       expect(screen.queryByRole('button', { name: /register|waitlist/i })).toBeNull()
       cleanup()

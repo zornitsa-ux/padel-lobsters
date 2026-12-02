@@ -71,7 +71,6 @@ async function addPastResult({ undo, players }: { undo: Undo; players: CreatedPl
   const [member, partner, x, y] = players
   const past = await makeEvent({ undo, name: `E2E past ${Date.now()}`, daysAhead: -7 })
   await registerPlayers({ eventId: past.id, playerIds: players.map((p) => p.id) })
-  await sql`update tournaments set status = 'completed' where id = ${past.id}`
   const { error } = await admin.from('matches').insert({
     tournament_id: past.id,
     round: 1,

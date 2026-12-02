@@ -3,33 +3,13 @@
 --
 -- Invented players only. One transaction, rolled back.
 --
---   docker exec -i supabase_db_padel-lobsters \
---     psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q \
---     < supabase/tests/replace_no_show.sql
+--   cat supabase/tests/_helpers.sql supabase/tests/replace_no_show.sql | docker exec -i \
+--     supabase_db_padel-lobsters psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q
 -- ============================================================================
 
 begin;
 
 set local client_min_messages = notice;
-
-create function pg_temp.act(input_player uuid, input_role text default null) returns void
-language plpgsql as $$
-begin
-  perform set_config('request.jwt.claims', json_build_object(
-    'sub', input_player, 'role', 'authenticated',
-    'app_metadata', case when input_role is null then '{}'::json else json_build_object('role', input_role) end
-  )::text, true);
-end $$;
-
-create function pg_temp.player(input_name text, input_status text default 'active') returns uuid
-language plpgsql as $$
-declare v_id uuid;
-begin
-  insert into public.players(name, email, playtomic_level, gender, status, role)
-  values (input_name, lower(replace(input_name, ' ', '.')) || '@example.test', 3, 'f', input_status, 'player')
-  returning id into v_id;
-  return v_id;
-end $$;
 
 create function pg_temp.event(input_format text default 'lobster_matching', input_entry text default 'individual')
 returns uuid
@@ -70,14 +50,6 @@ language sql as $$
   select * from public.admin_replace_player(input_event, input_out, input_in, input_guest)
 $$;
 
-create function pg_temp.check(input_ok boolean, input_label text) returns void
-language plpgsql as $$
-begin
-  if input_ok is distinct from true then
-    raise exception 'FAILED: %', input_label;
-  end if;
-end $$;
-
 create function pg_temp.refused(input_status text, input_expected text, input_label text) returns void
 language sql as $$
   select pg_temp.check(input_status = input_expected,
@@ -95,9 +67,9 @@ declare
   v_admin uuid := pg_temp.player('Replace Admin');
   v_p uuid[] := array[]::uuid[];
   v_member uuid := pg_temp.player('Replace Member');
-  v_deleted uuid := pg_temp.player('Replace Deleted', 'deleted');
-  v_placeholder uuid := pg_temp.player('Replace Placeholder', 'placeholder');
-  v_inactive uuid := pg_temp.player('Replace Inactive', 'inactive');
+  v_deleted uuid := pg_temp.player('Replace Deleted', input_status => 'deleted');
+  v_placeholder uuid := pg_temp.player('Replace Placeholder', input_status => 'placeholder');
+  v_inactive uuid := pg_temp.player('Replace Inactive', input_status => 'inactive');
   v_waiting uuid := pg_temp.player('Replace Waiting');
   v_cancelled uuid := pg_temp.player('Replace Cancelled');
   v_bench uuid := pg_temp.player('Replace Bench');
@@ -141,7 +113,7 @@ begin
   exception when raise_exception then
     perform pg_temp.check(sqlerrm like 'unauthorized%', 'R1: refused with ' || sqlerrm);
   end;
-  perform pg_temp.act(v_admin, 'admin');
+  perform pg_temp.act(v_admin, true);
 
   -- R2: exactly one of a member or a guest name.
   select * into v_r from pg_temp.replace(v_event, v_p[1]);

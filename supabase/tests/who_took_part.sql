@@ -6,39 +6,11 @@
 --
 -- Invented players only. One transaction, rolled back.
 --
---   docker exec -i supabase_db_padel-lobsters \
---     psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q \
---     < supabase/tests/who_took_part.sql
+--   cat supabase/tests/_helpers.sql supabase/tests/who_took_part.sql | docker exec -i \
+--     supabase_db_padel-lobsters psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q
 -- ============================================================================
 
 begin;
-
-create function pg_temp.player(input_name text, input_role player_role default 'player') returns uuid
-language plpgsql as $$
-declare v_id uuid;
-begin
-  insert into public.players(name, email, playtomic_level, gender, status, role)
-  values (input_name, lower(replace(input_name, ' ', '.')) || '@example.test', 3, 'f', 'active', input_role)
-  returning id into v_id;
-  return v_id;
-end $$;
-
-create function pg_temp.act(input_player uuid, input_admin boolean) returns void
-language plpgsql as $$
-begin
-  perform set_config('request.jwt.claims', json_build_object(
-    'sub', input_player, 'role', 'authenticated',
-    'app_metadata', case when input_admin then json_build_object('role', 'admin') else '{}'::json end
-  )::text, true);
-end $$;
-
-create function pg_temp.check(input_ok boolean, input_label text) returns void
-language plpgsql as $$
-begin
-  if input_ok is distinct from true then
-    raise exception 'FAILED: %', input_label;
-  end if;
-end $$;
 
 do $$
 declare

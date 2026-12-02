@@ -6,23 +6,13 @@
 -- with SET CONSTRAINTS after each step, because a rollback never reaches the
 -- commit where they would otherwise fire.
 --
---   docker exec -i supabase_db_padel-lobsters \
---     psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q \
---     < supabase/tests/team_events.sql
+--   cat supabase/tests/_helpers.sql supabase/tests/team_events.sql | docker exec -i \
+--     supabase_db_padel-lobsters psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q
 -- ============================================================================
 
 begin;
 
 set local client_min_messages = notice;
-
-create function pg_temp.act(input_player uuid, input_admin boolean) returns void
-language plpgsql as $$
-begin
-  perform set_config('request.jwt.claims', json_build_object(
-    'sub', input_player, 'role', 'authenticated',
-    'app_metadata', case when input_admin then json_build_object('role', 'admin') else '{}'::json end
-  )::text, true);
-end $$;
 
 -- A finished levelling (signup revamp C-1), so the gate (S3) lets them in.
 create function pg_temp.level(input_player uuid) returns void

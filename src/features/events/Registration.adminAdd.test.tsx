@@ -2,7 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import type { NormalisedTournament } from '../../lib/normalise'
+import { mkTournament } from '../../test/factories'
+import { beforeLock } from '../../test/clock'
 
 const mockRegisterPlayer = vi.fn()
 const mockConfirm = vi.fn()
@@ -51,23 +52,7 @@ vi.mock('../settings/useSettings', () => ({ useSettings: () => ({ data: { whatsa
 const Registration = (await import('./Registration')).default
 const adminLevel = await import('../../test/adminLevelMock')
 
-const tournament = {
-  id: 't1',
-  name: 'Friday Padel',
-  date: '2026-12-01',
-  time: '19:00',
-  location: 'Padel Inc',
-  status: 'upcoming',
-  format: 'lobster_matching',
-  entryMode: 'individual',
-  notes: '',
-  maxPlayers: 8,
-  duration: 90,
-  courts: [],
-  totalPrice: 0,
-  tikkieLink: '',
-  genderMode: 'mixed',
-} as unknown as NormalisedTournament
+const tournament = mkTournament({ date: '2026-12-01' })
 
 const pick = ({ name }: { name: RegExp }) => {
   render(
@@ -92,9 +77,9 @@ beforeEach(() => {
   adminLevel.resetAdminLevelMock()
   mockConfirm.mockResolvedValue(true)
   mockRegisterPlayer.mockResolvedValue({ regId: 'r1', status: 'registered' })
-  // The day before, so the list is open: it locks at 07:00 on the day (EV-D12).
+  // Before the lock (EV-D12), so the list is open.
   vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date(2026, 10, 30, 12))
+  vi.setSystemTime(beforeLock({ tournament }))
 })
 afterEach(() => {
   cleanup()

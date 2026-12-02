@@ -5,7 +5,7 @@ import { renderHookWithClient } from '../../test/renderWithClient'
 import { oscarKeys } from './oscarKeys'
 import { useOscarResults } from './useOscarResults'
 import { useOscarsSession } from './useOscarsSession'
-import type { NormalisedTournament } from '../../lib/normalise'
+import { mkTournament } from '../../test/factories'
 
 // Mocked at the api boundary (not at useOscarsSessionRow / useOscarResults) so
 // the real query hooks run and the assertions below exercise the cache keys
@@ -67,27 +67,15 @@ const mockLoadCategories = vi.mocked(loadCategories)
 const mockGetMyVotes = vi.mocked(getMyVotes)
 const mockGetResults = vi.mocked(getResults)
 
-const tournament: NormalisedTournament = {
-  id: 't1',
+const tournament = mkTournament({
   name: 'Summer Open',
   date: '2026-07-01',
   time: '18:00',
   location: 'Amsterdam',
   status: 'completed',
   format: 'americano',
-  notes: '',
   maxPlayers: 16,
-  duration: 90,
-  courts: [],
-  totalPrice: 0,
-  tikkieLink: '',
-  genderMode: 'mixed',
-  completedAt: null,
-  resultsSharedAt: null,
-  rafflePublishedAt: null,
-  entryMode: 'individual',
-  startingCourtsPublishedAt: null,
-}
+})
 
 const sessionRow = {
   id: 's1',

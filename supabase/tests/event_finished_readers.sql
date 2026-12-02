@@ -5,38 +5,18 @@
 -- Invented players only. One transaction, rolled back. Deferred team checks
 -- are forced with SET CONSTRAINTS, since a rollback never reaches commit.
 --
---   docker exec -i supabase_db_padel-lobsters \
---     psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q \
---     < supabase/tests/event_finished_readers.sql
+--   cat supabase/tests/_helpers.sql supabase/tests/event_finished_readers.sql | docker exec -i \
+--     supabase_db_padel-lobsters psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q
 -- ============================================================================
 
 begin;
 
 set local client_min_messages = notice;
 
-create function pg_temp.act(input_player uuid, input_admin boolean) returns void
-language plpgsql as $$
-begin
-  perform set_config('request.jwt.claims', json_build_object(
-    'sub', input_player, 'role', 'authenticated',
-    'app_metadata', case when input_admin then json_build_object('role', 'admin') else '{}'::json end
-  )::text, true);
-end $$;
-
 create function pg_temp.nobody() returns void
 language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', '', true);
-end $$;
-
-create function pg_temp.player(input_name text, input_role player_role default 'player') returns uuid
-language plpgsql as $$
-declare v_id uuid;
-begin
-  insert into public.players(name, email, playtomic_level, gender, status, role)
-  values (input_name, lower(replace(input_name, ' ', '.')) || '@example.test', 3, 'f', 'active', input_role)
-  returning id into v_id;
-  return v_id;
 end $$;
 
 -- input_time null: the current Amsterdam time, so the event has just started.
@@ -75,14 +55,6 @@ language sql as $$
   insert into public.registrations(tournament_id, player_id, status, payment_status, payment_method)
   values (input_tournament, input_player, 'registered', 'unpaid', '');
 $$;
-
-create function pg_temp.check(input_ok boolean, input_label text) returns void
-language plpgsql as $$
-begin
-  if input_ok is distinct from true then
-    raise exception 'FAILED: %', input_label;
-  end if;
-end $$;
 
 do $$
 declare

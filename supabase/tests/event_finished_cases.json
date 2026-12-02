@@ -1,5 +1,5 @@
 {
-  "about": "When an event is finished (docs/event-system DESIGN §2, CONTRACTS C-4). Read by the client's unit test and by supabase/tests/event_finished.sh. Start: date + time in Europe/Amsterdam, a missing, blank or unreadable time meaning 19:00 (HH:MM and HH.MM are read). End: start + duration minutes, a missing duration meaning 90. Finished: status 'completed', or now at or after the end. No date: never finished by the clock.",
+  "about": "When an event is finished (docs/event-system DESIGN §2, CONTRACTS C-4). Read by the client's unit test and by supabase/tests/event_clock.sh. Start: date + time in Europe/Amsterdam, a missing, blank or unreadable time meaning 19:00 (HH:MM and HH.MM are read). End: start + duration minutes, a missing duration meaning 90. Finished: status 'completed', or now at or after the end. No date: never finished by the clock.",
   "cases": [
     {
       "name": "at the start",

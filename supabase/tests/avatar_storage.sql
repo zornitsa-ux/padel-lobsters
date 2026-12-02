@@ -8,9 +8,8 @@
 --
 -- Invented players only. One transaction, rolled back.
 --
---   docker exec -i supabase_db_padel-lobsters \
---     psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q \
---     < supabase/tests/avatar_storage.sql
+--   cat supabase/tests/_helpers.sql supabase/tests/avatar_storage.sql | docker exec -i \
+--     supabase_db_padel-lobsters psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q
 -- ============================================================================
 
 begin;
@@ -18,7 +17,7 @@ begin;
 -- What the Storage API sets before its own deletes.
 set local storage.allow_delete_query = 'true';
 
-create function pg_temp.player(input_name text, input_avatar text default '',
+create function pg_temp.avatar_player(input_name text, input_avatar text default '',
                                input_role player_role default 'player') returns uuid
 language plpgsql as $$
 declare v_id uuid;
@@ -30,35 +29,17 @@ begin
   return v_id;
 end $$;
 
-create function pg_temp.act(input_player uuid, input_admin boolean default false) returns void
-language plpgsql as $$
-begin
-  perform set_config('request.jwt.claims', json_build_object(
-    'sub', input_player, 'role', 'authenticated',
-    'app_metadata', case when input_admin then json_build_object('role', 'admin') else '{}'::json end
-  )::text, true);
-end $$;
-
-create function pg_temp.check(input_ok boolean, input_label text) returns void
-language plpgsql as $$
-begin
-  if not coalesce(input_ok, false) then
-    raise exception 'FAIL: %', input_label;
-  end if;
-  raise notice 'ok: %', input_label;
-end $$;
-
 create temp table ids(key text primary key, id uuid);
 grant select on ids to authenticated;
 
 insert into ids values
-  ('ada', pg_temp.player('Ada Avatar',
+  ('ada', pg_temp.avatar_player('Ada Avatar',
      'http://127.0.0.1:54321/storage/v1/object/public/avatars/player-1700000000-ada.webp?v=1')),
-  ('ben', pg_temp.player('Ben Avatar',
+  ('ben', pg_temp.avatar_player('Ben Avatar',
      'https://x.supabase.co/storage/v1/object/public/avatars/player-1700000000-ben.webp')),
-  ('cleo', pg_temp.player('Cleo Avatar')),
-  ('eve', pg_temp.player('Eve Avatar')),
-  ('admin', pg_temp.player('Ann Admin', '', 'admin'));
+  ('cleo', pg_temp.avatar_player('Cleo Avatar')),
+  ('eve', pg_temp.avatar_player('Eve Avatar')),
+  ('admin', pg_temp.avatar_player('Ann Admin', '', 'admin'));
 
 insert into storage.objects (bucket_id, name)
 select 'avatars', n from (values

@@ -1,5 +1,5 @@
 {
-  "about": "When an event is locked (docs/event-system DESIGN Principles, CONTRACTS C-9, EV-D12). Read by the client's unit test and by supabase/tests/event_locked.sh. Start: date + time in Europe/Amsterdam, a missing or blank time meaning 19:00 (HH:MM and HH.MM are read). Locked: now at or after start minus 12 hours. No date: locked.",
+  "about": "When an event is locked (docs/event-system DESIGN Principles, CONTRACTS C-9, EV-D12). Read by the client's unit test and by supabase/tests/event_clock.sh. Start: date + time in Europe/Amsterdam, a missing or blank time meaning 19:00 (HH:MM and HH.MM are read). Locked: now at or after start minus 12 hours. No date: locked.",
   "cases": [
     {
       "name": "a day before the lock",

@@ -4,6 +4,8 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 import { levellingState, refreshLevelling, resetLevellingMock } from '../../test/levellingMock'
 import { MemoryRouter } from 'react-router-dom'
 import type { NormalisedTournament } from '../../lib/normalise'
+import { mkTournament } from '../../test/factories'
+import { atLock, beforeLock } from '../../test/clock'
 
 /* ════════════════════════════════════════════════════════════════════════════
    The Info tab is about the event and only the event.
@@ -71,25 +73,7 @@ const allRegistered = () =>
 let registrations: unknown[] = allRegistered()
 let transfers: unknown[] = []
 
-const baseTournament = {
-  id: 't1',
-  name: 'Friday Padel',
-  date: '2026-07-29',
-  time: '19:00',
-  location: 'Padel Inc',
-  status: 'active',
-  format: 'lobster_matching',
-  notes: 'Bring water',
-  maxPlayers: 8,
-  duration: 90,
-  courts: [],
-  totalPrice: 0,
-  tikkieLink: '',
-  genderMode: 'mixed',
-  completedAt: null,
-  resultsSharedAt: null,
-  rafflePublishedAt: null,
-} as unknown as NormalisedTournament
+const baseTournament = mkTournament({ status: 'active', notes: 'Bring water' })
 
 function renderInfo({
   isAdmin = false,
@@ -127,10 +111,9 @@ beforeEach(() => {
   resetLevellingMock()
   registrations = allRegistered()
   transfers = []
-  // The day before the event, before its lock (07:00 on the day, EV-D12):
-  // the list is still open.
+  // Before the lock (EV-D12), so the list is still open.
   vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date(2026, 6, 28, 12))
+  vi.setSystemTime(beforeLock({ tournament: baseTournament }))
 })
 afterEach(() => {
   cleanup()
@@ -295,8 +278,7 @@ describe('Info tab — players sign themselves up here', () => {
 
 describe('Info tab — the lock (EV-D12)', () => {
   const withoutViewer = () => allRegistered().filter((r) => r.playerId !== 'p0')
-  // 07:00 on the event day, 12 hours before its 19:00 start.
-  const atTheLock = () => vi.setSystemTime(new Date(2026, 6, 29, 7))
+  const atTheLock = () => vi.setSystemTime(atLock({ tournament: baseTournament }))
 
   it('says when registration closes', () => {
     renderInfo()
@@ -375,7 +357,7 @@ describe('Info tab — the lock (EV-D12)', () => {
 })
 
 describe('Info tab — Replace from the lock (EV14)', () => {
-  const atTheLock = () => vi.setSystemTime(new Date(2026, 6, 29, 7))
+  const atTheLock = () => vi.setSystemTime(atLock({ tournament: baseTournament }))
   afterEach(() => {
     mockMatches = []
   })

@@ -4,9 +4,8 @@
 -- Invented players only. One transaction, rolled back. Deferred team checks
 -- are forced with SET CONSTRAINTS, since a rollback never reaches commit.
 --
---   docker exec -i supabase_db_padel-lobsters \
---     psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q \
---     < supabase/tests/account_deletion.sql
+--   cat supabase/tests/_helpers.sql supabase/tests/account_deletion.sql | docker exec -i \
+--     supabase_db_padel-lobsters psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q
 -- ============================================================================
 
 begin;
@@ -15,7 +14,7 @@ set local client_min_messages = notice;
 
 -- A signed-in caller. input_code_age: seconds since an email-code sign-in,
 -- or null for none; input_method lets a password sign-in stand in.
-create function pg_temp.act(input_player uuid, input_admin boolean,
+create function pg_temp.act_signed_in(input_player uuid, input_admin boolean,
                             input_code_age integer default 30, input_method text default 'otp')
 returns void language plpgsql as $$
 begin
@@ -29,7 +28,7 @@ begin
   )::text, true);
 end $$;
 
-create function pg_temp.player(input_name text, input_role player_role default 'player') returns uuid
+create function pg_temp.profile_player(input_name text, input_role player_role default 'player') returns uuid
 language plpgsql as $$
 declare v_id uuid;
 begin
@@ -54,14 +53,6 @@ begin
           input_status)
   returning id into v_id;
   return v_id;
-end $$;
-
-create function pg_temp.check(input_ok boolean, input_label text) returns void
-language plpgsql as $$
-begin
-  if input_ok is distinct from true then
-    raise exception 'FAILED: %', input_label;
-  end if;
 end $$;
 
 create function pg_temp.raises(input_sql text, input_message text) returns boolean
@@ -92,28 +83,28 @@ end $$;
 
 do $$
 declare
-  v_admin uuid := pg_temp.player('Ada Testadmin', 'admin');
-  v_admin2 uuid := pg_temp.player('Abe Testadmin', 'admin');
-  v_m uuid := pg_temp.player('Marlowe Testcase');
-  v_y uuid := pg_temp.player('Yuki Testcase');
-  v_w uuid := pg_temp.player('Wren Testcase');
-  v_x uuid := pg_temp.player('Xavi Testcase');
-  v_al uuid := pg_temp.player('Al Testcase');
-  v_live uuid := pg_temp.player('Livia Testcase');
-  v_a uuid := pg_temp.player('Ana Teamtest');
-  v_b uuid := pg_temp.player('Bo Teamtest');
-  v_c uuid := pg_temp.player('Cy Teamtest');
-  v_d uuid := pg_temp.player('Di Teamtest');
-  v_e uuid := pg_temp.player('Ed Teamtest');
-  v_f uuid := pg_temp.player('Flo Teamtest');
+  v_admin uuid := pg_temp.profile_player('Ada Testadmin', 'admin');
+  v_admin2 uuid := pg_temp.profile_player('Abe Testadmin', 'admin');
+  v_m uuid := pg_temp.profile_player('Marlowe Testcase');
+  v_y uuid := pg_temp.profile_player('Yuki Testcase');
+  v_w uuid := pg_temp.profile_player('Wren Testcase');
+  v_x uuid := pg_temp.profile_player('Xavi Testcase');
+  v_al uuid := pg_temp.profile_player('Al Testcase');
+  v_live uuid := pg_temp.profile_player('Livia Testcase');
+  v_a uuid := pg_temp.profile_player('Ana Teamtest');
+  v_b uuid := pg_temp.profile_player('Bo Teamtest');
+  v_c uuid := pg_temp.profile_player('Cy Teamtest');
+  v_d uuid := pg_temp.profile_player('Di Teamtest');
+  v_e uuid := pg_temp.profile_player('Ed Teamtest');
+  v_f uuid := pg_temp.profile_player('Flo Teamtest');
   v_t0 uuid; v_t1 uuid; v_t2 uuid; v_tl uuid; v_tt uuid;
   v_league uuid; v_lt uuid; v_lt_al uuid;
   v_item integer;
   v_item2 integer;
   v_team1 uuid; v_team2 uuid; v_team3 uuid; v_team4 uuid;
   v_tt2 uuid;
-  v_g uuid := pg_temp.player('Gus Teamtest');
-  v_h uuid := pg_temp.player('Hal Teamtest');
+  v_g uuid := pg_temp.profile_player('Gus Teamtest');
+  v_h uuid := pg_temp.profile_player('Hal Teamtest');
   v_match uuid;
   v_r record;
   v_counts_before text;
@@ -133,7 +124,7 @@ begin
   values ('tournament', v_t0, v_m, 3, 0.7, 0.1, 0.1, '[]');
 
   v_t1 := pg_temp.event('Next test', 10, 2);
-  perform pg_temp.act(v_admin, true);
+  perform pg_temp.act_signed_in(v_admin, true);
   perform public.register_for_tournament(v_t1, v_m);
   perform public.register_for_tournament(v_t1, v_y);
   perform public.register_for_tournament(v_t1, v_w);
@@ -143,7 +134,7 @@ begin
 
   v_t2 := pg_temp.event('Transfer test', 12, 8);
   perform public.register_for_tournament(v_t2, v_y);
-  perform pg_temp.act(v_y, false);
+  perform pg_temp.act_signed_in(v_y, false);
   select * into v_r from public.create_transfer(v_m, v_t2, v_y);
   perform pg_temp.check(v_r.status = 'ok', 'fixture: transfer to M pending, got ' || coalesce(v_r.status, 'null'));
 
@@ -157,7 +148,7 @@ begin
   -- Today is past the lock (EV12) for most of the day, so no signup path takes it.
   insert into public.registrations(tournament_id, player_id, status, payment_status)
   values (v_tl, v_live, 'registered', 'unpaid');
-  perform pg_temp.act(v_admin, true);
+  perform pg_temp.act_signed_in(v_admin, true);
 
   insert into public.leagues(name, status) values ('League test', 'group_stage') returning id into v_league;
   insert into public.league_teams(league_id, division, player1_id, player2_id, team_name, experience_level)
@@ -183,22 +174,22 @@ begin
     into v_counts_before;
 
   -- ── Refusals ──────────────────────────────────────────────────────────────
-  perform pg_temp.act(v_m, false, null);
+  perform pg_temp.act_signed_in(v_m, false, null);
   perform pg_temp.check((select status from public.delete_my_account()) = 'code_required', 'R1: no code');
-  perform pg_temp.act(v_m, false, 900);
+  perform pg_temp.act_signed_in(v_m, false, 900);
   perform pg_temp.check((select status from public.delete_my_account()) = 'code_required', 'R2: stale code');
-  perform pg_temp.act(v_m, false, 30, 'password');
+  perform pg_temp.act_signed_in(v_m, false, 30, 'password');
   perform pg_temp.check((select status from public.delete_my_account()) = 'code_required', 'R3: password sign-in');
-  perform pg_temp.act(v_admin2, true);
+  perform pg_temp.act_signed_in(v_admin2, true);
   perform pg_temp.check((select status from public.delete_my_account()) = 'admin_must_step_down', 'R4: admin self');
-  perform pg_temp.act(v_admin, true);
+  perform pg_temp.act_signed_in(v_admin, true);
   perform pg_temp.check((select status from public.admin_delete_account(v_admin2)) = 'admin_must_step_down', 'R5: admin target');
   perform pg_temp.check((select status from public.admin_delete_account(v_admin)) = 'cannot_delete_self', 'R6: admin deletes self');
   perform pg_temp.check((select status from public.admin_delete_account(gen_random_uuid())) = 'not_found', 'R7: unknown');
-  perform pg_temp.act(v_live, false);
+  perform pg_temp.act_signed_in(v_live, false);
   perform pg_temp.check((select status from public.delete_my_account()) = 'in_live_event', 'R8: live event');
   perform pg_temp.check((public.get_my_deletion_summary() ->> 'in_live_event')::boolean, 'R8: summary says live');
-  perform pg_temp.act(v_m, false);
+  perform pg_temp.act_signed_in(v_m, false);
   perform pg_temp.check(pg_temp.raises('select public.admin_delete_account(''' || v_y || ''')',
                                        'unauthorized: admin required'), 'R9: member uses the admin RPC');
   raise notice 'refusals ok';
@@ -263,16 +254,16 @@ begin
   raise notice 'ratings ok';
 
   -- ── The leftover token ────────────────────────────────────────────────────
-  perform pg_temp.act(v_m, false);
+  perform pg_temp.act_signed_in(v_m, false);
   perform pg_temp.check(pg_temp.raises('select public.update_my_profile(''{"name":"Back Again","phone":"0611111111"}'')',
                                        'player_deleted'), 'L1: profile write refused');
-  perform pg_temp.act(v_admin, true);
+  perform pg_temp.act_signed_in(v_admin, true);
   select * into v_r from public.register_for_tournament(v_t2, v_m);
   perform pg_temp.check(v_r.status not in ('registered', 'waitlist'), 'L2a: registering a deleted player, got ' || v_r.status);
   perform pg_temp.check(pg_temp.raises(format(
     'insert into public.registrations(tournament_id, player_id, status) values (%L, %L, ''waitlist'')', v_t2, v_m),
     'player_deleted'), 'L2b: any insert of a deleted player''s spot');
-  perform pg_temp.act(v_y, false);
+  perform pg_temp.act_signed_in(v_y, false);
   select * into v_r from public.create_transfer(v_m, v_t2, v_y);
   perform pg_temp.check(v_r.status <> 'ok', 'L3a: transfer to a deleted player, got ' || v_r.status);
   perform pg_temp.check(pg_temp.raises(format(
@@ -298,10 +289,10 @@ begin
   perform pg_temp.check(public.before_user_created_hook(jsonb_build_object('user', jsonb_build_object(
                           'user_metadata', jsonb_build_object('name', 'Anonymous Octopus #3'))))
                         #>> '{error,message}' = 'Please enter your own name.', 'N1: signup refuses');
-  perform pg_temp.act(v_y, false);
+  perform pg_temp.act_signed_in(v_y, false);
   perform pg_temp.check(pg_temp.raises('select public.update_my_profile(''{"name":"Yuki anonymous"}'')',
                                        'reserved_name'), 'N2: profile refuses any name with anonymous');
-  perform pg_temp.act(v_admin, true);
+  perform pg_temp.act_signed_in(v_admin, true);
   perform pg_temp.check(pg_temp.raises(format('select public.admin_update_player(%L, ''{"name":"Anonymous Octopus #3"}'')', v_y),
                                        'reserved_name'), 'N3: admin edit refuses');
   perform pg_temp.check(pg_temp.raises(format(
@@ -311,7 +302,7 @@ begin
   raise notice 'reserved names ok';
 
   -- ── Follow-ups and a short first name ─────────────────────────────────────
-  perform pg_temp.act(v_admin, true);
+  perform pg_temp.act_signed_in(v_admin, true);
   perform pg_temp.check((select status from public.admin_delete_account(v_al)) = 'deleted', 'F1: admin deletes');
   perform pg_temp.check(not exists (select 1 from public.account_deletion_followups where player_id = v_al),
                         'F2: no follow-up for a 2-letter first name');
@@ -329,46 +320,46 @@ begin
 
   -- ── Team events ───────────────────────────────────────────────────────────
   v_tt := pg_temp.event('Team test', 14, 4, 'team');
-  perform pg_temp.act(v_a, false);
+  perform pg_temp.act_signed_in(v_a, false);
   select team_id into v_team1 from public.register_team_for_tournament(v_tt, v_a, v_b, null, false);
-  perform pg_temp.act(v_c, false);
+  perform pg_temp.act_signed_in(v_c, false);
   select team_id into v_team2 from public.register_team_for_tournament(v_tt, v_c, v_d, null, false);
-  perform pg_temp.act(v_e, false);
+  perform pg_temp.act_signed_in(v_e, false);
   select team_id into v_team3 from public.register_team_for_tournament(v_tt, v_e, v_f, null, false);
-  perform pg_temp.act(v_b, false);
+  perform pg_temp.act_signed_in(v_b, false);
   perform public.respond_to_team_invite(v_team1, true);
   perform pg_temp.check((select count(*) from public.registrations where team_id = v_team3 and status = 'waitlist') = 2,
                         'fixture: third team waits');
 
   -- The captain goes: the partner captains, both rows stay.
-  perform pg_temp.act(v_a, false);
+  perform pg_temp.act_signed_in(v_a, false);
   perform pg_temp.check((select status from public.delete_my_account()) = 'deleted', 'T1: captain deletes');
   perform pg_temp.check((select captain_id from public.event_teams where id = v_team1) = v_b
                         and (select count(*) from public.registrations where team_id = v_team1 and status = 'registered') = 2
                         and pg_temp.teams_ok(v_tt), 'T2: partner captains, spot kept');
-  perform pg_temp.act(v_admin, true);
+  perform pg_temp.act_signed_in(v_admin, true);
   perform pg_temp.check((select count(*) from public.admin_list_deletion_followups() where kind = 'event_team') = 1,
                         'T3: team in follow-ups');
 
   -- The new captain can replace the deleted, accepted partner.
-  perform pg_temp.act(v_b, false);
+  perform pg_temp.act_signed_in(v_b, false);
   select * into v_r from public.change_team_partner(v_team1, v_x, null, false);
   perform pg_temp.check(v_r.status = 'changed' and pg_temp.teams_ok(v_tt),
                         'T4: captain replaces the deleted partner, got ' || v_r.status);
-  perform pg_temp.act(v_admin, true);
+  perform pg_temp.act_signed_in(v_admin, true);
   perform pg_temp.check(not exists (select 1 from public.admin_list_deletion_followups() where kind = 'event_team'),
                         'T5: follow-up clears itself');
 
   -- A waitlisted team with a deleted member is still promoted.
-  perform pg_temp.act(v_f, false);
+  perform pg_temp.act_signed_in(v_f, false);
   perform pg_temp.check((select status from public.delete_my_account()) = 'deleted', 'T6: waitlisted partner deletes');
-  perform pg_temp.act(v_admin, true);
+  perform pg_temp.act_signed_in(v_admin, true);
   perform public.admin_cancel_team(v_team2);
   perform pg_temp.check((select count(*) from public.registrations where team_id = v_team3 and status = 'registered') = 2
                         and pg_temp.teams_ok(v_tt), 'T7: team with a deleted member promoted');
 
   -- Both members gone: the team is cancelled.
-  perform pg_temp.act(v_e, false);
+  perform pg_temp.act_signed_in(v_e, false);
   perform pg_temp.check((select status from public.delete_my_account()) = 'deleted', 'T8: second member deletes');
   perform pg_temp.check(not exists (select 1 from public.registrations where team_id = v_team3 and status <> 'cancelled')
                         and (select cancelled_reason from public.event_teams where id = v_team3) = 'account_deleted'
@@ -377,7 +368,7 @@ begin
   -- The captain goes before the partner accepted: the partner never agreed,
   -- so the team is cancelled rather than handed to them.
   v_tt2 := pg_temp.event('Team test two', 15, 4, 'team');
-  perform pg_temp.act(v_g, false);
+  perform pg_temp.act_signed_in(v_g, false);
   select team_id into v_team4 from public.register_team_for_tournament(v_tt2, v_g, v_h, null, false);
   perform pg_temp.check((select accepted_at from public.registrations where team_id = v_team4 and player_id = v_h) is null,
                         'fixture: partner has not accepted');

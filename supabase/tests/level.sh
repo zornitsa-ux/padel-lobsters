@@ -11,23 +11,16 @@
 # ============================================================================
 set -euo pipefail
 
-cases_file="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/level_cases.json"
+dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-docker exec -i supabase_db_padel-lobsters \
-  psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q -v cases="$(cat "$cases_file")" <<'SQL'
+# The shared helpers (_helpers.sql) first, then this test, in one session.
+cat "$dir/_helpers.sql" - <<'SQL' | docker exec -i supabase_db_padel-lobsters \
+  psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q -v cases="$(cat "$dir/level_cases.json")"
 begin;
 
 \o /dev/null
 select set_config('test.level_cases', :'cases', true);
 \o
-
-create function pg_temp.check(input_ok boolean, input_label text)
-returns void language plpgsql as $$
-begin
-  if input_ok is distinct from true then
-    raise exception 'FAILED: %', input_label;
-  end if;
-end $$;
 
 -- What a call gives, as the case file spells it: a number, 'null', or the error.
 create function pg_temp.outcome(input_sql text)
@@ -40,13 +33,6 @@ begin
 exception when raise_exception then
   return sqlerrm;
 end $$;
-
-create function pg_temp.act_as(input_player_id uuid, input_role text default 'member')
-returns void language sql as $$
-  select set_config('request.jwt.claims',
-    json_build_object('sub', input_player_id,
-                      'app_metadata', json_build_object('role', input_role))::text, true);
-$$;
 
 create function pg_temp.same(input_a text, input_b text)
 returns boolean language sql as $$
@@ -134,7 +120,7 @@ begin
 
   -- ── 3. update_my_profile (keep) ───────────────────────────────────────────
   insert into public.players (name, status, playtomic_level) values ('Level Me', 'active', 2.0) returning id into v_me;
-  perform pg_temp.act_as(v_me);
+  perform pg_temp.act(v_me);
 
   perform public.update_my_profile('{"phone": "0600000000"}');
   perform pg_temp.check((select playtomic_level = 2.0 from public.players where id = v_me), '3a: no key, unchanged');
@@ -160,7 +146,7 @@ begin
   perform pg_temp.check(v_err = 'invalid_level'
     and (select playtomic_level = 2.75 from public.players where id = v_me), '3d: three decimals refused');
 
-  perform pg_temp.act_as(v_none);
+  perform pg_temp.act(v_none);
   perform public.update_my_profile('{"playtomic_level": "0"}');
   perform pg_temp.check((select playtomic_level is null from public.players where id = v_none), '3e: no level stays none');
   raise notice 'CHECK 3 ok: update_my_profile';
@@ -168,7 +154,7 @@ begin
   -- ── 4. admin_update_player (keep) and admin_add_player (optional) ─────────
   insert into public.players (name, status, playtomic_level) values ('Level Admin', 'active', 3.0) returning id into v_admin;
   update public.players set role = 'admin' where id = v_admin;
-  perform pg_temp.act_as(v_admin, 'admin');
+  perform pg_temp.act(v_admin, true);
 
   begin
     perform public.admin_update_player(v_me, '{"playtomic_level": ""}');
