@@ -240,6 +240,34 @@ Production had no such round when it was added.
 `timestamptz`, null by default. Set only by `admin_replace_player`. Says the
 player didn't play; the row stays `registered` and keeps its payment status.
 
+### Scored, two rules
+
+`supabase/tests/match_scored_cases.json`, read by both sides as in C-4, holds
+every combination of `completed`, `score1` and `score2`, with both answers:
+
+- **Holds a result** (`private.match_scored`, client `holdsResult`):
+  `completed`, or either score set. Replace leaves such a match with its
+  players; Schedule's "scores entered" warning reads it too.
+- **Scored** (client `isMatchScored`): `completed` and both scores. The final
+  ranking, Apply ratings (`ratedMatches`), the to-dos, scoring progress
+  (`scoringProgress`) and the match lists read it.
+
+The client runs every case through both functions; `supabase/tests/match_scored.sh`
+runs each through `private.match_scored`.
+
+### The final ranking
+
+```ts
+export function eventStandings({ tournamentId, matches, registrations }): PlayerStanding[]
+```
+
+`src/features/events/eventStandings.ts`. Seeds the registered players who
+aren't no-shows (`standingsSeedIds`, EV-D13), adds whoever is in the event's
+scored matches, and sorts by points, then wins, then head to head
+(`computeTournamentStandings`). Every event screen that ranks an event reads
+it: Scores, Past events, the Home winner and the You tab's placing
+(`placingIn`). The Lobster Review still ranks from the matches alone (#245).
+
 ## C-9 The lock
 
 ```sql

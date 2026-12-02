@@ -1,0 +1,71 @@
+import type { NormalisedRegistration } from '../../lib/normalise'
+import {
+  computeTournamentStandings,
+  type MatchForStandings,
+  type PlayerRank,
+  type PlayerStanding,
+} from '../../lib/standings'
+
+type SeedRegistration = Pick<NormalisedRegistration, 'playerId' | 'status' | 'noShowAt'>
+
+/**
+ * Who the final ranking lists before the matches add their players: everyone
+ * registered, but not a no-show (Jon, 1 Dec, EV-D13). A sub appears from their
+ * matches; someone registered who played no match, and wasn't replaced,
+ * appears last with no games.
+ */
+export function standingsSeedIds({
+  registrations,
+}: {
+  registrations: readonly SeedRegistration[]
+}): string[] {
+  return registrations
+    .filter((r) => r.status === 'registered' && r.noShowAt == null)
+    .map((r) => String(r.playerId))
+}
+
+/**
+ * The event's final ranking (EV-D13), best first. The one ranking every screen
+ * shows: Scores, Past events, the Home winner and the You tab's placing.
+ */
+export function eventStandings({
+  tournamentId,
+  matches,
+  registrations,
+}: {
+  tournamentId: string | number
+  matches: readonly MatchForStandings[]
+  registrations: readonly SeedRegistration[]
+}): PlayerStanding[] {
+  return computeTournamentStandings(tournamentId, [...matches], standingsSeedIds({ registrations }))
+}
+
+/** A player's place in `standings`, or null if they aren't in it. */
+export function placingIn({
+  standings,
+  playerId,
+}: {
+  standings: readonly PlayerStanding[]
+  playerId: string | number
+}): PlayerRank | null {
+  const pos = standings.findIndex((s) => s.id === String(playerId))
+  return pos >= 0 ? { rank: pos + 1, total: standings.length } : null
+}
+
+/**
+ * Joins each row to its player. A row whose player isn't in `players` (a
+ * deleted account) is left out, as the ranking screens always have.
+ */
+export function withPlayers<P extends { id: string | number }>({
+  standings,
+  players,
+}: {
+  standings: readonly PlayerStanding[]
+  players: readonly P[]
+}): (PlayerStanding & { player: P })[] {
+  const byId = new Map(players.map((p) => [String(p.id), p]))
+  return standings.flatMap((s) => {
+    const player = byId.get(s.id)
+    return player ? [{ ...s, player }] : []
+  })
+}

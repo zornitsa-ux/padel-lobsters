@@ -5,11 +5,12 @@ import { parseLocalDate } from '../events/eventHelpers'
 import { usePlayers } from '../players/usePlayers'
 import { useAllMatches } from '../events/useMatches'
 import { useAllRegistrations } from '../events/useRegistrations'
-import type { Player, NormalisedTournament } from '../../lib/normalise'
+import type { NormalisedTournament } from '../../lib/normalise'
 import type { NormalisedMatch } from '../events/matchQueries'
 import type { ResultRow } from '../oscars/oscarsSchemas'
 import type { NormalisedRegistration } from '../events/registrationQueries'
 import { buildDisplayNames } from './displayNames'
+import { eventStandings, withPlayers } from '../events/eventStandings'
 import { groupOscarResultsByCategory } from '../oscars/oscarResults'
 import { useOscarResultsFor } from '../oscars/useOscarResultsFor'
 import { resultsWithheld } from '../events/resultsPhase'
@@ -32,16 +33,6 @@ import { plural } from '../../lib/plural'
 import { firstName } from '../../lib/playerName'
 
 type TabId = 'standings' | 'matches' | 'games'
-
-interface DbStandingRow {
-  player: Player
-  played: number
-  won: number
-  lost: number
-  pf: number
-  pa: number
-  pts: number
-}
 
 interface PastEventResultsProps {
   /** Finished events only (`groupEventsByTime`). */
@@ -124,52 +115,20 @@ export default function PastEventResults({ tournaments, onNavigate }: PastEventR
       {dynamicTournaments.map((t) => {
         const open = expandedId === `db-${t.id}`
         const tMatches = getTournamentMatches(t.id)
-        const tRegs = getTournamentRegistrations(t.id).filter((r) => r.status === 'registered')
+        const tAllRegs = getTournamentRegistrations(t.id)
+        const tRegs = tAllRegs.filter((r) => r.status === 'registered')
         // King of the Court ranks teams; it has no matches to score (D-006).
         const kotc = isKingOfTheCourt(t)
         const teamCount = teamResults.byEvent.get(t.id)?.length ?? 0
 
-        // Compute standings
-        const stats: Record<string, DbStandingRow> = {}
-        tRegs.forEach((r) => {
-          const p = players.find((x) => x.id === r.playerId)
-          if (p) stats[r.playerId] = { player: p, played: 0, won: 0, lost: 0, pf: 0, pa: 0, pts: 0 }
+        const rankings = withPlayers({
+          standings: eventStandings({
+            tournamentId: t.id,
+            matches: tMatches,
+            registrations: tAllRegs,
+          }),
+          players,
         })
-        tMatches.forEach((m) => {
-          // Both scores required: a half-scored match is incomplete. Matches
-          // computeRankings in events/registration/utils.ts so Past and the
-          // event page cannot disagree about the same tournament.
-          if (!m.completed || m.score1 == null || m.score2 == null) return
-          const s1 = m.score1,
-            s2 = m.score2
-          const t1w = s1 > s2,
-            t2w = s2 > s1
-          ;(m.team1Ids || []).forEach((id) => {
-            if (!stats[id]) return
-            stats[id].played++
-            stats[id].pf += s1
-            stats[id].pa += s2
-            stats[id].pts += s1
-            if (t1w) stats[id].won++
-            else if (t2w) stats[id].lost++
-          })
-          ;(m.team2Ids || []).forEach((id) => {
-            if (!stats[id]) return
-            stats[id].played++
-            stats[id].pf += s2
-            stats[id].pa += s1
-            stats[id].pts += s2
-            if (t2w) stats[id].won++
-            else if (t1w) stats[id].lost++
-          })
-        })
-        const rankings = Object.values(stats).sort((a, b) =>
-          b.pts !== a.pts
-            ? b.pts - a.pts
-            : b.won !== a.won
-              ? b.won - a.won
-              : b.pf - b.pa - (a.pf - a.pa),
-        )
         const top3 = rankings.slice(0, 3)
 
         // Derive category pill from gender mode + registered roster
@@ -319,7 +278,7 @@ export default function PastEventResults({ tournaments, onNavigate }: PastEventR
                     {/* Podium */}
                     {!withheld && (
                       <Podium
-                        places={top3.map((s) => ({ name: dbDn(s.player.name), points: s.pts }))}
+                        places={top3.map((s) => ({ name: dbDn(s.player.name), points: s.points }))}
                       />
                     )}
 
@@ -367,10 +326,10 @@ export default function PastEventResults({ tournaments, onNavigate }: PastEventR
                                 </td>
                                 <td className="text-center py-1.5 text-lob-danger">{s.lost}</td>
                                 <td className="text-center py-1.5 text-lob-muted-light">
-                                  {s.pf}-{s.pa}
+                                  {s.pointsFor}-{s.pointsAgainst}
                                 </td>
                                 <td className="text-center py-1.5 font-bold text-lob-teal">
-                                  {s.pts}
+                                  {s.points}
                                 </td>
                               </tr>
                             ))}

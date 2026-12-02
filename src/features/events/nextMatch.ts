@@ -5,7 +5,7 @@
 
 import { isMatchScored } from './eventPhase'
 import { splitRegistrationsByStatus } from './registration/utils'
-import { rankOfPlayer } from '../../lib/standings'
+import { eventStandings, placingIn } from './eventStandings'
 import type { NormalisedRegistration } from './registrationQueries'
 import type { NormalisedMatch } from './matchQueries'
 import type { PlayerRank } from '../../lib/standings'
@@ -251,13 +251,14 @@ export function myFinalPlacing({
   tournamentId,
   matches,
   playerId,
-  registeredPlayerIds,
+  registrations,
 }: {
   tournamentId: string
   matches: NormalisedMatch[]
   playerId: string | null | undefined
-  registeredPlayerIds: string[]
+  registrations: readonly NormalisedRegistration[]
 }): PlayerRank | null {
   if (!playerId) return null
-  return rankOfPlayer(playerId, tournamentId, matches, registeredPlayerIds)
+  const standings = eventStandings({ tournamentId, matches, registrations })
+  return placingIn({ standings, playerId })
 }
