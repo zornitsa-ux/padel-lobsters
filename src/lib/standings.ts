@@ -1,5 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  Single source of truth for tournament standings (Americano format).
+//  Single source of truth for tournament standings: Americano below,
+//  Mexicano in computeMexicanoStandings (event-system C-14).
 //
 //  Sort order — must match what Scores.jsx displays to players:
 //    1. Total game points (descending)
@@ -125,4 +126,110 @@ export function computeTournamentStandings(
     const bBeatsA = h2h[`${b.id}:${a.id}`] || 0
     return bBeatsA - aBeatsB
   })
+}
+
+export interface MexicanoStanding extends PlayerStanding {
+  /** Points per scored match; null until the player has one. */
+  average: number | null
+  /** Wins over matches played, a draw counting half; null until played. */
+  winShare: number | null
+}
+
+const scoreOf = (v: string | number | null | undefined) => parseInt(String(v)) || 0
+
+/**
+ * Mexicano standings (event-system C-14): average points per match, then win
+ * share, then head to head over the matches where the two were on opposite
+ * sides. Two who never met stay tied. A player with no scored match sits last
+ * until they play (EV-D20).
+ */
+export function computeMexicanoStandings({
+  tournamentId,
+  matches,
+  playerIds = null,
+}: {
+  tournamentId: string | number
+  matches: readonly MatchForStandings[]
+  playerIds?: readonly (string | number)[] | null
+}): MexicanoStanding[] {
+  const tMs = matches.filter(
+    (m) => String(m.tournamentId) === String(tournamentId) && isMatchScored(m),
+  )
+  if (tMs.length === 0) return []
+
+  const rows = new Map<string, MexicanoStanding>()
+  const rowFor = (id: string) => {
+    const row = rows.get(id) ?? emptyMexicanoRow(id)
+    rows.set(id, row)
+    return row
+  }
+  ;(playerIds ?? []).forEach((id) => rowFor(String(id)))
+
+  const draws: Record<string, number> = {}
+  const h2h: Record<string, number> = {}
+  tMs.forEach((m) => {
+    const s1 = scoreOf(m.score1)
+    const s2 = scoreOf(m.score2)
+    const sides = [
+      { ids: m.team1Ids || [], own: s1, other: s2, opponents: m.team2Ids || [] },
+      { ids: m.team2Ids || [], own: s2, other: s1, opponents: m.team1Ids || [] },
+    ]
+    sides.forEach(({ ids, own, other, opponents }) =>
+      ids.forEach((raw) => {
+        const id = String(raw)
+        const row = rowFor(id)
+        row.played++
+        row.pointsFor += own
+        row.pointsAgainst += other
+        row.points += own
+        if (own > other) row.won++
+        else if (own < other) row.lost++
+        else draws[id] = (draws[id] ?? 0) + 1
+        opponents.forEach((o) => {
+          const key = `${id}:${o}`
+          h2h[key] = (h2h[key] ?? 0) + Math.sign(own - other)
+        })
+      }),
+    )
+  })
+
+  const ranked = [...rows.values()].map((row) => ({
+    ...row,
+    average: row.played > 0 ? row.pointsFor / row.played : null,
+    winShare: row.played > 0 ? (row.won + (draws[row.id] ?? 0) / 2) / row.played : null,
+  }))
+  return ranked.sort((a, b) => compareMexicano({ a, b, h2h }))
+}
+
+function emptyMexicanoRow(id: string): MexicanoStanding {
+  return {
+    id,
+    played: 0,
+    won: 0,
+    lost: 0,
+    pointsFor: 0,
+    pointsAgainst: 0,
+    points: 0,
+    average: null,
+    winShare: null,
+  }
+}
+
+// Unplayed last; then average, win share, and the head-to-head balance of b
+// against a (positive: b won more of their meetings).
+function compareMexicano({
+  a,
+  b,
+  h2h,
+}: {
+  a: MexicanoStanding
+  b: MexicanoStanding
+  h2h: Record<string, number>
+}): number {
+  if (a.average == null || b.average == null) {
+    return (a.average == null ? 1 : 0) - (b.average == null ? 1 : 0)
+  }
+  if (b.average !== a.average) return b.average - a.average
+  if (b.winShare !== a.winShare) return (b.winShare ?? 0) - (a.winShare ?? 0)
+  return h2h[`${b.id}:${a.id}`] ?? 0
 }

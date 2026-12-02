@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import type { MatchScoreUpdate } from './matchQueries'
 import { TextButton } from '../../components/ui/TextButton'
+import { cappedScore, isUnambiguousEntry, scoreLimits } from './scoreLimits'
 
 /* ════════════════════════════════════════════════════════════════════════════
    ScoreEntry — batched score input for a single match.
@@ -36,14 +37,19 @@ interface ScoreEntryProps {
   match: ScoreEntryMatch
   onUpdate: (id: string, data: MatchScoreUpdate) => void | Promise<unknown>
   variant?: 'input' | 'select'
+  /** Both sides together at most this (the preset's `maxMatchTotal`). */
+  maxTotal?: number | null
 }
 
-const MAX_SCORE = 15
-
 const toStr = (v: number | null | undefined): string => (v == null ? '' : String(v))
-const clamp = (n: number): number => Math.max(0, Math.min(MAX_SCORE, n))
 
-export default function ScoreEntry({ match, onUpdate, variant = 'input' }: ScoreEntryProps) {
+export default function ScoreEntry({
+  match,
+  onUpdate,
+  variant = 'input',
+  maxTotal = null,
+}: ScoreEntryProps) {
+  const limits = useMemo(() => scoreLimits({ maxTotal }), [maxTotal])
   const [s1, setS1] = useState<string>(toStr(match.score1))
   const [s2, setS2] = useState<string>(toStr(match.score2))
   // A peer's score that arrived mid-edit, parked instead of applied.
@@ -90,10 +96,14 @@ export default function ScoreEntry({ match, onUpdate, variant = 'input' }: Score
   // without waiting for the async state update.
   const commit = useCallback(
     (a: string, b: string) => {
-      const n1 = a === '' ? null : clamp(parseInt(a, 10))
-      const n2 = b === '' ? null : clamp(parseInt(b, 10))
+      const typed1 = parseInt(a, 10)
+      const typed2 = parseInt(b, 10)
       // Only persist a complete score…
-      if (n1 == null || Number.isNaN(n1) || n2 == null || Number.isNaN(n2)) return
+      if (Number.isNaN(typed1) || Number.isNaN(typed2)) return
+      const capped = cappedScore({ score1: typed1, score2: typed2, limits })
+      // …within the match total: past it, the draft stays, marked, unsaved.
+      if (capped == null) return
+      const { score1: n1, score2: n2 } = capped
       // A complete score settles this admin's intent, so the draft stops being
       // dirty and any parked peer value is resolved — before the changed check,
       // not after. Typing the same score a peer just wrote takes the early
@@ -106,8 +116,15 @@ export default function ScoreEntry({ match, onUpdate, variant = 'input' }: Score
       if (n1 === (match.score1 ?? null) && n2 === (match.score2 ?? null) && match.completed) return
       onUpdate(match.id, { score1: n1, score2: n2, completed: true })
     },
-    [match.id, match.score1, match.score2, match.completed, onUpdate],
+    [match.id, match.score1, match.score2, match.completed, onUpdate, limits],
   )
+
+  // Both sides typed and together past the match total: shown, never saved.
+  const overTotal =
+    s1 !== '' &&
+    s2 !== '' &&
+    cappedScore({ score1: parseInt(s1, 10), score2: parseInt(s2, 10), limits }) == null
+  const lineClass = overTotal ? 'border-lob-danger' : 'border-lob-line-strong'
 
   const markDirty = useCallback(() => {
     dirtyRef.current = true
@@ -156,12 +173,12 @@ export default function ScoreEntry({ match, onUpdate, variant = 'input' }: Score
       }
     }
     const selectClass =
-      'w-11 h-9 text-center text-base font-bold border border-lob-line-strong rounded-xl focus:outline-none focus:ring-2 focus:ring-lob-teal bg-white'
+      'w-11 h-9 text-center text-base font-bold border rounded-xl focus:outline-none focus:ring-2 focus:ring-lob-teal bg-white'
     const options = [
       <option key="blank" value="">
         —
       </option>,
-      ...Array.from({ length: MAX_SCORE + 1 }, (_, i) => (
+      ...Array.from({ length: limits.maxSide + 1 }, (_, i) => (
         <option key={i} value={i}>
           {i}
         </option>
@@ -174,7 +191,8 @@ export default function ScoreEntry({ match, onUpdate, variant = 'input' }: Score
             aria-label="Team 1 score"
             value={s1}
             onChange={(e) => onPick(1, e.target.value)}
-            className={selectClass}
+            aria-invalid={overTotal}
+            className={`${selectClass} ${lineClass}`}
           >
             {options}
           </select>
@@ -183,7 +201,8 @@ export default function ScoreEntry({ match, onUpdate, variant = 'input' }: Score
             aria-label="Team 2 score"
             value={s2}
             onChange={(e) => onPick(2, e.target.value)}
-            className={selectClass}
+            aria-invalid={overTotal}
+            className={`${selectClass} ${lineClass}`}
           >
             {options}
           </select>
@@ -194,25 +213,18 @@ export default function ScoreEntry({ match, onUpdate, variant = 'input' }: Score
   }
 
   const inputClass =
-    'w-10 h-9 text-center text-lg font-bold border border-lob-line-strong rounded-xl focus:outline-none focus:ring-2 focus:ring-lob-teal'
+    'w-10 h-9 text-center text-lg font-bold border rounded-xl focus:outline-none focus:ring-2 focus:ring-lob-teal'
   const onType = (setter: (value: string) => void) => (value: string) => {
     markDirty()
     setter(value)
   }
-  // A single digit of 2–9 (or any 2-digit string) can't extend into a larger
-  // valid score — 20–99 all exceed MAX_SCORE — so it's safe to jump ahead
-  // without waiting for blur. '0' and '1' stay ambiguous (10–15 are still
-  // reachable) and wait for a second digit or an explicit blur/tab.
-  const isUnambiguousEntry = (value: string) =>
-    value.length >= 2 || (value.length === 1 && value !== '0' && value !== '1')
-
   const handleTeam1Change = (value: string) => {
     onType(setS1)(value)
     // Flag only — the actual focus() call is deferred to the effect above.
     // Calling it synchronously here would blur team 1 before this render's
     // setS1 has committed, so commit(s1, s2) would read the PREVIOUS s1 —
     // the same staleness the resync effect guards against, but self-inflicted.
-    if (isUnambiguousEntry(value)) autoAdvanceRef.current = true
+    if (isUnambiguousEntry({ value, maxSide: limits.maxSide })) autoAdvanceRef.current = true
   }
 
   return (
@@ -222,9 +234,10 @@ export default function ScoreEntry({ match, onUpdate, variant = 'input' }: Score
           type="number"
           inputMode="numeric"
           min="0"
-          max={MAX_SCORE}
+          max={limits.maxSide}
           aria-label="Team 1 score"
-          className={inputClass}
+          aria-invalid={overTotal}
+          className={`${inputClass} ${lineClass}`}
           value={s1}
           onChange={(e) => handleTeam1Change(e.target.value)}
           onBlur={() => commit(s1, s2)}
@@ -235,9 +248,10 @@ export default function ScoreEntry({ match, onUpdate, variant = 'input' }: Score
           type="number"
           inputMode="numeric"
           min="0"
-          max={MAX_SCORE}
+          max={limits.maxSide}
           aria-label="Team 2 score"
-          className={inputClass}
+          aria-invalid={overTotal}
+          className={`${inputClass} ${lineClass}`}
           value={s2}
           onChange={(e) => onType(setS2)(e.target.value)}
           onBlur={() => commit(s1, s2)}

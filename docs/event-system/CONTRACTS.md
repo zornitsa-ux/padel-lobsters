@@ -357,6 +357,7 @@ export const MEXICANO_PRESET = {
 export const recordsMatches // play is 'rounds_drawn_up_front' or 'drawn_each_round'
 export const drawsEachRound: ({ format }) => boolean // play === 'drawn_each_round'
 export const maxMatchTotal: ({ format }) => number | null // 24 for points_to_24, else null
+export const ranksByAverage: ({ format }) => boolean // scoring === 'points_to_24'
 ```
 
 - `EventPreset` widens: `play` adds `'drawn_each_round'`, `scoring` adds
@@ -456,8 +457,10 @@ matches, playerIds)`, beside `computeTournamentStandings`: the same rows
 `winShare`, sorted by `average`, then `winShare` (a draw is half a win),
 then head to head: only matches where the two were on opposite sides
 count, and two who never met stay tied. A player with no scored match
-sits last, unranked, until they play (EV-D20). Scores and the Results tab pick the function by preset
-(`scoring === 'points_to_24'`).
+sits last, unranked, until they play (EV-D20). `eventStandings` picks the
+function by preset (`ranksByAverage`), so every screen that shows the ranking
+(Scores, Past events, the Home winner, the You tab's placing) ranks a Mexicano
+the same way.
 
 ## C-15 Who took part (EV-D22, EV-D23)
 

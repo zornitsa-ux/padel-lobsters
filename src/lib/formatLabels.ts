@@ -6,12 +6,12 @@ export const PRESET_FORMAT_LABELS = {
   lobster_matching: 'Americano - Lobster Matching',
   king_of_court: 'King of the Court',
   signup_only: 'Signup only',
+  mexicano: 'Mexicano',
 }
 
 // Formats from before presets (init.sql's old default and its siblings).
 const LEGACY_FORMAT_LABELS = {
   americano: 'Americano',
-  mexicano: 'Mexicano',
   roundrobin: 'Round Robin',
   knockout: 'Knockout',
 }

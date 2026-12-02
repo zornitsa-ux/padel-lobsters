@@ -2,17 +2,22 @@ import { describe, expect, it } from 'vitest'
 import {
   AMERICANO_PRESET,
   KING_OF_THE_COURT_PRESET,
+  MEXICANO_PRESET,
   PRESETS,
   SIGNUP_ONLY_PRESET,
+  drawsEachRound,
   hasSchedule,
+  maxMatchTotal,
   playsOnCourt,
   presetFor,
   ranksEntries,
   ratingsOn,
   recordsMatches,
+  ranksByAverage,
   revealsStandings,
   runsOscars,
   savesPlacings,
+  showsStandingsLive,
 } from './presets'
 
 const parts = (p: Parameters<typeof presetFor>[0]) =>
@@ -51,10 +56,33 @@ describe('presets', () => {
     ])
   })
 
-  it('plays Americano and King of the Court on court, and not Signup only', () => {
+  it('plays Americano, King of the Court and Mexicano on court, and not Signup only', () => {
     expect(playsOnCourt(AMERICANO_PRESET)).toBe(true)
     expect(playsOnCourt(KING_OF_THE_COURT_PRESET)).toBe(true)
+    expect(playsOnCourt(MEXICANO_PRESET)).toBe(true)
     expect(playsOnCourt(SIGNUP_ONLY_PRESET)).toBe(false)
+  })
+
+  it('describes Mexicano as an unrated solo format drawn each round, to 24, standings live', () => {
+    const p = presetFor({ format: 'mexicano' })
+    expect(p).toBe(MEXICANO_PRESET)
+    expect(p.entry).toBe('individual')
+    expect(parts(p)).toEqual([true, true, false, false, false, true, true])
+    expect(drawsEachRound(p)).toBe(true)
+    expect(showsStandingsLive(p)).toBe(true)
+    expect(ranksByAverage(p)).toBe(true)
+    expect(maxMatchTotal(p)).toBe(24)
+  })
+
+  it('draws, caps and ranks by average for Mexicano only', () => {
+    for (const p of [AMERICANO_PRESET, KING_OF_THE_COURT_PRESET, SIGNUP_ONLY_PRESET]) {
+      expect([drawsEachRound(p), showsStandingsLive(p), ranksByAverage(p)]).toEqual([
+        false,
+        false,
+        false,
+      ])
+      expect(maxMatchTotal(p)).toBeNull()
+    }
   })
 
   it('describes Signup only as a solo event the app only signs people up for', () => {
@@ -69,7 +97,7 @@ describe('presets', () => {
     expect(parts(KING_OF_THE_COURT_PRESET)).toEqual([true, false, false, false, true, true, true])
   })
 
-  it.each([undefined, null, '', 'mexicano'])('falls back to Americano for format %s', (format) => {
+  it.each([undefined, null, '', 'bingo'])('falls back to Americano for format %s', (format) => {
     expect(presetFor({ format })).toBe(AMERICANO_PRESET)
   })
 
@@ -85,8 +113,10 @@ describe('presets', () => {
     if (ratingsOn(p)) expect(recordsMatches(p)).toBe(true)
     // Matches are played to a schedule.
     if (recordsMatches(p)) expect(hasSchedule(p)).toBe(true)
-    // Standings come from scores (revealed) or placings (shown on save).
-    expect(revealsStandings(p)).toBe(recordsMatches(p))
+    // Standings come from scores (revealed or live) or placings (shown on save).
+    expect(revealsStandings(p) || showsStandingsLive(p)).toBe(recordsMatches(p))
+    // Only a preset with recorded matches has scores to cap.
+    if (maxMatchTotal(p) != null) expect(recordsMatches(p)).toBe(true)
     expect(ranksEntries(p)).toBe(recordsMatches(p) || savesPlacings(p))
   })
 })

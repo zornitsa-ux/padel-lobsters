@@ -90,6 +90,7 @@ export default function RecentlyCompletedBanners<T extends CompletedTournament>(
         const withheld = resultsWithheld({ tournament: t, isAdmin })
         const [first] = eventStandings({
           tournamentId: t.id,
+          format: t.format,
           matches: getTournamentMatches(t.id),
           registrations: getTournamentRegistrations(t.id),
         })

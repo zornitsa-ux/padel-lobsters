@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import finishedCases from '../../../supabase/tests/event_finished_cases.json'
 import lockedCases from '../../../supabase/tests/event_locked_cases.json'
-import { isEventFinished, isEventLocked, isRosterHidden } from './eventFinished'
+import { isEventFinished, isEventLocked, isRosterHidden, ratingsApplied } from './eventFinished'
 import { pinTimeZone } from '../../test/clock'
 
 // The client parses an event's start in local time; the database in
@@ -66,5 +66,13 @@ describe('isRosterHidden', () => {
       false,
     )
     expect(isRosterHidden({ tournament: kotc, now: after })).toBe(true)
+  })
+})
+
+describe('ratingsApplied', () => {
+  it('reads the status Apply ratings writes last', () => {
+    expect(ratingsApplied({ status: 'completed' })).toBe(true)
+    expect(ratingsApplied({ status: 'active' })).toBe(false)
+    expect(ratingsApplied({ status: 'upcoming' })).toBe(false)
   })
 })

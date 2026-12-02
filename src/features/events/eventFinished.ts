@@ -23,6 +23,14 @@ export function eventEndMs({
 }
 
 /**
+ * Ratings applied. `status` is the authority, not `completedAt`: Apply ratings
+ * can write the ratings and then fail the status write, and the retry path
+ * keys off `status`.
+ */
+export const ratingsApplied = ({ status }: { status?: string | null }): boolean =>
+  status === 'completed'
+
+/**
  * Finished at the scheduled end, for every format, or once ratings are applied
  * (event-system EV-D1). The database's `private.event_finished` is the same
  * rule; both run the cases in supabase/tests/event_finished_cases.json.
@@ -34,7 +42,7 @@ export function isEventFinished({
   tournament: OverTournament
   now?: Date
 }): boolean {
-  if (tournament.status === 'completed') return true
+  if (ratingsApplied(tournament)) return true
   const end = eventEndMs({ tournament })
   return end != null && now.getTime() >= end
 }
@@ -81,6 +89,6 @@ export function isRosterHidden({
   tournament: OverTournament
   now?: Date
 }): boolean {
-  if (ratingsOn(tournament)) return tournament.status === 'completed'
+  if (ratingsOn(tournament)) return ratingsApplied(tournament)
   return isEventFinished({ tournament, now })
 }

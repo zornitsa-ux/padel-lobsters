@@ -91,6 +91,24 @@ describe('Signup only (EV-D9)', () => {
   })
 })
 
+describe('Mexicano (DESIGN §9)', () => {
+  const mexicano = (over: Record<string, unknown> = {}) =>
+    americano({ format: 'mexicano', ...over })
+
+  it('leaves only the scores to enter', () => {
+    const todos = eventTodos({ tournament: mexicano(), matches: [scored, unscored] })
+    expect(todos).toEqual([{ id: 'enter_scores', required: true, done: false }])
+  })
+
+  it('wraps up once finished with every drawn match scored', () => {
+    expect(isWrappedUp({ tournament: mexicano(), matches: [scored], now: AFTER })).toBe(true)
+    expect(isWrappedUp({ tournament: mexicano(), matches: [scored], now: DURING })).toBe(false)
+    expect(isWrappedUp({ tournament: mexicano(), matches: [scored, unscored], now: AFTER })).toBe(
+      false,
+    )
+  })
+})
+
 describe('eventsToWrapUp', () => {
   const event = (id: string, over: Record<string, unknown> = {}) => ({ id, ...americano(over) })
   const of = (tournamentId: string, match: typeof scored | typeof unscored) => ({

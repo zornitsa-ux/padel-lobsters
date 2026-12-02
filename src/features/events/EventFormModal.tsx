@@ -11,7 +11,7 @@ import {
   teamTotal,
 } from './eventFormModel'
 import { FORMAT_OPTIONS, formatOption, isKingOfTheCourt } from './eventFormat'
-import { hasSchedule, recordsMatches } from './presets'
+import { drawsEachRound, hasSchedule, recordsMatches } from './presets'
 import type { EventFormCourt, EventFormValues } from './eventConstants'
 import { Button } from '../../components/ui/Button'
 import { IconButton } from '../../components/ui/IconButton'
@@ -175,24 +175,27 @@ export default function EventFormModal({
           />
         </div>
 
-        {/* Gender Mode */}
-        <div>
-          <label className="label">Player Mix</label>
-          <SegmentedControl
-            ariaLabel="Player mix"
-            options={[
-              { value: 'mixed', label: '🚺🚹 Mixed' },
-              { value: 'same_gender', label: '👥 Same Gender' },
-            ]}
-            value={form.genderMode}
-            onChange={(val) => setForm((f) => ({ ...f, genderMode: val }))}
-          />
-          {form.genderMode === 'mixed' && hasSchedule(form) && (
-            <p className="caption mt-1">
-              Schedule will balance gender per court and keep left-handed players on opposite teams
-            </p>
-          )}
-        </div>
+        {/* Gender Mode: a Mexicano's draw doesn't read it. */}
+        {!drawsEachRound(form) && (
+          <div>
+            <label className="label">Player Mix</label>
+            <SegmentedControl
+              ariaLabel="Player mix"
+              options={[
+                { value: 'mixed', label: '🚺🚹 Mixed' },
+                { value: 'same_gender', label: '👥 Same Gender' },
+              ]}
+              value={form.genderMode}
+              onChange={(val) => setForm((f) => ({ ...f, genderMode: val }))}
+            />
+            {form.genderMode === 'mixed' && hasSchedule(form) && (
+              <p className="caption mt-1">
+                Schedule will balance gender per court and keep left-handed players on opposite
+                teams
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Courts list */}
         <div>

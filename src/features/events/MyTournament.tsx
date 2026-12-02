@@ -100,6 +100,7 @@ export default function MyTournament({ tournament, onNavigate }: Props) {
     if (withheld || !claimedId || !recordsMatches(tournament)) return null
     return myFinalPlacing({
       tournamentId: tournament.id,
+      format: tournament.format,
       matches,
       playerId: claimedId,
       registrations,

@@ -1,7 +1,13 @@
 import { formatLevel, levelOrNoLevelStart } from '../../lib/level'
-import { computeTournamentStandings, type MatchForStandings } from '../../lib/standings'
+import {
+  computeMexicanoStandings,
+  computeTournamentStandings,
+  type MatchForStandings,
+} from '../../lib/standings'
+import { ranksByAverage } from '../events/presets'
 import type { TeamResultsByEvent } from '../events/kingOfCourt/kotcPlayer'
 import { firstName } from '../../lib/playerName'
+import { ratingsApplied } from '../events/eventFinished'
 
 export interface ReviewScenario {
   id: string
@@ -27,6 +33,7 @@ export interface ReviewTournament {
   id: string | number
   date?: string | null
   status?: string | null
+  format?: string | null
 }
 
 interface TournamentRank {
@@ -143,7 +150,7 @@ export function corpReview({
   // ── Compute tournament attendance ────────────────────────────────────────
   const today = new Date()
   const pastTournaments = tournaments.filter(
-    (t) => t.status === 'completed' || new Date(t.date ?? '') <= today,
+    (t) => ratingsApplied(t) || new Date(t.date ?? '') <= today,
   )
   const pastTournamentIds = new Set(pastTournaments.map((t) => String(t.id)))
 
@@ -180,7 +187,10 @@ export function corpReview({
         }
         return
       }
-      const standings = computeTournamentStandings(t.id, matches)
+      // The same rule as the Scores tab, unseeded (#245).
+      const standings = ranksByAverage(t)
+        ? computeMexicanoStandings({ tournamentId: t.id, matches })
+        : computeTournamentStandings(t.id, matches)
       if (standings.length < 4) return
       const pos = standings.findIndex((s) => String(s.id) === spid)
       if (pos >= 0) {

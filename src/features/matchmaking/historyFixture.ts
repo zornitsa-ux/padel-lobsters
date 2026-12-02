@@ -13,6 +13,7 @@
 // source entirely — production matches alone.
 import { TOURNAMENTS as HISTORICAL_TOURNAMENTS } from '../../data/historicalTournaments'
 import type { MatchResult } from './domain/types'
+import { ratingsApplied } from '../events/eventFinished'
 
 // Matches glicko2.ts's defaultRating fallback for a missing level.
 export const FALLBACK_LEVEL = 3
@@ -159,9 +160,7 @@ export function buildReplayDataset({
     }
   }
 
-  const completed = new Set(
-    fixture.tournaments.filter((t) => t.status === 'completed').map((t) => t.id),
-  )
+  const completed = new Set(fixture.tournaments.filter(ratingsApplied).map((t) => t.id))
   const byId = new Map(fixture.tournaments.map((t) => [t.id, t]))
   const byTournament = new Map<string, Fixture['matches']>()
   for (const m of fixture.matches) {

@@ -17,9 +17,17 @@
    ════════════════════════════════════════════════════════════════════════════ */
 
 import { isEventDayReached, localDateString } from '../../lib/tournamentDate'
-import { hasSchedule, ratingsOn, recordsMatches, runsOscars, savesPlacings } from './presets'
+import {
+  drawsEachRound,
+  hasSchedule,
+  ratingsOn,
+  recordsMatches,
+  runsOscars,
+  savesPlacings,
+  showsStandingsLive,
+} from './presets'
 import { isMatchScored } from '../../lib/matchScored'
-import { eventEndMs, isEventFinished, type OverTournament } from './eventFinished'
+import { eventEndMs, isEventFinished, ratingsApplied, type OverTournament } from './eventFinished'
 import type { OscarsPhase } from '../oscars/oscarsPhase'
 
 /**
@@ -38,6 +46,10 @@ import type { OscarsPhase } from '../oscars/oscarsPhase'
  * `live` on the event day, `social` once finished, and `revealed` as soon as
  * final standings are saved. Signup only (EV-D9) runs the same way, with no
  * starting courts or standings: `open`, `live` on the day, `social` once over.
+ *
+ * A Mexicano draws each round once the last is scored, so it is never `sealed`;
+ * its standings are live, so never `social` either: `revealed` once finished
+ * (DESIGN §9).
  */
 export type EventPhase = 'open' | 'set' | 'live' | 'sealed' | 'social' | 'revealed'
 
@@ -93,10 +105,6 @@ export function scoringProgress({ matches }: { matches: readonly PhaseMatch[] })
 /**
  * Derive the phase. `now` is injectable for tests; production callers leave it
  * default so it reads the real clock.
- *
- * `status` is the authority on applied ratings, not `completedAt` — Apply
- * ratings can write the ratings and then fail the status write, and the retry
- * path keys off `status`.
  */
 export function eventPhase({
   tournament,
@@ -113,12 +121,14 @@ export function eventPhase({
   if (!recordsMatches(tournament)) {
     return unrecordedPhase({ tournament, hasFinalStandings, now })
   }
+  const drawnEachRound = drawsEachRound(tournament)
   if (isEventFinished({ tournament, now })) {
     if (tournament.resultsSharedAt) return 'revealed'
-    return isOverrunning({ tournament, matches, now }) ? 'live' : 'social'
+    if (isOverrunning({ tournament, matches, now })) return 'live'
+    return drawnEachRound ? 'revealed' : 'social'
   }
   if (matches.length === 0) return 'open'
-  if (allMatchesScored(matches)) return 'sealed'
+  if (!drawnEachRound && allMatchesScored(matches)) return 'sealed'
   if (tournament.date && tournament.date > localDateString(now)) return 'set'
   return 'live'
 }
@@ -135,7 +145,7 @@ function isOverrunning({
   matches: readonly PhaseMatch[]
   now: Date
 }): boolean {
-  if (tournament.status === 'completed' || matches.length === 0) return false
+  if (ratingsApplied(tournament) || matches.length === 0) return false
   const end = eventEndMs({ tournament })
   return end != null && now.getTime() < end + OVERRUN_MS && !allMatchesScored(matches)
 }
@@ -184,7 +194,7 @@ export function eventTimeGroup({
   now?: Date
 }): EventTimeGroup {
   if (!isEventFinished({ tournament, now })) return 'upcoming'
-  const ratingsToApply = ratingsOn(tournament) && tournament.status !== 'completed'
+  const ratingsToApply = ratingsOn(tournament) && !ratingsApplied(tournament)
   return ratingsToApply ? 'awaitingResults' : 'finished'
 }
 
@@ -256,18 +266,22 @@ export function isOscarsTabVisible({
  * The three results the admin reveals independently, each on its own beat:
  * standings (`results_shared_at` → phase `revealed`), Oscars winners (the
  * session's `shared_at`), and raffle winners (`raffle_published_at`). The
- * Results tab is the shared home for all three.
+ * Results tab is the shared home for all three. Live standings (Mexicano)
+ * need no reveal: they count from the first scored match.
  */
 export function anyResultsRevealed({
   phase,
   oscarsPhase = 'not_created',
   rafflePublished = false,
+  liveStandings = false,
 }: {
   phase: EventPhase
   oscarsPhase?: OscarsPhase
   rafflePublished?: boolean
+  /** The preset shows standings live and a match is scored. */
+  liveStandings?: boolean
 }): boolean {
-  return phase === 'revealed' || oscarsPhase === 'shared' || rafflePublished
+  return phase === 'revealed' || oscarsPhase === 'shared' || rafflePublished || liveStandings
 }
 
 export function visibleEventTabs({
@@ -276,12 +290,15 @@ export function visibleEventTabs({
   oscarsPhase = 'not_created',
   rafflePublished = false,
   format,
+  anyScored = false,
 }: {
   phase: EventPhase
   isAdmin: boolean
   oscarsPhase?: OscarsPhase
   rafflePublished?: boolean
   format?: string | null
+  /** Some match of the event is scored. */
+  anyScored?: boolean
 }): EventTab[] {
   const tabs: EventTab[] = ['info', 'me']
 
@@ -294,7 +311,9 @@ export function visibleEventTabs({
   // raffle winners behind a tab nobody could open. Nothing revealed yet means no
   // tab; an admin can still open `/events/:id/results` directly to preview,
   // since the route itself is not phase-gated.
-  if (anyResultsRevealed({ phase, oscarsPhase, rafflePublished })) tabs.push('results')
+  const liveStandings = showsStandingsLive({ format }) && anyScored
+  if (anyResultsRevealed({ phase, oscarsPhase, rafflePublished, liveStandings }))
+    tabs.push('results')
 
   if (runsOscars({ format }) && isOscarsTabVisible({ oscarsPhase, isAdmin })) tabs.push('oscars')
 
@@ -341,7 +360,8 @@ export function raffleWinnersWithheld({
 
 /**
  * The run-of-show is the closing sequence — irrelevant before scores are in.
- * King of the Court has no scores; its Oscars and raffle run on the event day.
+ * King of the Court has no scores, and a Mexicano is never `sealed`: their
+ * Oscars and raffle run on the event day.
  */
 export function isRunOfShowVisible({
   phase,
@@ -352,5 +372,6 @@ export function isRunOfShowVisible({
   isAdmin: boolean
   format?: string | null
 }): boolean {
-  return isAdmin && isPhaseAtLeast(phase, recordsMatches({ format }) ? 'sealed' : 'live')
+  const waitsForScores = recordsMatches({ format }) && !drawsEachRound({ format })
+  return isAdmin && isPhaseAtLeast(phase, waitsForScores ? 'sealed' : 'live')
 }

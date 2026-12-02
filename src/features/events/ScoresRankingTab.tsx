@@ -2,7 +2,7 @@ import { Trophy } from 'lucide-react'
 import Avatar from '../../components/ui/Avatar'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Podium } from '../../components/ui/Podium'
-import type { PlayerStanding } from '../../lib/standings'
+import type { EventStanding } from './eventStandings'
 import type { NormalisedMatch } from './matchQueries'
 import { firstName } from '../../lib/playerName'
 
@@ -13,8 +13,8 @@ export interface StandingPlayer {
   avatarUrl?: string | null
 }
 
-// A computeTournamentStandings row joined back to its player.
-export interface TournamentStandingRow extends PlayerStanding {
+// An eventStandings row joined back to its player.
+export type TournamentStandingRow = EventStanding & {
   player: StandingPlayer
 }
 
@@ -24,6 +24,8 @@ interface ScoresRankingTabProps {
   matches: NormalisedMatch[]
   /** D-029: hide the final ranking until the admin reveals it. */
   withheld?: boolean
+  /** Ranked by average points per match (Mexicano, C-14). */
+  byAverage?: boolean
 }
 
 const MEDAL_TEXT = ['text-lob-gold-strong', 'text-lob-silver', 'text-lob-bronze']
@@ -33,11 +35,25 @@ const rowTint = (i: number): string =>
 
 const medalColor = (i: number): string => MEDAL_TEXT[i] ?? 'text-lob-muted-light/60'
 
+const oneDecimal = (n: number | null | undefined): string => (n == null ? '—' : n.toFixed(1))
+
+const RULES = {
+  points: { column: 'Pts', caption: 'Total game points · Tiebreak: matches won → head-to-head' },
+  average: {
+    column: 'Avg',
+    caption: 'Average points per match · Tiebreak: win share → head-to-head',
+  },
+} as const
+
 export default function ScoresRankingTab({
   standings,
   matches,
   withheld = false,
+  byAverage = false,
 }: ScoresRankingTabProps) {
+  const rule = RULES[byAverage ? 'average' : 'points']
+  const shown = (s: TournamentStandingRow) => (byAverage ? oneDecimal(s.average) : s.points)
+
   if (withheld) {
     return (
       <EmptyState
@@ -65,9 +81,10 @@ export default function ScoresRankingTab({
             <div className="card">
               <h3 className="font-bold text-center text-lob-slate mb-4">Podium</h3>
               <Podium
-                places={standings
-                  .slice(0, 3)
-                  .map((s) => ({ name: firstName({ name: s.player.name }), points: s.points }))}
+                places={standings.slice(0, 3).map((s) => ({
+                  name: firstName({ name: s.player.name }),
+                  points: byAverage ? Math.round((s.average ?? 0) * 10) / 10 : s.points,
+                }))}
               />
             </div>
           )}
@@ -85,7 +102,7 @@ export default function ScoresRankingTab({
                     <th className="text-center pb-2">W</th>
                     <th className="text-center pb-2">L</th>
                     <th className="text-center pb-2">+/-</th>
-                    <th className="text-center pb-2 font-bold text-lob-slate">Pts</th>
+                    <th className="text-center pb-2 font-bold text-lob-slate">{rule.column}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -111,13 +128,13 @@ export default function ScoresRankingTab({
                       <td className="text-center py-2.5 caption">
                         {s.pointsFor}-{s.pointsAgainst}
                       </td>
-                      <td className="text-center py-2.5 font-bold text-lob-teal">{s.points}</td>
+                      <td className="text-center py-2.5 font-bold text-lob-teal">{shown(s)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="caption mt-2">Total game points · Tiebreak: matches won → head-to-head</p>
+            <p className="caption mt-2">{rule.caption}</p>
           </div>
         </>
       )}

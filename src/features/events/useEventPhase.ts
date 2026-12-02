@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useMatches } from './useMatches'
 import { useOscarsSessionRow } from '../oscars/useOscarsSessionRow'
 import { derivePhase, toPhaseSession } from '../oscars/oscarsPhase'
-import { eventPhase } from './eventPhase'
+import { eventPhase, isMatchScored } from './eventPhase'
 import { savesPlacings } from './presets'
 import { useEventTeams } from './teams/useTeams'
 import type { EventPhase, PhaseTournament } from './eventPhase'
@@ -27,6 +27,8 @@ import type { OscarsPhase } from '../oscars/oscarsPhase'
 export function useEventPhase(tournament: (PhaseTournament & { id: string }) | null): {
   phase: EventPhase
   oscarsPhase: OscarsPhase
+  /** Some match is scored: live standings (Mexicano) show from here. */
+  anyScored: boolean
   isPending: boolean
 } {
   const { data: matches = [], isPending: matchesPending } = useMatches(tournament?.id)
@@ -56,6 +58,7 @@ export function useEventPhase(tournament: (PhaseTournament & { id: string }) | n
   return {
     phase,
     oscarsPhase,
+    anyScored: matches.some(isMatchScored),
     isPending: tournament != null && (matchesPending || (placings && teamsPending)),
   }
 }

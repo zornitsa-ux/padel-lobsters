@@ -3,7 +3,7 @@
 // parts; Oscars and the raffle stay in the run of show as optional steps.
 
 import { allMatchesScored, type PhaseMatch } from './eventPhase'
-import { eventEndMs, isEventFinished, type OverTournament } from './eventFinished'
+import { eventEndMs, isEventFinished, ratingsApplied, type OverTournament } from './eventFinished'
 import { ratingsOn, recordsMatches, revealsStandings, savesPlacings } from './presets'
 
 export type EventTodoId = 'enter_scores' | 'apply_ratings' | 'reveal_standings' | 'save_placings'
@@ -30,7 +30,7 @@ export function eventTodos({
     todos.push({ id: 'enter_scores', required: true, done: allMatchesScored(matches) })
   }
   if (ratingsOn(tournament)) {
-    todos.push({ id: 'apply_ratings', required: true, done: tournament.status === 'completed' })
+    todos.push({ id: 'apply_ratings', required: true, done: ratingsApplied(tournament) })
   }
   if (revealsStandings(tournament)) {
     todos.push({
