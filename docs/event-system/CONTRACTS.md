@@ -315,10 +315,16 @@ answering an offer, or an admin force-accepting one, closes it
   is saved puts it back before the lock, with the old schedule still there
   (the trigger refuses deleting it). Only an emergency does this (Jon, 1 Dec).
 - **No schedule before the lock:** `matches_refuse_before_lock`, a trigger
-  before insert or delete on `matches`, raises `not_locked`. A save deletes
-  then inserts, so a refused save leaves the schedule as it was; `saveMatches`
-  throws on either refusal. Updates (scores, Replace) stay open, and deleting
-  the event still cascades to its matches.
+  before insert or delete on `matches`, raises `not_locked`. Updates (scores,
+  Replace) stay open, and deleting the event still cascades to its matches.
+- **A schedule save is one transaction** (#242): `admin_save_schedule`
+  (`input_tournament_id uuid`, `input_matches jsonb`; returns `status`,
+  `saved`) deletes the event's matches and inserts the new ones together,
+  so a refusal leaves the saved schedule, scores included, as it was. Admin
+  only. Refusals: `invalid_input`, `not_found`, `drawn_each_round` (a
+  Mexicano is saved a round at a time, C-13), `not_locked`,
+  `player_twice_in_round` (checked inside the call).
+  `saveMatches` calls it and throws `SaveScheduleError` with the message.
 
 ### Client
 
@@ -391,6 +397,7 @@ export function drawRound(input: {
   courts: string[] // the event's court names, in order
   levels: Record<string, number> // mu, from toPlayerInput (EV-D16)
   standings: MexicanoStanding[] // C-14 order; empty for round 1
+  headToHead: Record<string, number> // `a:b`, from mexicanoHeadToHead (C-14)
   sitCounts: Record<string, number> // sit-outs so far, from the runs
   satLastRound: string[] // from the last run
   seed: number
@@ -446,6 +453,7 @@ public.admin_save_mexicano_round(input_tournament_id uuid, input_draw jsonb)
 - On `saved`: inserts round N's matches (`completed = false`) and the run
   row in one transaction. `matches_one_place_per_round` and
   `matches_refuse_before_lock` (C-9) still hold.
+- A raised `player_twice_in_round` at commit reads as that refusal.
 - The client broadcasts the schedule after a save (`broadcastSchedule`), as
   `saveMatches` callers do.
 
@@ -457,8 +465,9 @@ matches, playerIds)`, beside `computeTournamentStandings`: the same rows
 `winShare`, sorted by `average`, then `winShare` (a draw is half a win),
 then head to head: only matches where the two were on opposite sides
 count, and two who never met stay tied. A player with no scored match
-sits last, unranked, until they play (EV-D20). `eventStandings` picks the
-function by preset (`ranksByAverage`), so every screen that shows the ranking
+sits last, unranked, until they play (EV-D20). `mexicanoHeadToHead({ matches })`
+gives the head-to-head balances it sorts by, which the draw reads too
+(C-11). `eventStandings` picks the function by preset (`ranksByAverage`), so every screen that shows the ranking
 (Scores, Past events, the Home winner, the You tab's placing) ranks a Mexicano
 the same way.
 

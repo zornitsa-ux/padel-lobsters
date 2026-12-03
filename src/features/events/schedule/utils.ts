@@ -177,3 +177,46 @@ export function roundsForDuration(duration: number | null | undefined): number {
  */
 export const shownTeamLevel = (level: number | null | undefined): number | null =>
   level != null && level > 0 ? level : null
+
+// A player's place in a previewed schedule: a side of a match, or the round's
+// sitters (`matchIdx` null).
+export type SwapSlot = {
+  roundIdx: number
+  matchIdx: number | null
+  team: 1 | 2 | null
+  playerIdx: number
+}
+
+/** Swaps the players in two slots, leaving `rounds` untouched. */
+export function swapInRounds({
+  rounds,
+  from,
+  to,
+}: {
+  rounds: ScheduleRound[]
+  from: SwapSlot
+  to: SwapSlot
+}): ScheduleRound[] {
+  const next = rounds.map((r) => ({
+    ...r,
+    sitting: r.sitting ? [...r.sitting] : r.sitting,
+    matches: r.matches.map((m) => ({
+      ...m,
+      team1Ids: [...(m.team1Ids || [])],
+      team2Ids: [...(m.team2Ids || [])],
+    })),
+  }))
+  const slotArray = ({ roundIdx, matchIdx, team }: SwapSlot) => {
+    const round = next[roundIdx]
+    if (matchIdx == null) return round?.sitting
+    const match = round?.matches[matchIdx]
+    return team === 1 ? match?.team1Ids : match?.team2Ids
+  }
+  const src = slotArray(from)
+  const dst = slotArray(to)
+  if (!src || !dst) return rounds
+  const tmp = src[from.playerIdx]
+  src[from.playerIdx] = dst[to.playerIdx]
+  dst[to.playerIdx] = tmp
+  return next
+}

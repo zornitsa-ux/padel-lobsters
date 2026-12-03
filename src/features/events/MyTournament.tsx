@@ -7,7 +7,7 @@ import { usePlayers } from '../players/usePlayers'
 import { useEventPhase } from './useEventPhase'
 import { useTournamentSync } from './useTournamentSync'
 import { hasLiveScores, isKingOfTheCourt } from './eventFormat'
-import { recordsMatches } from './presets'
+import { drawsEachRound, recordsMatches } from './presets'
 import { resultsWithheld } from './resultsPhase'
 import { splitRegistrationsByStatus, computePaymentConfig } from './registration/utils'
 import { SignInPrompt } from '../../components/ui/SignInPrompt'
@@ -82,9 +82,18 @@ export default function MyTournament({ tournament, onNavigate }: Props) {
     [players, registrations, claimedId],
   )
 
+  const finished = isEventFinished({ tournament })
+  const drawnEachRound = drawsEachRound(tournament)
   const view = useMemo(
-    () => buildMyTournamentView({ registrations, matches, playerId: claimedId }),
-    [registrations, matches, claimedId],
+    () =>
+      buildMyTournamentView({
+        registrations,
+        matches,
+        playerId: claimedId,
+        drawsEachRound: drawnEachRound,
+        finished,
+      }),
+    [registrations, matches, claimedId, drawnEachRound, finished],
   )
 
   const { registered, waitlisted } = useMemo(
@@ -157,7 +166,7 @@ export default function MyTournament({ tournament, onNavigate }: Props) {
       entry={myEntry}
       viewerId={claimedId}
       tournamentId={tournament.id}
-      isFinished={isEventFinished({ tournament })}
+      isFinished={finished}
       locked={isEventLocked({ tournament })}
       candidates={candidates}
       getPlayer={getPlayer}
@@ -211,6 +220,8 @@ export default function MyTournament({ tournament, onNavigate }: Props) {
           key="rounds"
           rounds={view.rounds}
           currentRound={view.currentRound}
+          drawsEachRound={drawnEachRound}
+          nextRoundUndrawn={view.nextRoundUndrawn}
           getPlayer={getPlayer}
         />
       )

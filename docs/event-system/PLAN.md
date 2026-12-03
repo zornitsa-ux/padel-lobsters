@@ -474,6 +474,11 @@ EV15. Copy goes to Jon in review.
 - **Turn the form option on** (`FORMAT_OPTIONS`), with Max Players as for an
   Americano and no Player Mix.
 - e2e: a Mexicano past the lock, draw round 1, score it, draw round 2.
+- **With it, #242:** `admin_save_schedule` (C-9) replaces `saveMatches`'
+  delete then insert, so a failed save after the lock can't leave an event
+  with no schedule. The Americano matchmaker's save shows its refusals
+  (`not_locked`, `player_twice_in_round`) in words. DB test
+  `supabase/tests/save_schedule.sql`.
 
 ### EV17
 

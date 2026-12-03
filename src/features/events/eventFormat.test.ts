@@ -17,8 +17,8 @@ describe('Mexicano (EV15)', () => {
     expect(hasLiveScores({ status: 'active', format: 'mexicano' })).toBe(true)
   })
 
-  it('is not offered in the form until the draw exists (EV16)', () => {
-    expect(FORMAT_OPTIONS.map((o) => o.value)).not.toContain('mexicano')
+  it('is offered in the form, now its draw exists (EV16)', () => {
+    expect(FORMAT_OPTIONS.map((o) => o.value)).toContain('mexicano')
     expect(FORMAT_OPTIONS.map((o) => o.value)).toContain('lobster_matching')
   })
 

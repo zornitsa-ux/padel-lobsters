@@ -51,8 +51,7 @@ export const SIGNUP_ONLY_PRESET = {
   oscars: false,
 } as const satisfies EventPreset
 
-// Solo, drawn one round at a time from the standings (DESIGN §9). The form
-// leaves it out until the draw exists (EV16).
+// Solo, drawn one round at a time from the standings (DESIGN §9).
 export const MEXICANO_PRESET = {
   id: 'mexicano',
   format: 'mexicano',

@@ -1,0 +1,144 @@
+import { useMemo, useState } from 'react'
+import { Shuffle } from 'lucide-react'
+import { Button } from '../../../components/ui/Button'
+import { OptionRow } from '../../../components/ui/OptionRow'
+import { Spinner } from '../../../components/ui/Spinner'
+import { AlertBox } from '../../../components/ui/AlertBox'
+import { computeMexicanoStandings, mexicanoHeadToHead } from '../../../lib/standings'
+import { toPlayerInput, type MmRating } from '../../matchmaking/generateSchedule.service'
+import type { NormalisedMatch } from '../matchQueries'
+import type { NormalisedRegistration } from '../registrationQueries'
+import type { Player } from '../../../lib/normalise'
+import { drawRound, drawSeed, type MexicanoDraw } from './drawRound'
+import { nextDraw, type NextDraw } from './nextDraw'
+import { useMexicanoRuns } from './useMexicanoRounds'
+
+type Props = {
+  tournamentId: string
+  numCourts: number
+  matches: readonly NormalisedMatch[]
+  registrations: readonly NormalisedRegistration[]
+  players: readonly Player[]
+  mmRatings: Record<string, MmRating> | undefined
+  onDraw: (draw: MexicanoDraw) => void
+}
+
+/** Draw round N of a Mexicano (DESIGN §9): who's in, then the draw, shown before it's saved. */
+export default function MexicanoDrawPanel(props: Props) {
+  const { tournamentId, matches, registrations } = props
+  const runs = useMexicanoRuns({ tournamentId, enabled: true })
+  const next = useMemo(
+    () => (runs.data ? nextDraw({ runs: runs.data, matches, registrations }) : null),
+    [runs.data, matches, registrations],
+  )
+  if (runs.isError) {
+    return (
+      <AlertBox variant="error">
+        Could not load the rounds drawn so far. Refresh and try again.
+      </AlertBox>
+    )
+  }
+  if (!next) return <Spinner size="inline" />
+  return <DrawRoster key={next.round} next={next} {...props} />
+}
+
+function DrawRoster({
+  next,
+  tournamentId,
+  numCourts,
+  matches,
+  players,
+  mmRatings,
+  onDraw,
+}: Props & { next: NextDraw }) {
+  const [inIds, setInIds] = useState(() => new Set(next.defaultIn))
+  const playerById = useMemo(() => new Map(players.map((p) => [String(p.id), p])), [players])
+  const ticked = next.candidates.filter((id) => inIds.has(id))
+  const courtsUsed = Math.min(numCourts, Math.floor(ticked.length / 4))
+  const sitting = ticked.length - courtsUsed * 4
+
+  const toggle = (id: string) =>
+    setInIds((prev) => {
+      const out = new Set(prev)
+      if (!out.delete(id)) out.add(id)
+      return out
+    })
+
+  const handleDraw = () => {
+    const eventMatches = matches.filter((m) => String(m.tournamentId) === tournamentId)
+    onDraw(
+      drawRound({
+        round: next.round,
+        inPlayerIds: ticked,
+        courts: Array.from({ length: numCourts }, (_, i) => String(i + 1)),
+        levels: levelsFor({ ids: ticked, playerById, mmRatings }),
+        standings: computeMexicanoStandings({ tournamentId, matches: eventMatches }),
+        headToHead: mexicanoHeadToHead({ matches: eventMatches }),
+        sitCounts: next.sitCounts,
+        satLastRound: next.satLastRound,
+        seed: drawSeed({ tournamentId, round: next.round }),
+      }),
+    )
+  }
+
+  const blocked = next.lastRoundUnscored
+    ? `Score every match of round ${next.round - 1} first.`
+    : ticked.length < 4
+      ? 'Tick at least four players.'
+      : null
+
+  return (
+    <div className="card space-y-3">
+      <div>
+        <p className="font-semibold text-lob-slate text-sm">Who&apos;s in for round {next.round}</p>
+        <p className="caption">
+          {ticked.length} in · {courtsUsed} court{courtsUsed === 1 ? '' : 's'}
+          {sitting > 0 && ` · ${sitting} sit${sitting === 1 ? 's' : ''} out`}
+        </p>
+      </div>
+      <div className="space-y-1">
+        {next.candidates.map((id) => (
+          <OptionRow
+            key={id}
+            title={playerById.get(id)?.name ?? 'Unknown player'}
+            selected={inIds.has(id)}
+            onClick={() => toggle(id)}
+          />
+        ))}
+      </div>
+      <Button onClick={handleDraw} disabled={blocked != null} fullWidth icon={<Shuffle />}>
+        Draw round {next.round}
+      </Button>
+      {blocked && <p className="caption">{blocked}</p>}
+    </div>
+  )
+}
+
+// The matchmaker's level (EV-D16). A guest, with neither a learned rating nor
+// a Playtomic level, is left out: drawRound counts them as the median.
+function levelsFor({
+  ids,
+  playerById,
+  mmRatings,
+}: {
+  ids: readonly string[]
+  playerById: Map<string, Player>
+  mmRatings: Record<string, MmRating> | undefined
+}): Record<string, number> {
+  const levels: Record<string, number> = {}
+  ids.forEach((id) => {
+    const player = playerById.get(id)
+    const learned = mmRatings?.[id]
+    if (!player || (!learned && player.playtomicLevel == null)) return
+    levels[id] = toPlayerInput({
+      playerId: id,
+      name: player.name,
+      playtomicLevel: player.playtomicLevel,
+      mmRating: learned?.mu ?? null,
+      mmSigma: learned?.sigma ?? null,
+      isLeftHanded: player.isLeftHanded,
+      gender: player.gender,
+    }).mu
+  })
+  return levels
+}

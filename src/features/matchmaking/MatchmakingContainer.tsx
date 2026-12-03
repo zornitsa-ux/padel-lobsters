@@ -6,6 +6,7 @@ import SwapPanel from './ui/SwapPanel'
 import { previewSchedule, toPlayerInput } from './generateSchedule.service'
 import type { EventKind } from '../events/eventFormat'
 import { useCommitSchedule } from './useMatchmaking'
+import { SaveScheduleError } from '../events/matchQueries'
 import { useConfigDerivations } from './useConfigDerivations'
 import { suggestSwaps } from './domain/swaps'
 import type { SwapSuggestion, SwapTarget } from './domain/swaps'
@@ -40,8 +41,9 @@ const FAILURE_MESSAGE = {
 } as const
 
 // The matches write lands before the audit-run write and they are deliberately
-// not one transaction (D-016), so a failure here may be partial — the copy must
-// not promise that nothing changed.
+// not one transaction (D-016), so a failure after the matches saved may be
+// partial — the copy must not promise that nothing changed. A refused matches
+// write changes nothing (#242) and says why.
 const SAVE_FAILURE_MESSAGE =
   'Could not finish saving the schedule. Reload to check what was saved before trying again.'
 
@@ -328,7 +330,12 @@ export default function MatchmakingContainer({
       </p>
 
       {(error || commit.isError) && (
-        <AlertBox variant="error">{error ?? SAVE_FAILURE_MESSAGE}</AlertBox>
+        <AlertBox variant="error">
+          {error ??
+            (commit.error instanceof SaveScheduleError
+              ? commit.error.message
+              : SAVE_FAILURE_MESSAGE)}
+        </AlertBox>
       )}
 
       {preview && (

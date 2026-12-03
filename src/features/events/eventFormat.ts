@@ -3,7 +3,6 @@ import { ratingsApplied } from './eventFinished'
 import {
   AMERICANO_PRESET,
   KING_OF_THE_COURT_PRESET,
-  MEXICANO_PRESET,
   PRESETS,
   presetFor,
   recordsMatches,
@@ -28,12 +27,10 @@ export const formatOption = ({ format }: { format?: string | null }) =>
 
 const PRESET_LABELS: Record<EventPreset['format'], string> = PRESET_FORMAT_LABELS
 
-// Mexicano joins the form with its draw (EV16).
-const NOT_OFFERED_YET: readonly EventPreset['format'][] = [MEXICANO_PRESET.format]
-
-export const FORMAT_OPTIONS = PRESETS.filter(({ format }) => !NOT_OFFERED_YET.includes(format)).map(
-  ({ format }) => ({ value: format, label: PRESET_LABELS[format] }),
-)
+export const FORMAT_OPTIONS = PRESETS.map(({ format }) => ({
+  value: format,
+  label: PRESET_LABELS[format],
+}))
 
 export const formatOptionLabel = ({ format }: { format?: string | null }): string =>
   PRESET_LABELS[presetFor({ format }).format]

@@ -166,15 +166,14 @@ export function computeMexicanoStandings({
   ;(playerIds ?? []).forEach((id) => rowFor(String(id)))
 
   const draws: Record<string, number> = {}
-  const h2h: Record<string, number> = {}
   tMs.forEach((m) => {
     const s1 = scoreOf(m.score1)
     const s2 = scoreOf(m.score2)
     const sides = [
-      { ids: m.team1Ids || [], own: s1, other: s2, opponents: m.team2Ids || [] },
-      { ids: m.team2Ids || [], own: s2, other: s1, opponents: m.team1Ids || [] },
+      { ids: m.team1Ids || [], own: s1, other: s2 },
+      { ids: m.team2Ids || [], own: s2, other: s1 },
     ]
-    sides.forEach(({ ids, own, other, opponents }) =>
+    sides.forEach(({ ids, own, other }) =>
       ids.forEach((raw) => {
         const id = String(raw)
         const row = rowFor(id)
@@ -185,13 +184,10 @@ export function computeMexicanoStandings({
         if (own > other) row.won++
         else if (own < other) row.lost++
         else draws[id] = (draws[id] ?? 0) + 1
-        opponents.forEach((o) => {
-          const key = `${id}:${o}`
-          h2h[key] = (h2h[key] ?? 0) + Math.sign(own - other)
-        })
       }),
     )
   })
+  const h2h = mexicanoHeadToHead({ matches: tMs })
 
   const ranked = [...rows.values()].map((row) => ({
     ...row,
@@ -199,6 +195,28 @@ export function computeMexicanoStandings({
     winShare: row.played > 0 ? (row.won + (draws[row.id] ?? 0) / 2) / row.played : null,
   }))
   return ranked.sort((a, b) => compareMexicano({ a, b, h2h }))
+}
+
+/**
+ * Head to head in a Mexicano, keyed `a:b`: a's wins over b minus their losses,
+ * over the scored matches where the two were on opposite sides.
+ */
+export function mexicanoHeadToHead({
+  matches,
+}: {
+  matches: readonly MatchForStandings[]
+}): Record<string, number> {
+  const h2h: Record<string, number> = {}
+  matches.filter(isMatchScored).forEach((m) => {
+    const margin = Math.sign(scoreOf(m.score1) - scoreOf(m.score2))
+    ;(m.team1Ids || []).forEach((a) =>
+      (m.team2Ids || []).forEach((b) => {
+        h2h[`${a}:${b}`] = (h2h[`${a}:${b}`] ?? 0) + margin
+        h2h[`${b}:${a}`] = (h2h[`${b}:${a}`] ?? 0) - margin
+      }),
+    )
+  })
+  return h2h
 }
 
 function emptyMexicanoRow(id: string): MexicanoStanding {
