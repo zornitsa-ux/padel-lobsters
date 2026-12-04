@@ -46,8 +46,8 @@ begin
            x->>'court',
            coalesce(array(select jsonb_array_elements_text(x->'team1_ids'))::uuid[], '{}'),
            coalesce(array(select jsonb_array_elements_text(x->'team2_ids'))::uuid[], '{}'),
-           coalesce((x->>'team1_level')::numeric, 0),
-           coalesce((x->>'team2_level')::numeric, 0),
+           (x->>'team1_level')::numeric,
+           (x->>'team2_level')::numeric,
            (x->>'score1')::integer,
            (x->>'score2')::integer,
            coalesce((x->>'completed')::boolean, false)

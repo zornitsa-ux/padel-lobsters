@@ -90,11 +90,18 @@ begin
   v_status := pg_temp.save(pg_temp.event('mexicano'), jsonb_build_array(pg_temp.match(1, v_p)));
   perform pg_temp.check(v_status = 'drawn_each_round', 'S4: a Mexicano, got ' || v_status);
 
-  -- S5: an empty list clears the schedule.
+  -- S5: a match sent with no team levels keeps them unknown (null), as Replace leaves them.
+  v_status := pg_temp.save(v_event, jsonb_build_array(pg_temp.match(1, v_p) - 'team1_level' - 'team2_level'));
+  perform pg_temp.check(v_status = 'saved', 'S5: no levels, got ' || v_status);
+  perform pg_temp.check(exists (
+    select 1 from public.matches where tournament_id = v_event and team1_level is null and team2_level is null
+  ), 'S5: levels left null');
+
+  -- S6: an empty list clears the schedule.
   v_status := pg_temp.save(v_event, '[]');
-  perform pg_temp.check(v_status = 'saved', 'S5: empty, got ' || v_status);
+  perform pg_temp.check(v_status = 'saved', 'S6: empty, got ' || v_status);
   perform pg_temp.check(not exists (select 1 from public.matches where tournament_id = v_event),
-    'S5: no matches left');
+    'S6: no matches left');
 
   raise notice 'save_schedule: all cases passed';
 end $$;

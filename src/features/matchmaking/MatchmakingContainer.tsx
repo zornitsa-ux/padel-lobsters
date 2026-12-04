@@ -6,7 +6,7 @@ import SwapPanel from './ui/SwapPanel'
 import { previewSchedule, toPlayerInput } from './generateSchedule.service'
 import type { EventKind } from '../events/eventFormat'
 import { useCommitSchedule } from './useMatchmaking'
-import { SaveScheduleError } from '../events/matchQueries'
+import { RefusalError } from '../../lib/rpcRefusal'
 import { useConfigDerivations } from './useConfigDerivations'
 import { suggestSwaps } from './domain/swaps'
 import type { SwapSuggestion, SwapTarget } from './domain/swaps'
@@ -332,9 +332,7 @@ export default function MatchmakingContainer({
       {(error || commit.isError) && (
         <AlertBox variant="error">
           {error ??
-            (commit.error instanceof SaveScheduleError
-              ? commit.error.message
-              : SAVE_FAILURE_MESSAGE)}
+            (commit.error instanceof RefusalError ? commit.error.message : SAVE_FAILURE_MESSAGE)}
         </AlertBox>
       )}
 

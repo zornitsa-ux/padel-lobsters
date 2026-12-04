@@ -48,6 +48,8 @@ import { Well } from '../../components/ui/Well'
 import { Tag } from '../../components/ui/Tag'
 import { levelOrNoLevelStart } from '../../lib/level'
 import { drawsEachRound, maxMatchTotal } from './presets'
+import { SAVE_SCHEDULE_MESSAGES } from './matchQueries'
+import { RefusalError } from '../../lib/rpcRefusal'
 import MexicanoDrawPanel from './mexicano/MexicanoDrawPanel'
 import { useSaveMexicanoRound } from './mexicano/useMexicanoRounds'
 import { drawFromRound, roundFromDraw } from './mexicano/drawPreview'
@@ -78,6 +80,7 @@ export default function Schedule({
   const [drawn, setDrawn] = useState<MexicanoDraw | null>(null)
   // What the last save saved, shown until the next draw or edit.
   const [savedNote, setSavedNote] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [activeRound, setActiveRound] = useState(0)
   const [swapMode, setSwapMode] = useState(false)
   const [swapFirst, setSwapFirst] = useState<SwapAnchor | null>(null)
@@ -98,7 +101,7 @@ export default function Schedule({
     setSwapMode(true)
   }
 
-  const handlePlayerTap = (slot: SwapSlot, playerId: EntityId) => {
+  const handlePlayerTap = ({ slot, playerId }: { slot: SwapSlot; playerId: EntityId }) => {
     if (!swapMode || !generated) return
     if (!swapFirst) {
       setSwapFirst({ ...slot, playerId })
@@ -261,6 +264,7 @@ export default function Schedule({
   }
 
   const closePreview = () => {
+    setSaveError(null)
     setGenerated(null)
     setDrawn(null)
     setSwapMode(false)
@@ -278,7 +282,7 @@ export default function Schedule({
   }
 
   // Only the new round is written (C-13): earlier rounds stay as they are.
-  const handleSaveRound = (draw: MexicanoDraw, round: ScheduleRound) =>
+  const handleSaveRound = ({ draw, round }: { draw: MexicanoDraw; round: ScheduleRound }) =>
     saveRound.mutate(
       { tournamentId: tournament.id, draw: drawFromRound({ draw, round }) },
       {
@@ -292,8 +296,9 @@ export default function Schedule({
 
   const handleSave = async () => {
     if (!generated) return
-    if (drawn) return handleSaveRound(drawn, generated[0])
+    if (drawn) return handleSaveRound({ draw: drawn, round: generated[0] })
     setGenerating(true)
+    setSaveError(null)
     try {
       await saveMatches(
         tournament.id,
@@ -301,6 +306,8 @@ export default function Schedule({
       )
       setSavedNote('Schedule saved!')
       setGenerated(null)
+    } catch (error) {
+      setSaveError(error instanceof RefusalError ? error.message : SAVE_SCHEDULE_MESSAGES.error)
     } finally {
       setGenerating(false)
     }
@@ -473,6 +480,7 @@ export default function Schedule({
           {drawn && saveRound.isError && (
             <AlertBox variant="error">{saveRound.error.message}</AlertBox>
           )}
+          {saveError && <AlertBox variant="error">{saveError}</AlertBox>}
           <ScheduleValidationSummary warnings={scheduleWarnings} showSuccess={Boolean(generated)} />
         </div>
       )}
@@ -545,10 +553,15 @@ export default function Schedule({
                             swapping={Boolean(isSwapping)}
                             selected={swapFirst?.playerId === p.id}
                             onTap={() =>
-                              handlePlayerTap(
-                                { roundIdx: activeRound, matchIdx: i, team: 1, playerIdx: pi },
-                                p.id,
-                              )
+                              handlePlayerTap({
+                                slot: {
+                                  roundIdx: activeRound,
+                                  matchIdx: i,
+                                  team: 1,
+                                  playerIdx: pi,
+                                },
+                                playerId: p.id,
+                              })
                             }
                           />
                         ))}
@@ -594,10 +607,15 @@ export default function Schedule({
                             swapping={Boolean(isSwapping)}
                             selected={swapFirst?.playerId === p.id}
                             onTap={() =>
-                              handlePlayerTap(
-                                { roundIdx: activeRound, matchIdx: i, team: 2, playerIdx: pi },
-                                p.id,
-                              )
+                              handlePlayerTap({
+                                slot: {
+                                  roundIdx: activeRound,
+                                  matchIdx: i,
+                                  team: 2,
+                                  playerIdx: pi,
+                                },
+                                playerId: p.id,
+                              })
                             }
                           />
                         ))}
@@ -630,10 +648,15 @@ export default function Schedule({
                           swapping
                           selected={swapFirst?.playerId === p.id}
                           onTap={() =>
-                            handlePlayerTap(
-                              { roundIdx: activeRound, matchIdx: null, team: null, playerIdx: si },
-                              p.id,
-                            )
+                            handlePlayerTap({
+                              slot: {
+                                roundIdx: activeRound,
+                                matchIdx: null,
+                                team: null,
+                                playerIdx: si,
+                              },
+                              playerId: p.id,
+                            })
                           }
                         />
                       ) : (

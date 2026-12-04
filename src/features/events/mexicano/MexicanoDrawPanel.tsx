@@ -39,7 +39,10 @@ export default function MexicanoDrawPanel(props: Props) {
     )
   }
   if (!next) return <Spinner size="inline" />
-  return <DrawRoster key={next.round} next={next} {...props} />
+  // Matches and runs refetch apart after a save: the list starts again once
+  // the last round's run is in.
+  const lastRunIn = runs.data?.some((r) => r.round === next.round - 1) ?? false
+  return <DrawRoster key={`${next.round}:${lastRunIn}`} next={next} {...props} />
 }
 
 function DrawRoster({

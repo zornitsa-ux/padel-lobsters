@@ -324,7 +324,7 @@ answering an offer, or an admin force-accepting one, closes it
   only. Refusals: `invalid_input`, `not_found`, `drawn_each_round` (a
   Mexicano is saved a round at a time, C-13), `not_locked`,
   `player_twice_in_round` (checked inside the call).
-  `saveMatches` calls it and throws `SaveScheduleError` with the message.
+  `saveMatches` calls it and throws a `RefusalError` with the message.
 
 ### Client
 

@@ -113,7 +113,12 @@ function orderPlayers({
   if (round <= 1) return [...playerIds].sort(byLevel)
 
   const form = formOf({ standings })
-  return [...playerIds].sort((a, b) => {
+  // Head to head can run in a circle; starting from the shuffle keeps the
+  // result independent of the order players came in.
+  const shuffled = [...playerIds].sort(
+    (a, b) => (shuffleRank.get(a) ?? 0) - (shuffleRank.get(b) ?? 0),
+  )
+  return shuffled.sort((a, b) => {
     const fa = form(a)
     const fb = form(b)
     return (

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { supabase } from '../../supabase'
 import { normaliseMatches } from '../../lib/normalise'
+import { refusal, rpcStatus } from '../../lib/rpcRefusal'
 
 // A row of the `matches` table as stored (snake_case). Schedule generators emit
 // camelCase (GeneratedMatch); the normaliseMatches() helper bridges the two for
@@ -132,13 +133,6 @@ export const SAVE_SCHEDULE_MESSAGES: Record<Exclude<SaveScheduleStatus, 'saved'>
   error: 'Could not save the schedule. Please try again.',
 }
 
-export class SaveScheduleError extends Error {
-  constructor(readonly status: Exclude<SaveScheduleStatus, 'saved'>) {
-    super(SAVE_SCHEDULE_MESSAGES[status])
-    this.name = 'SaveScheduleError'
-  }
-}
-
 const toMatchInput = (m: GeneratedMatch) => ({
   round: m.round || 1,
   court: m.court ?? null,
@@ -152,24 +146,17 @@ const toMatchInput = (m: GeneratedMatch) => ({
 })
 
 // Replaces the event's schedule in one transaction (#242): a refusal leaves
-// the saved schedule, scores included, as it was. Throws SaveScheduleError.
+// the saved schedule, scores included, as it was. Throws a RefusalError.
 export async function saveMatches(tournamentId: string, rounds: GeneratedMatch[][]): Promise<void> {
   const { data, error } = await supabase.rpc('admin_save_schedule', {
     input_tournament_id: tournamentId,
     input_matches: rounds.flat().map(toMatchInput),
   })
-  if (error) {
-    console.error('admin_save_schedule error:', error)
-    throw new SaveScheduleError('error')
-  }
-  const row = Array.isArray(data) ? data[0] : data
-  const status = row?.status
+  if (error) console.error('admin_save_schedule error:', error)
+  const status = error ? 'error' : rpcStatus(data)
   if (status === 'saved') return
-  throw new SaveScheduleError(isRefusal(status) ? status : 'error')
+  throw refusal({ status, messages: SAVE_SCHEDULE_MESSAGES })
 }
-
-const isRefusal = (status: unknown): status is keyof typeof SAVE_SCHEDULE_MESSAGES =>
-  typeof status === 'string' && Object.hasOwn(SAVE_SCHEDULE_MESSAGES, status)
 
 // Returns the trigger-stamped updated_at so the caller can watermark its cache
 // and its broadcast — see 20260729210000_matches_updated_at.sql.

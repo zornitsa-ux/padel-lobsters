@@ -59,6 +59,9 @@ declare
     pg_temp.player('Rounds One'), pg_temp.player('Rounds Two'), pg_temp.player('Rounds Three'),
     pg_temp.player('Rounds Four'), pg_temp.player('Rounds Five')];
   v_stranger uuid := pg_temp.player('Rounds Stranger');
+  v_more uuid[] := array[
+    pg_temp.player('Rounds Six'), pg_temp.player('Rounds Seven'),
+    pg_temp.player('Rounds Eight'), pg_temp.player('Rounds Nine')];
   v_event uuid;
   v_other uuid;
   v_status text;
@@ -67,7 +70,7 @@ declare
   v_run record;
 begin
   v_event := pg_temp.event('mexicano');
-  perform pg_temp.register(v_event, v_p);
+  perform pg_temp.register(v_event, v_p || v_more);
 
   -- R1: a player can't save a round.
   perform pg_temp.act(v_p[1]);
@@ -110,6 +113,12 @@ begin
 
   v_status := pg_temp.save(v_event, pg_temp.draw(1, v_p || v_stranger));
   perform pg_temp.check(v_status = 'invalid_draw', 'R3: in but not registered, got ' || v_status);
+
+  v_status := pg_temp.save(v_event, jsonb_set(
+    jsonb_set(v_draw, '{inPlayerIds}', to_jsonb(v_p || v_more)), '{courts}',
+    (v_draw->'courts') || jsonb_build_array(jsonb_build_object(
+      'court', '1', 'team1', to_jsonb(v_more[1:2]), 'team2', to_jsonb(v_more[3:4])))));
+  perform pg_temp.check(v_status = 'invalid_draw', 'R3: a court twice, got ' || v_status);
 
   v_status := pg_temp.save(v_event, jsonb_set(v_draw, '{courts}', '[]'));
   perform pg_temp.check(v_status = 'invalid_draw', 'R3: no court, got ' || v_status);

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { supabase } from '../../../supabase'
+import { refusal, rpcStatus } from '../../../lib/rpcRefusal'
 import type { MexicanoDraw } from './drawRound'
 
 export type SaveRoundStatus =
@@ -24,16 +25,6 @@ export const SAVE_ROUND_MESSAGES: Record<Exclude<SaveRoundStatus, 'saved'>, stri
   player_twice_in_round: 'That would put someone in two matches of one round.',
   error: 'Could not save the round. Please try again.',
 }
-
-export class SaveRoundError extends Error {
-  constructor(readonly status: Exclude<SaveRoundStatus, 'saved'>) {
-    super(SAVE_ROUND_MESSAGES[status])
-    this.name = 'SaveRoundError'
-  }
-}
-
-const isRefusal = (status: unknown): status is keyof typeof SAVE_ROUND_MESSAGES =>
-  typeof status === 'string' && Object.hasOwn(SAVE_ROUND_MESSAGES, status)
 
 const ids = z.array(z.string())
 const drawSchema = z.object({
@@ -64,7 +55,7 @@ export async function fetchMexicanoRuns(tournamentId: string): Promise<MexicanoD
     .sort((a, b) => a.round - b.round)
 }
 
-/** Writes round N and its run in one transaction (C-13). Throws SaveRoundError. */
+/** Writes round N and its run in one transaction (C-13). Throws a RefusalError. */
 export async function saveMexicanoRound({
   tournamentId,
   draw,
@@ -76,12 +67,10 @@ export async function saveMexicanoRound({
     input_tournament_id: tournamentId,
     input_draw: draw,
   })
-  if (error) {
-    const raised = error.message?.includes('player_twice_in_round')
-    if (!raised) console.error('admin_save_mexicano_round error:', error)
-    throw new SaveRoundError(raised ? 'player_twice_in_round' : 'error')
-  }
-  const status = (Array.isArray(data) ? data[0] : data)?.status
+  // Raised at commit rather than returned.
+  const raised = error?.message?.includes('player_twice_in_round')
+  if (error && !raised) console.error('admin_save_mexicano_round error:', error)
+  const status = raised ? 'player_twice_in_round' : error ? 'error' : rpcStatus(data)
   if (status === 'saved') return
-  throw new SaveRoundError(isRefusal(status) ? status : 'error')
+  throw refusal({ status, messages: SAVE_ROUND_MESSAGES })
 }

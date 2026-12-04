@@ -332,6 +332,17 @@ describe('isNextRoundUndrawn (a Mexicano between rounds)', () => {
     ).toBe(false)
   })
 
+  it('leaves out the sitting-out card for a sat round once it is scored', () => {
+    const view = buildMyTournamentView({
+      registrations: [mkRegistration({ id: 'r5', playerId: 'p5', status: 'registered' })],
+      matches: [round1],
+      playerId: 'p5',
+      drawsEachRound: true,
+    })
+    expect(view.nextRoundUndrawn).toBe(true)
+    expect(view.rounds).toEqual([{ round: 1, match: null, status: 'complete' }])
+  })
+
   it('reaches the view', () => {
     const view = buildMyTournamentView({
       registrations: [mkRegistration({ id: 'r1', playerId: 'p1', status: 'registered' })],

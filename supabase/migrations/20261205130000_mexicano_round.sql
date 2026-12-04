@@ -76,6 +76,8 @@ begin
            or jsonb_array_length(c->'team1') <> 2
            or jsonb_array_length(c->'team2') <> 2
      )
+     -- Each court once.
+     or jsonb_array_length(v_courts) <> (select count(distinct c->>'court') from jsonb_array_elements(v_courts) c)
      -- Nobody twice, on court or in the list.
      or cardinality(v_on_court) <> (select count(distinct x) from unnest(v_on_court) x)
      or cardinality(v_in) <> (select count(distinct x) from unnest(v_in) x)
