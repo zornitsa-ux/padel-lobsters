@@ -2,7 +2,6 @@ import React from 'react'
 import { Download, Shuffle } from 'lucide-react'
 import type { SchedulePlayer, ScheduleRound } from './types'
 import { roundsForDuration } from './utils'
-import { SegmentedControl } from '../../../components/ui/SegmentedControl'
 import { Button } from '../../../components/ui/Button'
 import { Tag } from '../../../components/ui/Tag'
 
@@ -11,13 +10,10 @@ export const TEAM_EVENT_NOTE = "The Americano schedule generator doesn't run on 
 type Props = {
   generated: unknown
   isAdmin: boolean
-  format: string
   genderMode: string
   isLobster: boolean
   registeredPlayers: SchedulePlayer[]
   numCourts: number
-  rounds: number
-  setRounds: (value: number) => void
   onGenerate: () => void
   generating: boolean
   savedRounds: ScheduleRound[]
@@ -30,13 +26,10 @@ type Props = {
 export default function ScheduleGeneratorControls({
   generated,
   isAdmin,
-  format,
   genderMode,
   isLobster,
   registeredPlayers,
   numCourts,
-  rounds,
-  setRounds,
   onGenerate,
   generating,
   savedRounds,
@@ -60,18 +53,6 @@ export default function ScheduleGeneratorControls({
           <Tag label={`🦞 ${roundsForDuration(tournamentDuration)} rounds · partners rotate`} />
         )}
       </div>
-
-      {!isLobster && (format === 'americano' || format === 'mexicano') && (
-        <div>
-          <label className="label">Number of rounds</label>
-          <SegmentedControl
-            ariaLabel="Number of rounds"
-            options={[2, 3, 4, 5, 6].map((value) => ({ value, label: String(value) }))}
-            value={rounds}
-            onChange={setRounds}
-          />
-        </div>
-      )}
 
       <Button
         onClick={onGenerate}

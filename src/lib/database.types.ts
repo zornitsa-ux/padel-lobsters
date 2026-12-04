@@ -1983,6 +1983,20 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      admin_save_mexicano_round: {
+        Args: { input_draw: Json; input_tournament_id: string }
+        Returns: {
+          round: number
+          status: string
+        }[]
+      }
+      admin_save_schedule: {
+        Args: { input_matches: Json; input_tournament_id: string }
+        Returns: {
+          saved: number
+          status: string
+        }[]
+      }
       admin_set_league_published: {
         Args: { input_league_id: string; input_published: boolean }
         Returns: {

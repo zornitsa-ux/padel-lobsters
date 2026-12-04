@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { screen, cleanup } from '@testing-library/react'
+import { screen, cleanup, fireEvent, within } from '@testing-library/react'
 import { renderWithClient } from '../../test/renderWithClient'
 import { mockSupabase } from '../../test/mockSupabase'
 import type { NormalisedTournament } from '../../lib/normalise'
@@ -12,8 +12,10 @@ import type { NormalisedTournament } from '../../lib/normalise'
 //
 // Finish / reveal / rating-review are no longer Schedule's — they moved to
 // RunOfShow (see RunOfShow.test.tsx) via useEventLifecycle.
-const { mockUseMmRatings } = vi.hoisted(() => ({
+const { mockUseMmRatings, mockSaveRound, mockRuns } = vi.hoisted(() => ({
   mockUseMmRatings: vi.fn(),
+  mockSaveRound: vi.fn(),
+  mockRuns: vi.fn(),
 }))
 
 vi.mock('../../context/useApp', () => ({
@@ -39,6 +41,15 @@ vi.mock('../matchmaking/useMatchmaking', () => ({
 }))
 vi.mock('../matchmaking/MatchmakingContainer', () => ({
   default: () => <div data-testid="v2-matchmaking" />,
+}))
+vi.mock('./mexicano/useMexicanoRounds', () => ({
+  useMexicanoRuns: mockRuns,
+  useSaveMexicanoRound: () => ({
+    mutate: mockSaveRound,
+    reset: vi.fn(),
+    isPending: false,
+    isError: false,
+  }),
 }))
 vi.mock('../../supabase', () => mockSupabase())
 vi.mock('./kingOfCourt/KingOfCourtAdmin', () => ({
@@ -85,6 +96,7 @@ const legacyGenerateButton = () => screen.queryByRole('button', { name: /generat
 beforeEach(() => {
   vi.clearAllMocks()
   mockUseMmRatings.mockReturnValue({ data: {} })
+  mockRuns.mockReturnValue({ data: [], isError: false })
   mockSession = { user: { app_metadata: { role: 'admin' } } }
   savedMatches = []
 })
@@ -157,7 +169,7 @@ describe('Schedule — V2 routing without a rollout flag (D-028)', () => {
   // Regression: gating V2 on format === 'lobster_matching' meant any event
   // carrying init.sql's old 'americano' default (seed rows, pre-D-020 events)
   // silently generated on the legacy V1 engine. V2 now serves every format.
-  it.each(['americano', 'mexicano', 'roundrobin', 'knockout', ''])(
+  it.each(['americano', 'roundrobin', 'knockout', ''])(
     'serves the V2 matchmaker for an event with format %o',
     (format) => {
       renderSchedule({ ...lobsterEvent, format })
@@ -283,5 +295,100 @@ describe('Schedule — retired Glicko surfaces (D-028)', () => {
     expect(screen.getByText('Avg 3.5')).toBeTruthy()
     expect(screen.getByText('Avg 3.8')).toBeTruthy()
     expect(screen.queryByText(/^Lobster \d/)).toBeNull()
+  })
+})
+
+describe('Schedule — the Mexicano draw (EV16)', () => {
+  const mexicano = { ...lobsterEvent, format: 'mexicano' }
+  const tenPlayers = Array.from({ length: 10 }, (_, i) => ({
+    id: `p${i}`,
+    name: `Player ${i}`,
+    playtomicLevel: 3,
+    isLeftHanded: false,
+    gender: 'male',
+  }))
+
+  it('shows the draw in place of the matchmaker', () => {
+    renderSchedule(mexicano)
+
+    expect(screen.queryByTestId('v2-matchmaking')).toBeNull()
+    expect(screen.getByText(/who's in for round 1/i)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Draw round 1' })).toBeTruthy()
+  })
+
+  it('says when the draw opens, before the lock', () => {
+    const date = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10)
+    renderSchedule({ ...mexicano, date, time: '19:00' })
+
+    expect(screen.getByText(/the draw opens when registration closes/i)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /draw round/i })).toBeNull()
+  })
+
+  it('previews the draw, then saves only the new round', () => {
+    renderSchedule(mexicano)
+    fireEvent.click(screen.getByRole('button', { name: 'Draw round 1' }))
+
+    expect(screen.getByText(/preview — not saved yet/i)).toBeTruthy()
+    expect(screen.queryByText('Reshuffle')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(mockSaveRound).toHaveBeenCalledTimes(1)
+    const [{ tournamentId, draw }] = mockSaveRound.mock.calls[0]
+    expect(tournamentId).toBe('t1')
+    expect(draw.round).toBe(1)
+    expect(draw.courts).toHaveLength(2)
+    expect(draw.inPlayerIds).toHaveLength(8)
+  })
+
+  it('leaves out a player who is unticked', () => {
+    renderSchedule(mexicano)
+    fireEvent.click(screen.getByRole('button', { name: 'Player 0' }))
+    expect(screen.getByText(/7 in · 1 court · 3 sit out/)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Draw round 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(mockSaveRound.mock.calls[0][0].draw.inPlayerIds).not.toContain('p0')
+  })
+
+  it('waits for the last round to be scored', () => {
+    savedMatches = [
+      { id: 'm1', round: 1, court: '1', team1Ids: ['p0', 'p1'], team2Ids: ['p2', 'p3'] },
+    ]
+    renderSchedule(mexicano)
+
+    expect(screen.getByRole('button', { name: 'Draw round 2' })).toHaveProperty('disabled', true)
+    expect(screen.getByText('Score every match of round 1 first.')).toBeTruthy()
+  })
+
+  it('swaps a sitter into a court before saving', () => {
+    players.push(...tenPlayers.slice(8))
+    try {
+      renderSchedule(mexicano)
+      fireEvent.click(screen.getByRole('button', { name: 'Draw round 1' }))
+      fireEvent.click(screen.getByText('↔️ Swap players'))
+
+      // Short names read "Player 3." here: the digit is the id's.
+      const idOf = (el: HTMLElement) => `p${el.textContent?.match(/\d/)?.[0]}`
+      const sittingWell = screen.getByText('Sitting out this round').parentElement!
+      const sitter = within(sittingWell).getAllByText(/^Player \d\.$/)[0]
+      const courtPlayer = screen
+        .getAllByText(/^Player \d\.$/)
+        .find((el) => !sittingWell.contains(el))!
+      const [sitterId, courtId] = [idOf(sitter), idOf(courtPlayer)]
+      fireEvent.click(sitter)
+      fireEvent.click(courtPlayer)
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      const { draw } = mockSaveRound.mock.calls[0][0]
+      const onCourt = draw.courts.flatMap((c: { team1: string[]; team2: string[] }) => [
+        ...c.team1,
+        ...c.team2,
+      ])
+      expect(onCourt).toContain(sitterId)
+      expect(draw.sitters).toContain(courtId)
+      expect(draw.sitters).not.toContain(sitterId)
+    } finally {
+      players.splice(8)
+    }
   })
 })

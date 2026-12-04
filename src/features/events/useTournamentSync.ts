@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { subscribeTournament, type ScorePayload } from './tournamentChannel'
 import { matchKeys } from './matchKeys'
+import { matchmakingKeys } from '../matchmaking/matchmakingKeys'
 import type { NormalisedMatch } from './matchQueries'
 
 const COALESCE_MS = 250
@@ -82,6 +83,8 @@ export function useTournamentSync({
         // the summary views, which no subscriber is rendering. Widen this only
         // together with a new mount site — see the SCOPE note above.
         queryClient.invalidateQueries({ queryKey: matchKeys.list(tournamentId) })
+        // A Mexicano's runs: another admin's draw screen reads the round saved here.
+        queryClient.invalidateQueries({ queryKey: matchmakingKeys.scheduleRuns(tournamentId) })
       },
     })
 

@@ -8,7 +8,7 @@ import type { GenerateInput, PlayerInput, PlayerGender, ScheduleRun } from './do
 
 // Application service: bridges the pure matcher domain to persistence.
 // Preview generation is pure (no writes); commit persists the playable
-// `matches` rows via the existing RLS-gated saveMatches AND records the run
+// `matches` rows via saveMatches (admin_save_schedule) AND records the run
 // through the admin_record_schedule_run RPC (D-016). schedule_runs is a
 // commit-time audit blob, intentionally not atomic with the matches write.
 

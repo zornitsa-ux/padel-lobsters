@@ -269,6 +269,11 @@ describe('EventFormModal — format lock', () => {
 })
 
 describe('EventFormModal — Mexicano', () => {
+  it('is offered as a format (EV16)', () => {
+    render(<Harness initial={baseForm} />)
+    expect(screen.getByText('Mexicano')).toBeTruthy()
+  })
+
   it('does not ask for the Player Mix, which the draw does not read', () => {
     render(<Harness initial={{ ...baseForm, format: 'mexicano' }} />)
     expect(screen.queryByText('Player Mix')).toBeNull()

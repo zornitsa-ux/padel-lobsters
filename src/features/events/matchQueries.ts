@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { supabase } from '../../supabase'
 import { normaliseMatches } from '../../lib/normalise'
+import { refusal, rpcStatus } from '../../lib/rpcRefusal'
 
 // A row of the `matches` table as stored (snake_case). Schedule generators emit
 // camelCase (GeneratedMatch); the normaliseMatches() helper bridges the two for
@@ -113,29 +114,48 @@ export async function fetchAllMatches(): Promise<NormalisedMatch[]> {
 }
 
 // ── Matches write path ────────────────────────────────────────────
-// Before the lock the database refuses both writes (`not_locked`, EV-D12), so
-// a refused save leaves the saved schedule as it was.
+export type SaveScheduleStatus =
+  | 'saved'
+  | 'invalid_input'
+  | 'not_found'
+  | 'drawn_each_round'
+  | 'not_locked'
+  | 'player_twice_in_round'
+  | 'error'
+
+// Each refusal from admin_save_schedule, in words.
+export const SAVE_SCHEDULE_MESSAGES: Record<Exclude<SaveScheduleStatus, 'saved'>, string> = {
+  invalid_input: 'Could not read that schedule. Generate it again, then save.',
+  not_found: 'This event no longer exists. Refresh and try again.',
+  drawn_each_round: 'A Mexicano is drawn one round at a time, on its Schedule tab.',
+  not_locked: 'The schedule can be saved once registration closes.',
+  player_twice_in_round: 'That would put someone in two matches of one round.',
+  error: 'Could not save the schedule. Please try again.',
+}
+
+const toMatchInput = (m: GeneratedMatch) => ({
+  round: m.round || 1,
+  court: m.court ?? null,
+  team1_ids: (m.team1Ids ?? []).map(String),
+  team2_ids: (m.team2Ids ?? []).map(String),
+  team1_level: m.team1Level ?? null,
+  team2_level: m.team2Level ?? null,
+  score1: m.score1 ?? null,
+  score2: m.score2 ?? null,
+  completed: m.completed || false,
+})
+
+// Replaces the event's schedule in one transaction (#242): a refusal leaves
+// the saved schedule, scores included, as it was. Throws a RefusalError.
 export async function saveMatches(tournamentId: string, rounds: GeneratedMatch[][]): Promise<void> {
-  const { error: deleteError } = await supabase
-    .from('matches')
-    .delete()
-    .eq('tournament_id', tournamentId)
-  if (deleteError) throw deleteError
-  const rows = rounds.flat().map((m) => ({
-    tournament_id: tournamentId,
-    round: m.round || 1,
-    court: m.court,
-    team1_ids: (m.team1Ids ?? []).map(String),
-    team2_ids: (m.team2Ids ?? []).map(String),
-    team1_level: m.team1Level,
-    team2_level: m.team2Level,
-    score1: m.score1,
-    score2: m.score2,
-    completed: m.completed || false,
-  }))
-  if (rows.length === 0) return
-  const { error: insertError } = await supabase.from('matches').insert(rows)
-  if (insertError) throw insertError
+  const { data, error } = await supabase.rpc('admin_save_schedule', {
+    input_tournament_id: tournamentId,
+    input_matches: rounds.flat().map(toMatchInput),
+  })
+  if (error) console.error('admin_save_schedule error:', error)
+  const status = error ? 'error' : rpcStatus(data)
+  if (status === 'saved') return
+  throw refusal({ status, messages: SAVE_SCHEDULE_MESSAGES })
 }
 
 // Returns the trigger-stamped updated_at so the caller can watermark its cache

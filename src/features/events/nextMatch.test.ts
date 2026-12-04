@@ -11,6 +11,7 @@ import {
   myRoundsForPlayer,
   buildMyTournamentView,
   myFinalPlacing,
+  isNextRoundUndrawn,
 } from './nextMatch'
 import { mkMatch, mkRegistration } from '../../test/factories'
 
@@ -295,6 +296,61 @@ describe('buildMyTournamentView', () => {
   it('reflects not_registered when the player has no registration row', () => {
     const view = buildMyTournamentView({ registrations: [], matches: [], playerId: 'p1' })
     expect(view.registration.status).toBe('not_registered')
+  })
+})
+
+describe('isNextRoundUndrawn (a Mexicano between rounds)', () => {
+  const round1 = scoredMatch({ id: 'm1', round: 1, team1Ids: ['p1', 'p2'], team2Ids: ['p3', 'p4'] })
+  const mine = matchesForPlayer({ matches: [round1], playerId: 'p1' })
+  const base = {
+    drawsEachRound: true,
+    finished: false,
+    matches: [round1],
+    registrationStatus: 'registered' as const,
+    myMatches: mine,
+  }
+
+  it('is true once every drawn match is scored', () => {
+    expect(isNextRoundUndrawn(base)).toBe(true)
+  })
+
+  it('is false while a drawn match is still unscored', () => {
+    const open = mkMatch({ id: 'm2', round: 2, team1Ids: ['p1', 'p2'], team2Ids: ['p3', 'p4'] })
+    expect(isNextRoundUndrawn({ ...base, matches: [round1, open] })).toBe(false)
+  })
+
+  it('is false before round 1, once finished, and for a preset drawn up front', () => {
+    expect(isNextRoundUndrawn({ ...base, matches: [] })).toBe(false)
+    expect(isNextRoundUndrawn({ ...base, finished: true })).toBe(false)
+    expect(isNextRoundUndrawn({ ...base, drawsEachRound: false })).toBe(false)
+  })
+
+  it('counts a sub with matches but no spot, and not someone outside the event', () => {
+    expect(isNextRoundUndrawn({ ...base, registrationStatus: 'not_registered' })).toBe(true)
+    expect(
+      isNextRoundUndrawn({ ...base, registrationStatus: 'not_registered', myMatches: [] }),
+    ).toBe(false)
+  })
+
+  it('leaves out the sitting-out card for a sat round once it is scored', () => {
+    const view = buildMyTournamentView({
+      registrations: [mkRegistration({ id: 'r5', playerId: 'p5', status: 'registered' })],
+      matches: [round1],
+      playerId: 'p5',
+      drawsEachRound: true,
+    })
+    expect(view.nextRoundUndrawn).toBe(true)
+    expect(view.rounds).toEqual([{ round: 1, match: null, status: 'complete' }])
+  })
+
+  it('reaches the view', () => {
+    const view = buildMyTournamentView({
+      registrations: [mkRegistration({ id: 'r1', playerId: 'p1', status: 'registered' })],
+      matches: [round1],
+      playerId: 'p1',
+      drawsEachRound: true,
+    })
+    expect(view.nextRoundUndrawn).toBe(true)
   })
 })
 

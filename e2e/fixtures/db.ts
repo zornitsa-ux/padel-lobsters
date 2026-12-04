@@ -171,7 +171,7 @@ export async function cleanUp(...steps: (() => Promise<unknown>)[]): Promise<voi
 export interface EventOptions {
   name?: string
   entryMode?: 'individual' | 'team'
-  format?: 'lobster_matching' | 'king_of_court'
+  format?: 'lobster_matching' | 'king_of_court' | 'mexicano'
   status?: 'upcoming' | 'active'
   maxPlayers?: number
   daysAhead?: number

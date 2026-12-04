@@ -158,6 +158,29 @@ export function isSittingOutCurrentRound({
   return !myMatches.some((v) => v.round === round)
 }
 
+/**
+ * A preset drawn round by round (Mexicano), between rounds: every drawn match
+ * is scored and the event isn't finished, so the next round is still to be
+ * drawn. Only for a player in the event.
+ */
+export function isNextRoundUndrawn({
+  drawsEachRound,
+  finished,
+  matches,
+  registrationStatus,
+  myMatches,
+}: {
+  drawsEachRound: boolean
+  finished: boolean
+  matches: NormalisedMatch[]
+  registrationStatus: RegistrationStatus
+  myMatches: MyMatchView[]
+}): boolean {
+  if (!drawsEachRound || finished || matches.length === 0) return false
+  if (registrationStatus !== 'registered' && myMatches.length === 0) return false
+  return matches.every(isMatchScored)
+}
+
 // ── Per-round view ───────────────────────────────────────────────────────────
 
 export type MyRoundStatus = 'complete' | 'next' | 'upcoming'
@@ -211,16 +234,22 @@ export interface MyTournamentView {
   rounds: MyRoundView[]
   currentRound: number | null
   sittingOutCurrentRound: boolean
+  nextRoundUndrawn: boolean
 }
 
 export function buildMyTournamentView({
   registrations,
   matches,
   playerId,
+  drawsEachRound = false,
+  finished = false,
 }: {
   registrations: NormalisedRegistration[]
   matches: NormalisedMatch[]
   playerId: string | null | undefined
+  /** A preset drawn round by round (Mexicano). */
+  drawsEachRound?: boolean
+  finished?: boolean
 }): MyTournamentView {
   const registration = myRegistrationSummary({ registrations, playerId })
   const myMatches = matchesForPlayer({ matches, playerId })
@@ -238,6 +267,13 @@ export function buildMyTournamentView({
       registrationStatus: registration.status,
       myMatches,
       round,
+    }),
+    nextRoundUndrawn: isNextRoundUndrawn({
+      drawsEachRound,
+      finished,
+      matches,
+      registrationStatus: registration.status,
+      myMatches,
     }),
   }
 }

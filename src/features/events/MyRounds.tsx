@@ -1,4 +1,4 @@
-import { Check, MapPin, Coffee } from 'lucide-react'
+import { Check, MapPin, Coffee, Hourglass } from 'lucide-react'
 import Avatar from '../../components/ui/Avatar'
 import { Badge } from '../../components/ui/Badge'
 import { AlertBox } from '../../components/ui/AlertBox'
@@ -18,10 +18,16 @@ type GetPlayer = (id: string | null) => Player | undefined
 export default function MyRounds({
   rounds,
   currentRound,
+  drawsEachRound = false,
+  nextRoundUndrawn = false,
   getPlayer,
 }: {
   rounds: MyRoundView[]
   currentRound: number | null
+  /** A preset drawn round by round (Mexicano): later rounds aren't drawn yet. */
+  drawsEachRound?: boolean
+  /** Between rounds of a preset drawn round by round. */
+  nextRoundUndrawn?: boolean
   getPlayer: GetPlayer
 }) {
   const nextRound = rounds.find((r) => r.status === 'next' && r.match)
@@ -32,11 +38,16 @@ export default function MyRounds({
 
   return (
     <>
-      {(sittingOutNow || nextRound?.match) && (
+      {(sittingOutNow || nextRound?.match || nextRoundUndrawn) && (
         <Section title="Up next">
           <div className="space-y-3">
+            {nextRoundUndrawn && <NextRoundUndrawn round={(currentRound ?? 0) + 1} />}
             {sittingOutNow && (
-              <SittingOutNow round={sittingOutNow.round} backForRound={nextRound?.round ?? null} />
+              <SittingOutNow
+                round={sittingOutNow.round}
+                backForRound={nextRound?.round ?? null}
+                drawsEachRound={drawsEachRound}
+              />
             )}
             {nextRound?.match && <NextRoundCard view={nextRound.match} getPlayer={getPlayer} />}
           </div>
@@ -61,10 +72,31 @@ export default function MyRounds({
   )
 }
 
-function SittingOutNow({ round, backForRound }: { round: number; backForRound: number | null }) {
+function SittingOutNow({
+  round,
+  backForRound,
+  drawsEachRound,
+}: {
+  round: number
+  backForRound: number | null
+  drawsEachRound: boolean
+}) {
+  const detail = backForRound
+    ? `You're back for Round ${backForRound}`
+    : drawsEachRound
+      ? 'You sit this round. The next round is drawn once it has been played.'
+      : "You're done playing"
   return (
     <AlertBox variant="warning" icon={<Coffee />} title={`Round ${round} · Sitting out`}>
-      {backForRound ? `You're back for Round ${backForRound}` : "You're done playing"}
+      {detail}
+    </AlertBox>
+  )
+}
+
+function NextRoundUndrawn({ round }: { round: number }) {
+  return (
+    <AlertBox variant="info" icon={<Hourglass />} title={`Round ${round} isn't drawn yet`}>
+      Your next match shows here once it&apos;s drawn.
     </AlertBox>
   )
 }
