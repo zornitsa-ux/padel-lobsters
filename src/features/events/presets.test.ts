@@ -13,6 +13,7 @@ import {
   presetFor,
   ranksEntries,
   ratingsOn,
+  reachesSealed,
   recordsMatches,
   ranksByAverage,
   revealsStandings,
@@ -131,5 +132,17 @@ describe('addsMatchPointsToStats', () => {
       ['mexicano', false],
     ])
     expect(addsMatchPointsToStats({ format: null })).toBe(true)
+  })
+})
+
+describe('reachesSealed', () => {
+  it('holds for a schedule drawn up front, not one drawn each round', () => {
+    expect(PRESETS.map((p) => [p.id, reachesSealed(p)])).toEqual([
+      ['americano', true],
+      ['king_of_the_court', false],
+      ['signup_only', false],
+      ['mexicano', false],
+    ])
+    expect(reachesSealed({ format: null })).toBe(true)
   })
 })
