@@ -20,6 +20,7 @@ type Props = {
   numCourts: number
   matches: readonly NormalisedMatch[] | undefined
   registrations: readonly NormalisedRegistration[] | undefined
+  loadFailed: boolean
   players: readonly Player[]
   mmRatings: Record<string, MmRating> | undefined
   onDraw: (draw: MexicanoDraw) => void
@@ -36,12 +37,8 @@ export default function MexicanoDrawPanel(props: Props) {
         : null,
     [runs.data, matches, registrations],
   )
-  if (runs.isError) {
-    return (
-      <AlertBox variant="error">
-        Could not load the rounds drawn so far. Refresh and try again.
-      </AlertBox>
-    )
+  if (runs.isError || props.loadFailed) {
+    return <AlertBox variant="error">Could not load the draw. Refresh and try again.</AlertBox>
   }
   if (!next) return <Spinner size="inline" />
   // Matches and runs refetch apart after a save: the list starts again once
@@ -60,7 +57,7 @@ function DrawRoster({
   players,
   mmRatings,
   onDraw,
-}: Omit<Props, 'matches' | 'registrations'> & {
+}: Omit<Props, 'matches' | 'registrations' | 'loadFailed'> & {
   next: NextDraw
   matches: readonly NormalisedMatch[]
 }) {

@@ -31,6 +31,7 @@ vi.mock('./useMatches', () => ({
 }))
 vi.mock('./useRegistrations', () => ({
   useRegistrations: () => ({
+    isError: registrationsFailed,
     data: registrationsLoaded
       ? players.map((p) => ({ playerId: p.id, status: 'registered' }))
       : undefined,
@@ -77,6 +78,7 @@ const players = Array.from({ length: 8 }, (_, i) => ({
 let mockSession: unknown = { user: { app_metadata: { role: 'admin' } } }
 let savedMatches: unknown[] | undefined = []
 let registrationsLoaded = true
+let registrationsFailed = false
 
 const lobsterEvent = {
   id: 't1',
@@ -103,6 +105,7 @@ beforeEach(() => {
   mockSession = { user: { app_metadata: { role: 'admin' } } }
   savedMatches = []
   registrationsLoaded = true
+  registrationsFailed = false
 })
 
 afterEach(cleanup)
@@ -336,6 +339,15 @@ describe('Schedule — the Mexicano draw (EV16)', () => {
     rerender(ui())
     expect(screen.getByText(/8 in · 2 courts/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Draw round 1' })).toHaveProperty('disabled', false)
+  })
+
+  it('says so when the registrations fail to load, rather than spinning', () => {
+    registrationsLoaded = false
+    registrationsFailed = true
+    renderSchedule(mexicano)
+
+    expect(screen.getByText('Could not load the draw. Refresh and try again.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /draw round/i })).toBeNull()
   })
 
   it('says when the draw opens, before the lock', () => {

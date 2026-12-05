@@ -75,10 +75,12 @@ export default function Schedule({
   const { isAdmin } = useApp()
   const { saveMatches, updateMatch } = useMatchActions()
   const { data: players = [] } = usePlayers()
-  const { data: matchesData } = useMatches(tournament?.id)
-  const { data: regsLoaded } = useRegistrations(tournament?.id)
+  const matchesQuery = useMatches(tournament?.id)
+  const registrationsQuery = useRegistrations(tournament?.id)
+  const matchesData = matchesQuery.data
+  const registrationsData = registrationsQuery.data
   const savedMatches = matchesData ?? NO_MATCHES
-  const regsData = regsLoaded ?? NO_REGISTRATIONS
+  const regsData = registrationsData ?? NO_REGISTRATIONS
   const saveRound = useSaveMexicanoRound()
 
   const [generating, setGenerating] = useState(false)
@@ -388,7 +390,8 @@ export default function Schedule({
             tournamentId={String(tournament.id)}
             numCourts={numCourts}
             matches={matchesData}
-            registrations={regsLoaded}
+            registrations={registrationsData}
+            loadFailed={matchesQuery.isError || registrationsQuery.isError}
             players={players}
             mmRatings={mmRatings}
             onDraw={handleDrawn}
