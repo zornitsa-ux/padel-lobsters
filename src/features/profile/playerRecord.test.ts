@@ -5,7 +5,7 @@ import {
   publicRecord,
   seasonSummary,
   sharedWith,
-  upcomingEvents,
+  registeredUpcoming,
   type RecordMatch,
   type RecordRegistration,
   type RecordTournament,
@@ -102,6 +102,29 @@ describe('buildPlayerRecord — Americano', () => {
     const [entry] = record({ tournaments: [hidden], registrations: four('a1'), matches }).events
     expect(entry.result).toEqual({ kind: 'played', won: 1, lost: 1, draws: 0 })
     expect(entry.games).toEqual({ for: 25, against: 23 })
+  })
+
+  // Points: cat 53, gone/purged 30, ann 29, me 25, bob 19.
+  it('ranks as Scores does: a deleted account counts, a purged one closes up', () => {
+    const above = (id: string) => ({
+      registrations: [...four('a1'), reg('a1', id)],
+      matches: [...matches, match('a1', [id, 'cat'], ['ann', 'bob'], 30, 0)],
+    })
+    const [deleted] = record({ tournaments: [t], ...above('gone') }).events
+    expect(deleted.result).toMatchObject({ kind: 'placed', place: 4, of: 5 })
+    const [purged] = record({ tournaments: [t], ...above('purged') }).events
+    expect(purged.result).toMatchObject({ kind: 'placed', place: 3, of: 4 })
+  })
+
+  it('reads scores stored as text as the standings do', () => {
+    const text = {
+      ...match('a1', ['me', 'ann'], ['bob', 'cat'], null, null),
+      score1: '15',
+      score2: '9',
+    }
+    const [entry] = record({ tournaments: [t], registrations: four('a1'), matches: [text] }).events
+    expect(entry.result).toMatchObject({ won: 1, lost: 0 })
+    expect(entry.games).toEqual({ for: 15, against: 9 })
   })
 
   it('leaves out a match marked completed without both scores', () => {
@@ -319,6 +342,16 @@ describe('publicRecord', () => {
     expect(all.bestFinish).toEqual({ place: 2, of: 4 })
   })
 
+  it('goes back 3 calendar months in local time, clamping the day', () => {
+    const edge = [
+      event({ id: 'feb', date: '2026-02-28' }),
+      event({ id: 'feb27', date: '2026-02-27' }),
+    ]
+    const full = record({ tournaments: edge, registrations: edge.flatMap((e) => four(e.id)) })
+    const shown = publicRecord({ record: full, now: new Date(2026, 4, 31, 0, 30) })
+    expect(shown.events).toBe(1)
+  })
+
   it('lists the latest 3 events all time, without W–L or who played', () => {
     const full = record({ tournaments, registrations, matches })
     const { recent } = publicRecord({ record: full, now: new Date('2027-06-01T12:00:00') })
@@ -345,7 +378,7 @@ describe('sharedWith', () => {
     match('a1', ['me', 'bob'], ['ann', 'cat'], 9, 15),
   ]
   const mine = record({ tournaments: [...past, next], registrations, matches })
-  const upcoming = upcomingEvents({
+  const upcoming = registeredUpcoming({
     playerId: 'me',
     tournaments: [...past, next],
     registrations,
@@ -393,7 +426,7 @@ describe('sharedWith', () => {
   })
 
   it('is null when nothing is shared; a waitlist place is not together', () => {
-    const otherUpcoming = upcomingEvents({
+    const otherUpcoming = registeredUpcoming({
       playerId: 'me',
       tournaments: [next],
       registrations,

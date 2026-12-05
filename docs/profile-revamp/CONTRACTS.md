@@ -56,12 +56,14 @@ type RecordTotals = {
 
 - An event counts when `isEventFinished` and the player is in
   `eventParticipantIds` (C-15).
+- The place is the one Scores shows (`withPlayers` over the whole roster): a
+  deleted account keeps its row, one no longer in the roster closes up.
 - `kind: 'placed'` only when the place is visible to members: standings
   revealed (`resultsSharedAt`) for `revealsStandings` presets, at once for
   live and on-save presets. `place` and `of` come from `placingIn` or the
   saved team placing.
 - `won`, `lost`, `draws` count the player's scored matches (`isMatchScored`)
-  in that event. `games` (points for and against) is set wherever
+  in that event (scores read as the standings read them). `games` (points for and against) is set wherever
   `addsMatchPointsToStats`, whether or not the place shows, so totals can add
   it up.
 - `playedWith` and `tookPartWith` leave out guests and non-selectable players.
@@ -117,7 +119,7 @@ export function sharedWith({ otherId, record, upcoming, leagues }): {
 ```
 
 Built from the viewer's own record (C-1), their upcoming events
-(`upcomingEvents({ playerId, tournaments, registrations, now })`: not
+(`registeredUpcoming({ playerId, tournaments, registrations, now })`: not
 finished, the viewer registered, with who else is registered) and their
 league entries. `events` counts events both took part in (`tookPartWith`),
 whether or not they shared a match. `played together` counts on Community use
@@ -134,6 +136,8 @@ export function partnerRecords({ stats, players }): {
 
 - Built on `buildPlayerStats` (`partners`, `h2h`): no second tally.
   `buildPlayerStats` counts `isMatchScored` matches (PLAN, PF3 notes).
+  The caller passes it only the matches of finished events, so the lists add
+  up to the event entries (C-1) during a live event too.
 - Sorted by matches, then won. Non-selectable players left out.
 - Rendered only on `/account/profile`.
 

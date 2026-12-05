@@ -35,7 +35,7 @@ const isIn = ({ match, teamId }: { match: LeagueMatch; teamId: string }) =>
   match.team1_id === teamId || match.team2_id === teamId
 
 // A bye (no opponent) is awarded, not played.
-const played = (match: LeagueMatch) =>
+const played = ({ match }: { match: LeagueMatch }) =>
   match.winner_id !== null && match.team1_id !== null && match.team2_id !== null
 
 const furthestOf = ({ teamMatches, teamId }: { teamMatches: LeagueMatch[]; teamId: string }) => {
@@ -70,7 +70,7 @@ const groupPlaceOf = ({
     (m) =>
       m.league_id === team.league_id &&
       m.stage === 'group' &&
-      played(m) &&
+      played({ match: m }) &&
       groupIds.has(m.team1_id!) &&
       groupIds.has(m.team2_id!),
   )
@@ -103,7 +103,7 @@ export function playerLeagueRecord({
     const team = leagueTeams.find((t) => t.player1_id === playerId || t.player2_id === playerId)
     if (!team) return []
     const teamMatches = leagueMatches.filter((match) => isIn({ match, teamId: team.id }))
-    const playedMatches = teamMatches.filter(played)
+    const playedMatches = teamMatches.filter((match) => played({ match }))
     const won = playedMatches.filter((m) => m.winner_id === team.id).length
     return [
       {

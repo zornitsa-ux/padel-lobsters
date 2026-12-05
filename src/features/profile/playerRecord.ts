@@ -3,7 +3,7 @@
 
 import { eventParticipantIds } from '../events/eventParticipants'
 import { isEventFinished, type OverTournament } from '../events/eventFinished'
-import { eventStandings, placingIn } from '../events/eventStandings'
+import { eventStandings, placingIn, withPlayers } from '../events/eventStandings'
 import {
   PRESETS,
   addsMatchPointsToStats,
@@ -15,6 +15,8 @@ import {
 } from '../events/presets'
 import { isSelectablePlayer } from '../players/playerSelectors'
 import { isMatchScored } from '../../lib/matchScored'
+import { scoreOf } from '../../lib/standings'
+import { localDateString } from '../../lib/tournamentDate'
 import type { TeamResultsByEvent } from '../events/kingOfCourt/kotcPlayer'
 import type { PlayerStats } from '../../lib/playerStats'
 import type { NormalisedRegistration } from '../../lib/normalise'
@@ -93,8 +95,8 @@ const sideOf = ({
   const t2 = ids(match.team2Ids)
   const onT1 = t1.includes(playerId)
   if (!onT1 && !t2.includes(playerId)) return null
-  const s1 = Number(match.score1)
-  const s2 = Number(match.score2)
+  const s1 = scoreOf(match.score1)
+  const s2 = scoreOf(match.score2)
   return {
     mine: onT1 ? t1 : t2,
     theirs: onT1 ? t2 : t1,
@@ -103,13 +105,13 @@ const sideOf = ({
   }
 }
 
-const winLossOf = (sides: readonly MatchSide[]): WinLoss => ({
+const winLossOf = ({ sides }: { sides: readonly MatchSide[] }): WinLoss => ({
   won: sides.filter((s) => s.myScore > s.theirScore).length,
   lost: sides.filter((s) => s.myScore < s.theirScore).length,
   draws: sides.filter((s) => s.myScore === s.theirScore).length,
 })
 
-const gamesOf = (sides: readonly MatchSide[]) => ({
+const gamesOf = ({ sides }: { sides: readonly MatchSide[] }) => ({
   for: sides.reduce((sum, s) => sum + s.myScore, 0),
   against: sides.reduce((sum, s) => sum + s.theirScore, 0),
 })
@@ -146,12 +148,14 @@ const placeIn = ({
   matches,
   registrations,
   teamResults,
+  players,
   playerId,
 }: {
   tournament: RecordTournament
   matches: readonly RecordMatch[]
   registrations: readonly RecordRegistration[]
   teamResults: TeamResultsByEvent
+  players: readonly RecordPlayer[]
   playerId: string
 }): { place: number; of: number } | null => {
   if (!placeVisible({ tournament })) return null
@@ -167,11 +171,12 @@ const placeIn = ({
     matches: matches.map((m) => ({ ...m, team1Ids: ids(m.team1Ids), team2Ids: ids(m.team2Ids) })),
     registrations,
   })
-  const placing = placingIn({ standings, playerId })
+  // The place Scores shows: rows of players no longer in the roster close up.
+  const placing = placingIn({ standings: withPlayers({ standings, players }), playerId })
   return placing && { place: placing.rank, of: placing.total }
 }
 
-const groupBy = <T>(items: readonly T[], key: (item: T) => string) => {
+const groupBy = <T>({ items, key }: { items: readonly T[]; key: (item: T) => string }) => {
   const map = new Map<string, T[]>()
   for (const item of items) {
     const list = map.get(key(item))
@@ -228,8 +233,8 @@ export function buildPlayerRecord({
     const player = playersById.get(id)
     return player != null && isSelectablePlayer(player)
   }
-  const regsByEvent = groupBy(registrations, (r) => String(r.tournamentId))
-  const matchesByEvent = groupBy(matches, (m) => String(m.tournamentId))
+  const regsByEvent = groupBy({ items: registrations, key: (r) => String(r.tournamentId) })
+  const matchesByEvent = groupBy({ items: matches, key: (m) => String(m.tournamentId) })
 
   const events = tournaments.flatMap((tournament): EventEntry[] => {
     if (!isEventFinished({ tournament, now })) return []
@@ -245,12 +250,13 @@ export function buildPlayerRecord({
     const sides = recordsMatches(tournament)
       ? eventMatches.filter(isMatchScored).flatMap((match) => sideOf({ match, playerId }) ?? [])
       : []
-    const winLoss = winLossOf(sides)
+    const winLoss = winLossOf({ sides })
     const place = placeIn({
       tournament,
       matches: eventMatches,
       registrations: eventRegs,
       teamResults,
+      players,
       playerId,
     })
     return [
@@ -261,7 +267,7 @@ export function buildPlayerRecord({
         name: tournament.name,
         presetId: presetFor(tournament).id,
         result: place ? { kind: 'placed', ...place, ...winLoss } : { kind: 'played', ...winLoss },
-        games: addsMatchPointsToStats(tournament) ? gamesOf(sides) : null,
+        games: addsMatchPointsToStats(tournament) ? gamesOf({ sides }) : null,
         playedWith: playedWithOf({ sides, playerId, isMember }),
         tookPartWith: tookPart.filter((id) => id !== playerId && isMember(id)),
       },
@@ -306,19 +312,18 @@ export type PublicRecord = {
   recent: PublicEntry[]
 }
 
-const isoDay = (date: Date) => date.toISOString().slice(0, 10)
-
+// Local dates, as event dates are. 31 May goes back to 28 Feb, not 3 Mar.
 const windowStart = ({ now }: { now: Date }) => {
-  const start = new Date(now)
-  start.setUTCMonth(start.getUTCMonth() - PUBLIC_WINDOW_MONTHS)
-  return isoDay(start)
+  const month = now.getMonth() - PUBLIC_WINDOW_MONTHS
+  const lastDay = new Date(now.getFullYear(), month + 1, 0).getDate()
+  return localDateString(new Date(now.getFullYear(), month, Math.min(now.getDate(), lastDay)))
 }
 
-const placeOf = (result: EntryResult) =>
+const placeOf = ({ result }: { result: EntryResult }) =>
   result.kind === 'placed' ? { place: result.place, of: result.of } : null
 
 // Best place; on a tie of places, the bigger field.
-const bestOf = (places: { place: number; of: number }[]) =>
+const bestOf = ({ places }: { places: { place: number; of: number }[] }) =>
   [...places].sort((a, b) => a.place - b.place || b.of - a.of)[0] ?? null
 
 /** What other members see (C-2, PF-D4): no win %, no W–L under 10 matches. */
@@ -330,7 +335,7 @@ export function publicRecord({
   now?: Date
 }): PublicRecord {
   const from = windowStart({ now })
-  const to = isoDay(now)
+  const to = localDateString(now)
   const recentEvents = record.events.filter((e) => e.date >= from && e.date <= to)
   const { matches } = recordTotals({ events: recentEvents })
   const total = matches.won + matches.lost + matches.draws
@@ -338,13 +343,15 @@ export function publicRecord({
   return {
     events: recentEvents.length,
     matches: enough ? { won: matches.won, lost: matches.lost, total } : null,
-    bestFinish: enough ? bestOf(recentEvents.flatMap((e) => placeOf(e.result) ?? [])) : null,
+    bestFinish: enough
+      ? bestOf({ places: recentEvents.flatMap((e) => placeOf({ result: e.result }) ?? []) })
+      : null,
     recent: record.events.slice(0, 3).map((e) => ({
       eventId: e.eventId,
       date: e.date,
       name: e.name,
       presetId: e.presetId,
-      place: placeOf(e.result),
+      place: placeOf({ result: e.result }),
     })),
   }
 }
@@ -354,7 +361,7 @@ export function publicRecord({
 export type UpcomingEvent = { eventId: string; name: string; date: string; playerIds: string[] }
 
 /** Events not yet finished that the player is registered for, soonest first, with who else is. */
-export function upcomingEvents({
+export function registeredUpcoming({
   playerId,
   tournaments,
   registrations,
@@ -365,10 +372,10 @@ export function upcomingEvents({
   registrations: readonly RecordRegistration[]
   now?: Date
 }): UpcomingEvent[] {
-  const registered = groupBy(
-    registrations.filter((r) => r.status === 'registered'),
-    (r) => String(r.tournamentId),
-  )
+  const registered = groupBy({
+    items: registrations.filter((r) => r.status === 'registered'),
+    key: (r) => String(r.tournamentId),
+  })
   return tournaments
     .filter((t) => !isEventFinished({ tournament: t, now }))
     .map((t) => ({
