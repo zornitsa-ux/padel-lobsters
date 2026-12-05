@@ -271,6 +271,11 @@ Checked 7 Nov against Vercel's docs:
 **After merge (owner):** Vercel project → Analytics → Enable Web Analytics.
 Done 7 Nov.
 
+**Members' page views (UA1, Dec 2026).** Members' views are now counted too,
+under a `/m` prefix with IDs collapsed, so the funnel rows above stay
+signed-out only. The component is `PageAnalytics`. See
+[usage-analytics PLAN](../usage-analytics/PLAN.md).
+
 **Privacy page:** researched, still open. See "Privacy page (open)".
 
 **Reviewing:** monthly, before the 1-month window rolls over. Copy the counts

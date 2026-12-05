@@ -4,7 +4,7 @@ const KEY = 'chunk-reload-pending'
 const SETTLE_MS = 60_000
 // Optional chunks: a failure renders nothing, so it isn't worth a reload.
 // Content blockers can block analytics by file name.
-const SKIP = [/GuestAnalytics-/]
+const SKIP = [/PageAnalytics-/]
 
 let reloading = false
 

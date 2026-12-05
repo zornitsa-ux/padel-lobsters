@@ -21,6 +21,7 @@ import AccountOrdersSection from './AccountOrdersSection'
 import DeleteAccountSection from '../account-deletion/DeleteAccountSection'
 import { PageHeader } from '../../components/ui/PageHeader'
 import LobsterWayLink from '../../components/LobsterWayLink'
+import { FeedbackLink } from './FeedbackLink'
 import ClubLogo from '../../components/ClubLogo'
 import { useToast } from '../../lib/toastBus'
 import { Section } from '../../components/ui/Section'
@@ -272,6 +273,7 @@ export default function Settings() {
 
         <Section title="Help">
           <LobsterWayLink />
+          <FeedbackLink />
         </Section>
 
         {session && (

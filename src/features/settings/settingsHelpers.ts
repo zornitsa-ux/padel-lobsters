@@ -18,6 +18,7 @@ export const refreshPromptText = ({ level }: { level: number | null | undefined 
 // rendered by AdminSection.
 export interface SettingsForm {
   whatsappLink: string
+  feedbackLink: string
   groupName: string
 }
 

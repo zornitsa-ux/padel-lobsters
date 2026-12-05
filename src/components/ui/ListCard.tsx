@@ -73,9 +73,16 @@ const PRESSABLE_ROW =
   'flex w-full items-center gap-3 px-4 py-3 text-left transition-colors not-disabled:active:bg-lob-well focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-lob-teal'
 
 /** A `ListCard` row that is one link or action: `LinkCard`'s content without the card. */
-export function LinkRow({ to, onClick, highlighted = false, ...content }: LinkRowProps) {
+export function LinkRow({
+  to,
+  href,
+  external,
+  onClick,
+  highlighted = false,
+  ...content
+}: LinkRowProps) {
   return renderAction({
-    props: linkOrActionProps({ to, onClick }),
+    props: linkOrActionProps({ to, href, external, onClick }),
     className: `${PRESSABLE_ROW} ${highlighted ? 'bg-lob-teal-light' : 'hover:bg-lob-well'}`,
     children: <LinkCardContent {...content} />,
   })

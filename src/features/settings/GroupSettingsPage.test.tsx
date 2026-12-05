@@ -72,7 +72,11 @@ describe('GroupSettingsPage', () => {
     mockSettings = loaded
     rerender(page())
 
-    expect(section.form).toEqual({ whatsappLink: 'https://saved', groupName: 'Typed early' })
+    expect(section.form).toEqual({
+      whatsappLink: 'https://saved',
+      feedbackLink: '',
+      groupName: 'Typed early',
+    })
   })
 
   it('follows the saved settings while untouched', () => {

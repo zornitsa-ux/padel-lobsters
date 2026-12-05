@@ -721,6 +721,12 @@ function CardLinkSection() {
             title="Season 1"
             trailing={<Badge tone="brand" label="Live" />}
           />
+          <LinkCard
+            href="https://example.com"
+            external
+            title="External link"
+            subtitle="href with external opens a new tab"
+          />
         </div>
       </Row>
       <Row label="CardLink flush (full-bleed band, e.g. the league card)" block>

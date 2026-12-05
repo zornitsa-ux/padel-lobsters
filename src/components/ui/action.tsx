@@ -74,13 +74,27 @@ export function renderAction({
   )
 }
 
-/** A whole surface that navigates with `to`, or runs `onClick` for an in-page action such as opening a modal. */
-export type LinkOrAction = { to: string; onClick?: never } | { onClick: () => void; to?: never }
+/**
+ * A whole surface that navigates with `to`, opens `href` (in a new tab with `external`), or runs
+ * `onClick` for an in-page action such as opening a modal.
+ */
+export type LinkOrAction =
+  | { to: string; href?: never; external?: never; onClick?: never }
+  | { href: string; external?: boolean; to?: never; onClick?: never }
+  | { onClick: () => void; to?: never; href?: never; external?: never }
 
 export const linkOrActionProps = ({
   to,
+  href,
+  external,
   onClick,
 }: {
   to?: string
+  href?: string
+  external?: boolean
   onClick?: () => void
-}): ActionProps => (to !== undefined ? { to } : { onClick })
+}): ActionProps => {
+  if (to !== undefined) return { to }
+  if (href !== undefined) return { href, external }
+  return { onClick }
+}

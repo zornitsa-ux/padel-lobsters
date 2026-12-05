@@ -8,9 +8,14 @@ import AdminSection from './AdminSection'
 import { PageHeader } from '../../components/ui/PageHeader'
 
 const formFromSettings = (
-  settings?: { whatsappLink?: string | null; groupName?: string | null } | null,
+  settings?: {
+    whatsappLink?: string | null
+    feedbackLink?: string | null
+    groupName?: string | null
+  } | null,
 ): SettingsForm => ({
   whatsappLink: settings?.whatsappLink || '',
+  feedbackLink: settings?.feedbackLink || '',
   groupName: settings?.groupName || 'Padel Lobsters',
 })
 

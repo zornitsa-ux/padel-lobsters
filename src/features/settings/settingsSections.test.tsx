@@ -26,7 +26,7 @@ const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>
 
 const adminSection = (
   <AdminSection
-    form={{ groupName: 'Padel Lobsters', whatsappLink: '' }}
+    form={{ groupName: 'Padel Lobsters', whatsappLink: '', feedbackLink: '' }}
     setForm={noop}
     saving={false}
     saved={false}

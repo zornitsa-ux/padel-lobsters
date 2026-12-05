@@ -6,6 +6,7 @@ function normaliseSettings(row: ReturnType<typeof settingsRowSchema.parse>): Set
   return {
     ...row,
     whatsappLink: row.whatsapp_link ?? '',
+    feedbackLink: row.feedback_link ?? '',
     groupName: row.group_name ?? 'Padel Lobsters',
     padelTips: row.padel_tips ?? null,
     lobsterWayContent: (row.lobster_way_content as LobsterWayCategory[] | null) ?? null,
@@ -13,9 +14,11 @@ function normaliseSettings(row: ReturnType<typeof settingsRowSchema.parse>): Set
 }
 
 // Signed-out visitors may read only these (anon column grant). The WhatsApp
-// link comes from fetchGroupLink, on tap, so crawlers don't find it.
+// link comes from fetchGroupLink, on tap, so crawlers don't find it. The feedback group's
+// link (UA2) is members only.
 const GUEST_COLUMNS = 'id, group_name, padel_tips'
-const MEMBER_COLUMNS = 'id, whatsapp_link, group_name, padel_tips, lobster_way_content'
+const MEMBER_COLUMNS =
+  'id, whatsapp_link, feedback_link, group_name, padel_tips, lobster_way_content'
 
 export async function fetchSettings({ signedIn }: { signedIn: boolean }): Promise<Settings | null> {
   const { data, error } = await supabase
@@ -34,11 +37,13 @@ export async function fetchSettings({ signedIn }: { signedIn: boolean }): Promis
 // root cause of the Tip of the Day "it came back" bug.
 export async function saveSettings({
   whatsappLink,
+  feedbackLink,
   groupName,
   padelTips,
   lobsterWayContent,
 }: {
   whatsappLink?: string
+  feedbackLink?: string
   groupName?: string
   padelTips?: string[] | null
   lobsterWayContent?: LobsterWayCategory[] | null
@@ -46,6 +51,7 @@ export async function saveSettings({
   // Only the columns passed are written, so saving one field can't reset another.
   const payload: Record<string, unknown> = { id: 1 }
   if (whatsappLink !== undefined) payload.whatsapp_link = whatsappLink
+  if (feedbackLink !== undefined) payload.feedback_link = feedbackLink
   if (groupName !== undefined) payload.group_name = groupName
   if (padelTips !== undefined) payload.padel_tips = padelTips
   if (lobsterWayContent !== undefined) payload.lobster_way_content = lobsterWayContent
