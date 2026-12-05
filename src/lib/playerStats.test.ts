@@ -88,6 +88,13 @@ describe('buildPlayerStats — win/loss/draw counting', () => {
     expect(buildPlayerStats('p1', [m]).played).toBe(0)
   })
 
+  it('ignores a match marked completed without both scores', () => {
+    const m = dbMatch({ score1: 6, score2: null })
+    const s = buildPlayerStats('p1', [m])
+    expect(s.played).toBe(0)
+    expect(s.partners).toEqual({})
+  })
+
   it('ignores matches where player is on neither team', () => {
     const m = dbMatch({ team1Ids: ['p2', 'p3'], team2Ids: ['p4', 'p5'], score1: 6, score2: 4 })
     expect(buildPlayerStats('p1', [m]).played).toBe(0)

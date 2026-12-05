@@ -12,6 +12,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { addsMatchPointsToStats } from '../features/events/presets'
+import { isMatchScored } from './matchScored'
 
 export interface DbMatchForStats {
   completed?: boolean | null
@@ -97,9 +98,9 @@ export function buildPlayerStats(
 ): PlayerStats {
   const events: NormalisedEvent[] = []
 
-  // DB matches (from Supabase)
-  const completed = (matches || []).filter((m) => m?.completed)
-  completed.forEach((m) => {
+  // Scored as Results counts them, so a half-saved row isn't a 0–0 draw.
+  const scored = (matches || []).filter((m) => m && isMatchScored(m))
+  scored.forEach((m) => {
     const onT1 = (m.team1Ids || []).includes(playerId)
     const onT2 = (m.team2Ids || []).includes(playerId)
     if (!onT1 && !onT2) return
