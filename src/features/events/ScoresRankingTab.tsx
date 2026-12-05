@@ -5,6 +5,7 @@ import { Podium } from '../../components/ui/Podium'
 import type { EventStanding } from './eventStandings'
 import type { NormalisedMatch } from './matchQueries'
 import { firstName } from '../../lib/playerName'
+import { podiumPlaces, rankingColumn } from './rankingColumn'
 
 // The subset of a Player this table renders. `Player` satisfies it.
 export interface StandingPlayer {
@@ -30,20 +31,12 @@ interface ScoresRankingTabProps {
 
 const MEDAL_TEXT = ['text-lob-gold-strong', 'text-lob-silver', 'text-lob-bronze']
 
-const rowTint = (i: number): string =>
-  ['bg-lob-gold-light/40', 'bg-lob-silver-soft/40', 'bg-lob-bronze/10'][i] ?? ''
+const rowTint = (place: number | null): string =>
+  place == null
+    ? ''
+    : (['bg-lob-gold-light/40', 'bg-lob-silver-soft/40', 'bg-lob-bronze/10'][place - 1] ?? '')
 
-const medalColor = (i: number): string => MEDAL_TEXT[i] ?? 'text-lob-muted-light/60'
-
-const oneDecimal = (n: number | null | undefined): string => (n == null ? '—' : n.toFixed(1))
-
-const RULES = {
-  points: { column: 'Pts', caption: 'Total game points · Tiebreak: matches won → head-to-head' },
-  average: {
-    column: 'Avg',
-    caption: 'Average points per match · Tiebreak: win share → head-to-head',
-  },
-} as const
+const medalColor = (place: number): string => MEDAL_TEXT[place - 1] ?? 'text-lob-muted-light/60'
 
 export default function ScoresRankingTab({
   standings,
@@ -51,8 +44,12 @@ export default function ScoresRankingTab({
   withheld = false,
   byAverage = false,
 }: ScoresRankingTabProps) {
-  const rule = RULES[byAverage ? 'average' : 'points']
-  const shown = (s: TournamentStandingRow) => (byAverage ? oneDecimal(s.average) : s.points)
+  const rule = rankingColumn({ byAverage })
+  const podium = podiumPlaces({
+    standings,
+    byAverage,
+    nameOf: (s) => firstName({ name: s.player.name }),
+  })
 
   if (withheld) {
     return (
@@ -77,15 +74,10 @@ export default function ScoresRankingTab({
       {standings.length > 0 && (
         <>
           {/* Podium: needs two places, as Podium does */}
-          {standings.length >= 2 && matches.length > 0 && (
+          {podium.length >= 2 && matches.length > 0 && (
             <div className="card">
               <h3 className="font-bold text-center text-lob-slate mb-4">Podium</h3>
-              <Podium
-                places={standings.slice(0, 3).map((s) => ({
-                  name: firstName({ name: s.player.name }),
-                  points: byAverage ? Math.round((s.average ?? 0) * 10) / 10 : s.points,
-                }))}
-              />
+              <Podium places={podium} />
             </div>
           )}
 
@@ -106,13 +98,13 @@ export default function ScoresRankingTab({
                   </tr>
                 </thead>
                 <tbody>
-                  {standings.map((s, i) => (
+                  {standings.map((s) => (
                     <tr
                       key={s.player.id}
-                      className={`border-b border-lob-line ${matches.length > 0 ? rowTint(i) : ''}`}
+                      className={`border-b border-lob-line ${matches.length > 0 ? rowTint(s.place) : ''}`}
                     >
                       <td className="py-2.5 pl-1">
-                        <Trophy size={14} className={medalColor(i)} />
+                        {s.place != null && <Trophy size={14} className={medalColor(s.place)} />}
                       </td>
                       <td className="py-2.5">
                         <div className="flex items-center gap-2">
@@ -128,7 +120,9 @@ export default function ScoresRankingTab({
                       <td className="text-center py-2.5 caption">
                         {s.pointsFor}-{s.pointsAgainst}
                       </td>
-                      <td className="text-center py-2.5 font-bold text-lob-teal">{shown(s)}</td>
+                      <td className="text-center py-2.5 font-bold text-lob-teal">
+                        {rule.value(s)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

@@ -227,3 +227,54 @@ describe('RecentlyCompletedBanners — a winner not in the player list', () => {
     expect(screen.queryByText(/winner/i)).toBeNull()
   })
 })
+
+describe('RecentlyCompletedBanners — a shared first (C-14)', () => {
+  it('names everyone sharing first place in a Mexicano', () => {
+    const four = [
+      ...players,
+      { id: 'p3', name: 'Katherine Johnson' },
+      { id: 'p4', name: 'Margaret Hamilton' },
+    ]
+    // p1 and p3 win their matches 16–8 and never meet.
+    const tied = [
+      mkMatch({
+        id: 'm1',
+        completed: true,
+        score1: 16,
+        score2: 8,
+        team1Ids: ['p1'],
+        team2Ids: ['p2'],
+      }),
+      mkMatch({
+        id: 'm2',
+        completed: true,
+        score1: 16,
+        score2: 8,
+        team1Ids: ['p3'],
+        team2Ids: ['p4'],
+      }),
+    ]
+    render(
+      <RecentlyCompletedBanners
+        recentlyCompleted={[
+          {
+            id: 't1',
+            name: 'Mexicano Night',
+            status: 'upcoming',
+            resultsSharedAt: null,
+            format: 'mexicano',
+          },
+        ]}
+        getTournamentMatches={() => tied}
+        getTournamentRegistrations={() => []}
+        players={four}
+        teamResults={new Map()}
+        isAdmin={false}
+        onNavigate={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText(/Winners:/)).toBeTruthy()
+    expect(screen.getByText('Ada Lovelace & Katherine Johnson')).toBeTruthy()
+  })
+})

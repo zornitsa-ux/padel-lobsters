@@ -278,12 +278,12 @@ export function buildMyTournamentView({
   }
 }
 
-// ── Final placing ─────────────────────────────────────────────────────────────
+// ── Placing ───────────────────────────────────────────────────────────────────
 // Caller must gate on `!resultsWithheld(...)` before showing this — the rank
 // exposes where the player stands among everyone else, which is exactly what
 // stays embargoed pre-reveal.
 
-export function myFinalPlacing({
+export function myPlacing({
   tournamentId,
   format,
   matches,

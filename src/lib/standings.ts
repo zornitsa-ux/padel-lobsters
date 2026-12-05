@@ -233,6 +233,26 @@ function emptyMexicanoRow(id: string): MexicanoStanding {
   }
 }
 
+/**
+ * Each Mexicano row's shown place (EV-D21, C-14): rows still tied after head
+ * to head share one (1, 1, 3); a row with no scored match has none (EV-D20).
+ * `standings` must be in C-14 order.
+ */
+export function sharedPlace({
+  standings,
+  headToHead,
+}: {
+  standings: readonly MexicanoStanding[]
+  headToHead: Record<string, number>
+}): (number | null)[] {
+  return standings.reduce<(number | null)[]>((places, row, i) => {
+    const prev = standings[i - 1]
+    const tied = prev != null && compareMexicano({ a: prev, b: row, h2h: headToHead }) === 0
+    const place = row.average == null ? null : tied ? places[i - 1] : i + 1
+    return [...places, place]
+  }, [])
+}
+
 // Unplayed last; then average, win share, and the head-to-head balance of b
 // against a (positive: b won more of their meetings).
 function compareMexicano({

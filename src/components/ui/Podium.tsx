@@ -4,6 +4,8 @@ export interface PodiumPlace {
   /** The name shown under the disc; its first letter goes on the disc. */
   name: string
   points: number
+  /** The medal and spoken place, when a tie shares it; the step's position otherwise. */
+  place?: number
 }
 
 interface PodiumProps {
@@ -29,11 +31,12 @@ const STEPS = {
 
 type Rank = keyof typeof STEPS
 
-function Step({ place, rank }: { place: PodiumPlace; rank: Rank }) {
-  const step = STEPS[rank]
+function Step({ place, rank: position }: { place: PodiumPlace; rank: Rank }) {
+  const step = STEPS[position]
+  const rank = place.place ?? position
   return (
     <li className={`flex flex-col items-center gap-1 flex-1 min-w-0 ${step.order}`}>
-      <span aria-hidden="true" className={rank === 1 ? 'text-2xl' : 'text-xl'}>
+      <span aria-hidden="true" className={position === 1 ? 'text-2xl' : 'text-xl'}>
         {medalFor({ rank })}
       </span>
       <span
@@ -43,7 +46,7 @@ function Step({ place, rank }: { place: PodiumPlace; rank: Rank }) {
         {place.name[0]}
       </span>
       <p
-        className={`text-sm w-full text-center leading-tight px-1 text-lob-dark break-words ${rank === 1 ? 'font-bold' : 'font-semibold'}`}
+        className={`text-sm w-full text-center leading-tight px-1 text-lob-dark break-words ${position === 1 ? 'font-bold' : 'font-semibold'}`}
       >
         <span className="sr-only">{`Place ${rank}: `}</span>
         {place.name}

@@ -7,7 +7,7 @@ import { usePlayers } from '../players/usePlayers'
 import { useEventPhase } from './useEventPhase'
 import { useTournamentSync } from './useTournamentSync'
 import { hasLiveScores, isKingOfTheCourt } from './eventFormat'
-import { drawsEachRound, recordsMatches } from './presets'
+import { drawsEachRound, recordsMatches, showsStandingsLive } from './presets'
 import { resultsWithheld } from './resultsPhase'
 import { splitRegistrationsByStatus, computePaymentConfig } from './registration/utils'
 import { SignInPrompt } from '../../components/ui/SignInPrompt'
@@ -20,7 +20,7 @@ import { eligiblePlayers, findMyEntry } from './registration/team/teamHelpers'
 import { useTeamEntries } from './teams/useTeams'
 import { useMyKingOfCourt } from './kingOfCourt/useKingOfCourtTeams'
 import MyStartingCourtCard from './kingOfCourt/MyStartingCourtCard'
-import { buildMyTournamentView, myFinalPlacing } from './nextMatch'
+import { buildMyTournamentView, myPlacing } from './nextMatch'
 import type { EventPhase } from './eventPhase'
 import { isEventFinished, isEventLocked } from './eventPhase'
 import type { NormalisedTournament } from '../../lib/normalise'
@@ -107,7 +107,7 @@ export default function MyTournament({ tournament, onNavigate }: Props) {
   const placing = useMemo(() => {
     if (kingOfCourt) return kotc.placing
     if (withheld || !claimedId || !recordsMatches(tournament)) return null
-    return myFinalPlacing({
+    return myPlacing({
       tournamentId: tournament.id,
       format: tournament.format,
       matches,
@@ -227,12 +227,10 @@ export default function MyTournament({ tournament, onNavigate }: Props) {
       )
 
   const placingSection = placing ? (
-    <PlacingCard
-      key="placing"
-      placing={placing}
-      label={kingOfCourt ? "Your team's final placing" : 'Your final placing this event'}
-    />
+    <PlacingCard key="placing" placing={placing} label={placingLabel({ kingOfCourt, finished })} />
   ) : null
+  // A preset with live standings (Mexicano) shows the placing during the night too.
+  const livePlacing = showsStandingsLive(tournament) ? placingSection : null
 
   const isRegistered = teamEvent
     ? myEntry?.status === 'registered'
@@ -249,7 +247,7 @@ export default function MyTournament({ tournament, onNavigate }: Props) {
   const sectionsByPhase: Record<EventPhase, ReactNode[]> = {
     open: [registrationSection, shareSection],
     set: [registrationSection, shareSection, roundsSection],
-    live: [roundsSection, registrationSection],
+    live: [livePlacing, roundsSection, registrationSection],
     sealed: [roundsSection, registrationSection],
     social: [roundsSection, registrationSection],
     revealed: [placingSection, roundsSection, registrationSection],
@@ -424,7 +422,13 @@ function StatusLine({ icon, children }: { icon?: ReactNode; children: ReactNode 
   )
 }
 
-// ── Final placing (revealed phase only) ───────────────────────────────────────
+// ── Placing (revealed; live too where standings are live) ─────────────────────
+
+// Final from the scheduled end (EV-D1), so a night that runs past it says final.
+function placingLabel({ kingOfCourt, finished }: { kingOfCourt: boolean; finished: boolean }) {
+  if (kingOfCourt) return "Your team's final placing"
+  return finished ? 'Your final placing this event' : 'Your placing so far'
+}
 
 function PlacingCard({
   placing,

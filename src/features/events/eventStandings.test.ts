@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mkMatch, mkRegistration } from '../../test/factories'
-import { eventStandings, placingIn, standingsSeedIds } from './eventStandings'
+import { eventStandings, placingIn, standingsSeedIds, winnersOf } from './eventStandings'
 
 describe('standingsSeedIds', () => {
   it('lists the registered players, not a no-show, the waitlist or cancels (EV-D13)', () => {
@@ -97,5 +97,57 @@ describe('eventStandings by preset (C-14)', () => {
   it('ranks a Mexicano by average, with the average on each row', () => {
     expect(aAndB('mexicano')).toEqual(['b', 'a'])
     expect(standings('mexicano').find((s) => s.id === 'a')?.average).toBe(12)
+  })
+})
+
+describe('shared places on a Mexicano (EV-D21, C-14)', () => {
+  // a and b tie on average and win share and never met; c sat out every round.
+  const tied = [
+    match('m1', ['a', 'x'], ['y', 'z'], 15, 9),
+    match('m2', ['b', 'y'], ['x', 'z'], 15, 9),
+  ]
+  const regs = ['a', 'b', 'c', 'x', 'y', 'z'].map((playerId) =>
+    mkRegistration({ id: `r-${playerId}`, playerId }),
+  )
+  const standings = eventStandings({
+    tournamentId: 't1',
+    format: 'mexicano',
+    matches: tied,
+    registrations: regs,
+  })
+  const placeOf = (id: string) => standings.find((s) => s.id === id)?.place
+
+  it('gives two still tied after head to head one place, and skips the next', () => {
+    expect(placeOf('a')).toBe(1)
+    expect(placeOf('b')).toBe(1)
+    expect(standings.map((s) => s.place).slice(0, 3)).toEqual([1, 1, 3])
+  })
+
+  it('leaves a player with no scored match last and unnumbered (EV-D20)', () => {
+    expect(standings.at(-1)?.id).toBe('c')
+    expect(placeOf('c')).toBeNull()
+    expect(placingIn({ standings, playerId: 'c' })).toBeNull()
+  })
+
+  it('gives each tied player the shared place as their placing', () => {
+    expect(placingIn({ standings, playerId: 'b' })).toEqual({ rank: 1, total: 6 })
+  })
+
+  it('lists everyone on a shared first as winners', () => {
+    expect(
+      winnersOf({ standings })
+        .map((s) => s.id)
+        .sort(),
+    ).toEqual(['a', 'b'])
+  })
+
+  it('numbers an Americano straight down, as before', () => {
+    const americano = eventStandings({
+      tournamentId: 't1',
+      format: 'lobster_matching',
+      matches: tied,
+      registrations: regs,
+    })
+    expect(americano.map((s) => s.place)).toEqual([1, 2, 3, 4, 5, 6])
   })
 })

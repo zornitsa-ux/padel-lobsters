@@ -10,7 +10,7 @@ import {
   isSittingOutCurrentRound,
   myRoundsForPlayer,
   buildMyTournamentView,
-  myFinalPlacing,
+  myPlacing,
   isNextRoundUndrawn,
 } from './nextMatch'
 import { mkMatch, mkRegistration } from '../../test/factories'
@@ -354,10 +354,10 @@ describe('isNextRoundUndrawn (a Mexicano between rounds)', () => {
   })
 })
 
-describe('myFinalPlacing', () => {
+describe('myPlacing', () => {
   it('returns null with no playerId', () => {
     expect(
-      myFinalPlacing({
+      myPlacing({
         tournamentId: 't1',
         format: null,
         matches: [],
@@ -379,7 +379,7 @@ describe('myFinalPlacing', () => {
         completed: true,
       }),
     ]
-    const placing = myFinalPlacing({
+    const placing = myPlacing({
       tournamentId: 't1',
       format: null,
       matches,
@@ -407,7 +407,7 @@ describe('myFinalPlacing', () => {
       ...['p1', 'p3', 'p4'].map((playerId) => mkRegistration({ id: `r-${playerId}`, playerId })),
       mkRegistration({ id: 'r-p2', playerId: 'p2', noShowAt: '2026-12-05T19:30:00Z' }),
     ]
-    const placing = myFinalPlacing({
+    const placing = myPlacing({
       tournamentId: 't1',
       format: null,
       matches,
