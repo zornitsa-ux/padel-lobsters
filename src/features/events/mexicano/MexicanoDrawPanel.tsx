@@ -4,7 +4,7 @@ import { Button } from '../../../components/ui/Button'
 import { OptionRow } from '../../../components/ui/OptionRow'
 import { Spinner } from '../../../components/ui/Spinner'
 import { AlertBox } from '../../../components/ui/AlertBox'
-import { computeMexicanoStandings, mexicanoHeadToHead } from '../../../lib/standings'
+import { computeMexicanoStandings, headToHead } from '../../../lib/standings'
 import { toPlayerInput, type MmRating } from '../../matchmaking/generateSchedule.service'
 import type { NormalisedMatch } from '../matchQueries'
 import type { NormalisedRegistration } from '../registrationQueries'
@@ -86,7 +86,7 @@ function DrawRoster({
         courts: courtNames({ courts: numCourts }),
         levels: levelsFor({ ids: ticked, playerById, mmRatings }),
         standings: computeMexicanoStandings({ tournamentId, matches: eventMatches }),
-        headToHead: mexicanoHeadToHead({ matches: eventMatches }),
+        headToHead: headToHead({ matches: eventMatches }),
         sitCounts: next.sitCounts,
         satLastRound: next.satLastRound,
         seed: drawSeed({ tournamentId, round: next.round }),

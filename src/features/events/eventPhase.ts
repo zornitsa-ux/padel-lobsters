@@ -21,6 +21,7 @@ import {
   drawsEachRound,
   hasSchedule,
   ratingsOn,
+  reachesSealed,
   recordsMatches,
   runsOscars,
   savesPlacings,
@@ -121,14 +122,13 @@ export function eventPhase({
   if (!recordsMatches(tournament)) {
     return unrecordedPhase({ tournament, hasFinalStandings, now })
   }
-  const drawnEachRound = drawsEachRound(tournament)
   if (isEventFinished({ tournament, now })) {
     if (tournament.resultsSharedAt) return 'revealed'
     if (isOverrunning({ tournament, matches, now })) return 'live'
-    return drawnEachRound ? 'revealed' : 'social'
+    return drawsEachRound(tournament) ? 'revealed' : 'social'
   }
   if (matches.length === 0) return 'open'
-  if (!drawnEachRound && allMatchesScored(matches)) return 'sealed'
+  if (reachesSealed(tournament) && allMatchesScored(matches)) return 'sealed'
   if (tournament.date && tournament.date > localDateString(now)) return 'set'
   return 'live'
 }
@@ -372,6 +372,5 @@ export function isRunOfShowVisible({
   isAdmin: boolean
   format?: string | null
 }): boolean {
-  const waitsForScores = recordsMatches({ format }) && !drawsEachRound({ format })
-  return isAdmin && isPhaseAtLeast(phase, waitsForScores ? 'sealed' : 'live')
+  return isAdmin && isPhaseAtLeast(phase, reachesSealed({ format }) ? 'sealed' : 'live')
 }

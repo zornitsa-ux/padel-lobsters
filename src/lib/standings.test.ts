@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { computeMexicanoStandings, computeTournamentStandings } from './standings'
+import {
+  compareMexicanoForm,
+  computeMexicanoStandings,
+  computeTournamentStandings,
+} from './standings'
 import type { MatchForStandings } from './standings'
 
 function match(
@@ -270,5 +274,22 @@ describe('computeMexicanoStandings', () => {
       playerIds: ['h', 'g'],
     })
     expect(ids(rows).filter((id) => id === 'g' || id === 'h')).toEqual(['h', 'g'])
+  })
+})
+
+describe('compareMexicanoForm', () => {
+  const form = (id: string, average: number, winShare: number) => ({ id, average, winShare })
+
+  it('ranks by average, then win share, then head to head', () => {
+    const sorted = (h2h: Record<string, number>) =>
+      [form('a', 12, 0.5), form('b', 14, 0.5), form('c', 12, 1), form('d', 12, 0.5)]
+        .sort((a, b) => compareMexicanoForm({ a, b, h2h }))
+        .map((f) => f.id)
+    expect(sorted({})).toEqual(['b', 'c', 'a', 'd'])
+    expect(sorted({ 'd:a': 1, 'a:d': -1 })).toEqual(['b', 'c', 'd', 'a'])
+  })
+
+  it('is 0 for two still tied', () => {
+    expect(compareMexicanoForm({ a: form('a', 12, 0.5), b: form('b', 12, 0.5), h2h: {} })).toBe(0)
   })
 })

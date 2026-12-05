@@ -87,6 +87,11 @@ export const recordsMatches = ({ format }: HasFormat) =>
 export const drawsEachRound = ({ format }: HasFormat) =>
   presetFor({ format }).play === 'drawn_each_round'
 
+// Its whole schedule exists up front, so the phase reaches `sealed` once every
+// match is scored. A Mexicano draws its next round instead (DESIGN §9).
+export const reachesSealed = ({ format }: HasFormat) =>
+  presetFor({ format }).play === 'rounds_drawn_up_front'
+
 // The most points a match can hold, both sides together; null for no cap.
 export const maxMatchTotal = ({ format }: HasFormat): number | null =>
   presetFor({ format }).scoring === 'points_to_24' ? 24 : null

@@ -2,7 +2,11 @@
 // whom, from who's in and the standings so far. Pure and deterministic per seed.
 
 import { createRng, hashSeed } from '../../matchmaking/domain/rng'
-import type { MexicanoStanding } from '../../../lib/standings'
+import {
+  compareMexicanoForm,
+  type MexicanoForm,
+  type MexicanoStanding,
+} from '../../../lib/standings'
 
 export type MexicanoCourt = { court: string; team1: [string, string]; team2: [string, string] }
 
@@ -20,7 +24,7 @@ export type DrawRoundInput = {
   courts: string[]
   levels: Record<string, number>
   standings: readonly MexicanoStanding[]
-  // `a:b`: a's wins over b minus losses (mexicanoHeadToHead). Empty for round 1.
+  // `a:b`: a's wins over b minus losses (headToHead). Empty for round 1.
   headToHead: Record<string, number>
   sitCounts: Record<string, number>
   satLastRound: readonly string[]
@@ -126,16 +130,9 @@ function orderPlayers({
   const shuffled = [...playerIds].sort(
     (a, b) => (shuffleRank.get(a) ?? 0) - (shuffleRank.get(b) ?? 0),
   )
-  return shuffled.sort((a, b) => {
-    const fa = form(a)
-    const fb = form(b)
-    return (
-      fb.average - fa.average ||
-      fb.winShare - fa.winShare ||
-      (headToHead[`${b}:${a}`] ?? 0) ||
-      byLevel(a, b)
-    )
-  })
+  return shuffled.sort(
+    (a, b) => compareMexicanoForm({ a: form(a), b: form(b), h2h: headToHead }) || byLevel(a, b),
+  )
 }
 
 // A guest has no level: they count as the median of the levels given.
@@ -157,7 +154,7 @@ function formOf({ standings }: { standings: readonly MexicanoStanding[] }) {
     winShare: mean(played.map((s) => s.winShare!)),
   }
   const byId = new Map(played.map((s) => [s.id, { average: s.average!, winShare: s.winShare! }]))
-  return (id: string) => byId.get(id) ?? field
+  return (id: string): MexicanoForm => ({ id, ...(byId.get(id) ?? field) })
 }
 
 function compareKeys(a: number[], b: number[]): number {

@@ -402,7 +402,7 @@ export function drawRound(input: {
   courts: string[] // '1'..'n', the event's court count (courtNames)
   levels: Record<string, number> // mu, from toPlayerInput (EV-D16)
   standings: MexicanoStanding[] // C-14 order; empty for round 1
-  headToHead: Record<string, number> // `a:b`, from mexicanoHeadToHead (C-14)
+  headToHead: Record<string, number> // `a:b`, from headToHead (C-14)
   sitCounts: Record<string, number> // sit-outs so far, from the runs
   satLastRound: string[] // from the last run
   // A run's sitter who is in that round's saved matches (brought in by
@@ -426,9 +426,9 @@ export type MexicanoDraw = {
   there's no other way; ties by the seeded shuffle (`createRng(seed)` from
   the matchmaker's `rng.ts`).
 - Order of the players who play: round 1 by `levels` (high first); later by
-  `standings` (a player with no scored match counts as the field's average
-  there, EV-D20), then level, then the shuffle (EV-D21). A player missing from `levels`
-  (a guest) counts as the median of the levels given. Cut into fours, the
+  the standings' rule (`compareMexicanoForm`, C-14; a player with no scored
+  match counts as the field's average there, EV-D20), then level, then the
+  shuffle (EV-D21). A player missing from `levels` (a guest) counts as the median of the levels given. Cut into fours, the
   first four on `courts[0]`. In each four: 1st and 4th against 2nd and 3rd.
 - Deterministic: the same input gives the same draw. Seed:
   `hashSeed(`${tournamentId}:${round}`)`.
@@ -489,10 +489,11 @@ matches, playerIds)`, beside `computeTournamentStandings`: the same rows
 `winShare`, sorted by `average`, then `winShare` (a draw is half a win),
 then head to head: only matches where the two were on opposite sides
 count, and two who never met stay tied. A player with no scored match
-sits last, unranked, until they play (EV-D20). `mexicanoHeadToHead({ matches })`
-gives the head-to-head balances it sorts by, which the draw reads too
-(C-11). `eventStandings` picks the function by preset (`ranksByAverage`), so every screen that shows the ranking
-(Scores, Past events, the Home winner, the You tab's placing) ranks a Mexicano
+sits last, unranked, until they play (EV-D20). The rule itself is
+`compareMexicanoForm`, which the draw orders by too (C-11), and
+`headToHead({ matches })` gives the balances it reads. Both rankings share one
+tally and one `headToHead`. `eventStandings` picks the function by preset
+(`ranksByAverage`), so every screen that shows the ranking (Scores, Past events, the Home winner, the You tab's placing) ranks a Mexicano
 the same way.
 
 - **Shown place** (EV-D21): every `eventStandings` row has `place`.
