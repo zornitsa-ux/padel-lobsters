@@ -383,7 +383,7 @@ function StatusSection() {
       </Row>
       <Row label="Eyebrow (.eyebrow / .eyebrow-accent): a small overline">
         <p className="eyebrow">Match metrics</p>
-        <p className="eyebrow-accent">Lobster review</p>
+        <p className="eyebrow-accent">Learned level</p>
       </Row>
       <Row label="Caption (.caption): 12px secondary text, lob-slate">
         <p className="caption">Payment due by Friday · 3 spots left</p>
