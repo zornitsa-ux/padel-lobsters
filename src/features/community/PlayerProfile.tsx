@@ -36,7 +36,7 @@ const MONTH_ABBR = [
   'Dec',
 ]
 
-// buildPlayerStats only models { id, date } on a tournament, but the chip row
+// buildPlayerStats only models { id, date, format } on a tournament, but the chip row
 // prefers the event's name when it has one.
 interface NamedTournament extends TournamentForStats {
   name?: string | null
@@ -221,7 +221,7 @@ export default function PlayerProfile({
       )}
 
       {/* Detailed match metrics — game points, streaks, averages */}
-      {stats.played > 0 && (
+      {(stats.pointsMatches > 0 || stats.bestWinStreak > 0 || stats.worstLossStreak > 0) && (
         <div>
           <p className="eyebrow mb-1.5">Match Metrics</p>
           <Well>

@@ -111,7 +111,8 @@ export function buildPlayerStats(
       round: m.round || 0,
       myScore: parseInt(String(onT1 ? m.score1 : m.score2)) || 0,
       theirScore: parseInt(String(onT1 ? m.score2 : m.score1)) || 0,
-      countsPoints: addsMatchPointsToStats({ format: tournament?.format }),
+      // An event not (yet) in the list could be a Mexicano: its points wait.
+      countsPoints: Boolean(tournament) && addsMatchPointsToStats({ format: tournament?.format }),
       opponents: ((onT1 ? m.team2Ids : m.team1Ids) || []).filter(Boolean).map(String),
       teammates: ((onT1 ? m.team1Ids : m.team2Ids) || [])
         .filter((id) => id && String(id) !== playerId)

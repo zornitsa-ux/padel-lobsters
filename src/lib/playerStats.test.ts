@@ -103,7 +103,7 @@ describe('buildPlayerStats — win/loss/draw counting', () => {
 
   it('accepts string scores', () => {
     const m = dbMatch({ score1: '7', score2: '3' })
-    const s = buildPlayerStats('p1', [m])
+    const s = buildPlayerStats('p1', [m], [T1])
     expect(s.pointsFor).toBe(7)
   })
 })
@@ -113,41 +113,41 @@ describe('buildPlayerStats — win/loss/draw counting', () => {
 describe('buildPlayerStats — points', () => {
   it('pointsFor comes from score1 for team1', () => {
     const m = dbMatch({ team1Ids: ['p1', 'p2'], team2Ids: ['p3', 'p4'], score1: 7, score2: 3 })
-    const s = buildPlayerStats('p1', [m])
+    const s = buildPlayerStats('p1', [m], [T1])
     expect(s.pointsFor).toBe(7)
     expect(s.pointsAgainst).toBe(3)
   })
 
   it('pointsFor comes from score2 for team2', () => {
     const m = dbMatch({ team1Ids: ['p1', 'p2'], team2Ids: ['p3', 'p4'], score1: 7, score2: 3 })
-    const s = buildPlayerStats('p3', [m])
+    const s = buildPlayerStats('p3', [m], [T1])
     expect(s.pointsFor).toBe(3)
     expect(s.pointsAgainst).toBe(7)
   })
 
   it('pointDiff is pointsFor minus pointsAgainst', () => {
     const m = dbMatch({ score1: 8, score2: 2 })
-    const s = buildPlayerStats('p1', [m])
+    const s = buildPlayerStats('p1', [m], [T1])
     expect(s.pointDiff).toBe(6)
   })
 
   it('points equals pointsFor', () => {
     const m = dbMatch({ score1: 6, score2: 4 })
-    const s = buildPlayerStats('p1', [m])
+    const s = buildPlayerStats('p1', [m], [T1])
     expect(s.points).toBe(s.pointsFor)
   })
 
   it('computes avgPointsFor over multiple matches', () => {
     const m1 = dbMatch({ score1: 6, score2: 4 })
     const m2 = dbMatch({ score1: 8, score2: 2 })
-    const s = buildPlayerStats('p1', [m1, m2])
+    const s = buildPlayerStats('p1', [m1, m2], [T1])
     expect(s.avgPointsFor).toBe(7)
   })
 
   it('computes avgPointsAgainst over multiple matches', () => {
     const m1 = dbMatch({ score1: 6, score2: 4 })
     const m2 = dbMatch({ score1: 8, score2: 2 })
-    const s = buildPlayerStats('p1', [m1, m2])
+    const s = buildPlayerStats('p1', [m1, m2], [T1])
     expect(s.avgPointsAgainst).toBe(3)
   })
 })
@@ -398,6 +398,11 @@ describe('buildPlayerStats — Mexicano matches count as results only', () => {
 
   it("lists the Mexicano event among the player's tournaments", () => {
     expect(s.playerTournaments.map((t) => t.id)).toEqual(['t2', 't1'])
+  })
+
+  it('counts no points for a match whose event is not in the list', () => {
+    const unknown = buildPlayerStats('p1', [mexicanoWin], [AMERICANO])
+    expect([unknown.won, unknown.pointsFor, unknown.pointsMatches]).toEqual([1, 0, 0])
   })
 
   it('treats an event with no format as Americano and counts its points', () => {
