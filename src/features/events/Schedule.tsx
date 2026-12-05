@@ -14,7 +14,7 @@ import { useTournamentSync } from './useTournamentSync'
 import { hasLiveScores, isKingOfTheCourt, isTeamEvent } from './eventFormat'
 import KingOfCourtAdmin from './kingOfCourt/KingOfCourtAdmin'
 import KingOfCourtPlayerSchedule from './kingOfCourt/KingOfCourtPlayerSchedule'
-import ScheduleGeneratorControls from './schedule/ScheduleGeneratorControls'
+import TeamEventNote from './schedule/TeamEventNote'
 import ScheduleValidationSummary from './schedule/ScheduleValidationSummary'
 import MatchmakingContainer from '../matchmaking/MatchmakingContainer'
 import { useMmRatings } from '../matchmaking/useMatchmaking'
@@ -24,7 +24,6 @@ import {
   buildPlayerById,
   buildSavedRounds,
   buildScheduleCsv,
-  cloneRounds,
   downloadCsvFile,
   shownTeamLevel,
   findNextUnscoredMatch,
@@ -46,11 +45,9 @@ import { Chip } from '../../components/ui/Chip'
 import { AlertBox } from '../../components/ui/AlertBox'
 import { Well } from '../../components/ui/Well'
 import { Tag } from '../../components/ui/Tag'
-import { levelOrNoLevelStart } from '../../lib/level'
 import { drawsEachRound, maxMatchTotal } from './presets'
-import { SAVE_SCHEDULE_MESSAGES, type NormalisedMatch } from './matchQueries'
+import type { NormalisedMatch } from './matchQueries'
 import type { NormalisedRegistration } from './registrationQueries'
-import { RefusalError } from '../../lib/rpcRefusal'
 import MexicanoDrawPanel from './mexicano/MexicanoDrawPanel'
 import { useSaveMexicanoRound } from './mexicano/useMexicanoRounds'
 import { drawFromRound, drawRoster, roundFromDraw } from './mexicano/drawPreview'
@@ -58,6 +55,9 @@ import type { MexicanoDraw } from './mexicano/drawRound'
 
 // A player slot the admin has tapped first in swap mode.
 type SwapAnchor = SwapSlot & { playerId: EntityId }
+
+// An unsaved Mexicano draw and the round that previews it, swaps included.
+type DrawPreview = { draw: MexicanoDraw; round: ScheduleRound }
 
 // Stable while loading, so memos keyed on them don't rerun each render.
 const NO_MATCHES: NormalisedMatch[] = []
@@ -73,7 +73,7 @@ export default function Schedule({
   onNavigate: EventNavigate
 }) {
   const { isAdmin } = useApp()
-  const { saveMatches, updateMatch } = useMatchActions()
+  const { updateMatch } = useMatchActions()
   const { data: players = [] } = usePlayers()
   const matchesQuery = useMatches(tournament?.id)
   const registrationsQuery = useRegistrations(tournament?.id)
@@ -83,13 +83,9 @@ export default function Schedule({
   const regsData = registrationsData ?? NO_REGISTRATIONS
   const saveRound = useSaveMexicanoRound()
 
-  const [generating, setGenerating] = useState(false)
-  const [generated, setGenerated] = useState<ScheduleRound[] | null>(null)
-  // The unsaved Mexicano draw that `generated` previews.
-  const [drawn, setDrawn] = useState<MexicanoDraw | null>(null)
-  // What the last save saved, shown until the next draw or edit.
+  const [preview, setPreview] = useState<DrawPreview | null>(null)
+  // What the last save saved, shown until the next draw.
   const [savedNote, setSavedNote] = useState<string | null>(null)
-  const [saveError, setSaveError] = useState<string | null>(null)
   const [activeRound, setActiveRound] = useState(0)
   const [swapMode, setSwapMode] = useState(false)
   const [swapFirst, setSwapFirst] = useState<SwapAnchor | null>(null)
@@ -99,19 +95,8 @@ export default function Schedule({
   const [pendingFocusMatchId, setPendingFocusMatchId] = useState<EntityId | null>(null)
   const matchRefs = useRef<Map<string, HTMLDivElement>>(new Map())
 
-  // Load saved schedule into edit preview
-  const handleEditSchedule = () => {
-    if (!isAdmin) {
-      onNavigate?.('settings')
-      return
-    }
-    setGenerated(cloneRounds(savedRounds))
-    setSavedNote(null)
-    setSwapMode(true)
-  }
-
   const handlePlayerTap = ({ slot, playerId }: { slot: SwapSlot; playerId: EntityId }) => {
-    if (!swapMode || !generated) return
+    if (!swapMode || !preview) return
     if (!swapFirst) {
       setSwapFirst({ ...slot, playerId })
       return
@@ -120,33 +105,13 @@ export default function Schedule({
       setSwapFirst(null)
       return
     }
-    const swapped = swapInRounds({ rounds: generated, from: swapFirst, to: slot })
-    const next = drawn ? swapped : withTeamLevels({ rounds: swapped, slots: [swapFirst, slot] })
-    const roster = drawn ? drawRoster({ draw: drawn, playerById }) : registeredPlayers
+    const next = swapInRounds({ rounds: [preview.round], from: swapFirst, to: slot })
+    const roster = drawRoster({ draw: preview.draw, playerById })
     const allWarnings = validateSchedule(next, roster, scheduleGenderMode)
     setScheduleWarnings(allWarnings)
     setSwapWarnings(allWarnings.filter((w) => w.severity === 'error').map((w) => w.message))
-    setGenerated(next)
+    setPreview({ draw: preview.draw, round: next[0] })
     setSwapFirst(null)
-  }
-
-  // Re-adds the levels of the matches a swap touched. A drawn Mexicano round
-  // has none: its order comes from the standings.
-  const withTeamLevels = ({ rounds, slots }: { rounds: ScheduleRound[]; slots: SwapSlot[] }) => {
-    const lvl = (ids: EntityId[] = []) =>
-      ids.reduce<number>(
-        (sum, id) =>
-          sum + levelOrNoLevelStart({ level: playerById.get(String(id))?.playtomicLevel }),
-        0,
-      )
-    const touched = (ri: number, mi: number) =>
-      slots.some((s) => s.roundIdx === ri && s.matchIdx === mi)
-    return rounds.map((r, ri) => ({
-      ...r,
-      matches: r.matches.map((m, mi) =>
-        touched(ri, mi) ? { ...m, team1Level: lvl(m.team1Ids), team2Level: lvl(m.team2Ids) } : m,
-      ),
-    }))
   }
 
   // Hooks must run on every render — these were moved above the early
@@ -160,7 +125,6 @@ export default function Schedule({
   const numCourts = tournament ? (tournament.courts || []).length || 1 : 1
   const format = tournament ? tournament.format || 'lobster_matching' : 'lobster_matching'
   const genderMode = tournament ? tournament.genderMode || 'mixed' : 'mixed'
-  const isLobster = format === 'lobster_matching'
   const mexicano = tournament ? drawsEachRound(tournament) : false
   // A Mexicano's draw doesn't read gender, so nothing checks or marks it.
   const scheduleGenderMode = mexicano ? undefined : genderMode
@@ -206,8 +170,8 @@ export default function Schedule({
   // sees courts in the same natural order.
   const savedRounds = useMemo(() => buildSavedRounds(savedMatches), [savedMatches])
 
-  // Scoring progress is read off the saved schedule, not a live preview —
-  // an in-progress reshuffle has no real scores to count.
+  // Scoring progress is read off the saved schedule, not the preview: an
+  // unsaved draw has no real scores to count.
   const savedFlatMatches = useMemo(() => savedRounds.flatMap((r) => r.matches), [savedRounds])
   const { scored: scoredCount, total: totalMatchCount } = useMemo(
     () => scoringProgress({ matches: savedFlatMatches }),
@@ -261,23 +225,15 @@ export default function Schedule({
     )
   }
 
-  const display = generated || savedRounds
+  const display = preview ? [preview.round] : savedRounds
   const isPlayer = (p: Player | undefined): p is Player => Boolean(p)
   const roundCourts = (display?.[activeRound]?.matches ?? []).map((m) => ({
     team1: m.team1Ids?.map(getPlayer).filter(isPlayer) || [],
     team2: m.team2Ids?.map(getPlayer).filter(isPlayer) || [],
   }))
 
-  // MatchmakingContainer is the only generator (`useV2Matcher = isAdmin`), so
-  // this handler is only ever reached by a non-admin, who gets bounced.
-  const handleGenerate = () => {
-    onNavigate?.('settings')
-  }
-
   const closePreview = () => {
-    setSaveError(null)
-    setGenerated(null)
-    setDrawn(null)
+    setPreview(null)
     setSwapMode(false)
     setSwapFirst(null)
     setSwapWarnings([])
@@ -287,13 +243,12 @@ export default function Schedule({
   const handleDrawn = (draw: MexicanoDraw) => {
     saveRound.reset()
     setSavedNote(null)
-    setDrawn(draw)
-    setGenerated([roundFromDraw({ draw })])
+    setPreview({ draw, round: roundFromDraw({ draw }) })
     setActiveRound(0)
   }
 
   // Only the new round is written (C-13): earlier rounds stay as they are.
-  const handleSaveRound = ({ draw, round }: { draw: MexicanoDraw; round: ScheduleRound }) =>
+  const handleSave = ({ draw, round }: DrawPreview) =>
     saveRound.mutate(
       { tournamentId: tournament.id, draw: drawFromRound({ draw, round }) },
       {
@@ -305,41 +260,17 @@ export default function Schedule({
       },
     )
 
-  const handleSave = async () => {
-    if (!generated) return
-    if (drawn) return handleSaveRound({ draw: drawn, round: generated[0] })
-    setGenerating(true)
-    setSaveError(null)
-    try {
-      await saveMatches(
-        tournament.id,
-        generated.map((r) => r.matches),
-      )
-      setSavedNote('Schedule saved!')
-      setGenerated(null)
-    } catch (error) {
-      setSaveError(error instanceof RefusalError ? error.message : SAVE_SCHEDULE_MESSAGES.error)
-    } finally {
-      setGenerating(false)
-    }
-  }
-
-  /**
-   * Export the current preview (or saved) schedule as a CSV the admin can
-   * open in Excel / Google Sheets / Numbers to sanity-check pairings
-   * before committing. Each row is one court-match, plus a summary of
-   * players-sitting-out per round at the top of the file.
-   */
+  // The preview's round (or the saved schedule) as a CSV: one row per
+  // court-match, with who sits out each round at the top.
   const handleDownloadCsv = () => {
-    const rounds = generated || savedRounds
-    if (!rounds?.length) return
+    if (!display.length) return
     const { filename, content } = buildScheduleCsv({
-      rounds,
+      rounds: display,
       players,
       tournament,
       numCourts,
       registeredCount: registeredPlayers.length,
-      isPreview: Boolean(generated),
+      isPreview: Boolean(preview),
     })
     downloadCsvFile(filename, content)
   }
@@ -363,7 +294,7 @@ export default function Schedule({
             <span className="text-sm font-bold text-lob-slate">
               {scoredCount} of {totalMatchCount} scored
             </span>
-            {isAdmin && !generated && nextUnscored && (
+            {isAdmin && !preview && nextUnscored && (
               <Button
                 variant="neutral"
                 size="sm"
@@ -378,16 +309,13 @@ export default function Schedule({
         </div>
       )}
 
-      {/* Generator controls — admin-only. Players never see this box;
-          they only see the saved schedule once an admin has generated it.
-          Lobster events are served by MatchmakingContainer; the legacy controls
-          below only appear for older non-Lobster events. The saved-schedule
-          display underneath is shared by both. */}
+      {/* Admin only: the Mexicano draw, or the matchmaker for every other
+          event but a team event. Players see the saved schedule below. */}
       {isAdmin && !isEventLocked({ tournament }) ? (
         <DrawOpensNotice lockMs={eventLockMs({ tournament })} />
       ) : mexicano ? (
         isAdmin &&
-        !generated && (
+        !preview && (
           <MexicanoDrawPanel
             tournamentId={String(tournament.id)}
             numCourts={numCourts}
@@ -414,25 +342,11 @@ export default function Schedule({
           tournament={tournament}
         />
       ) : (
-        <ScheduleGeneratorControls
-          generated={generated}
-          isAdmin={isAdmin}
-          genderMode={genderMode}
-          isLobster={isLobster}
-          registeredPlayers={registeredPlayers}
-          numCourts={numCourts}
-          onGenerate={handleGenerate}
-          generating={generating}
-          savedRounds={savedRounds}
-          onEditSchedule={handleEditSchedule}
-          onDownloadCsv={handleDownloadCsv}
-          tournamentDuration={tournament.duration}
-          isTeamEvent={teamEvent}
-        />
+        isAdmin && teamEvent && <TeamEventNote />
       )}
 
       {/* Preview banner + swap + save */}
-      {generated && (
+      {preview && (
         <div className="space-y-2">
           <AlertBox
             variant="warning"
@@ -452,31 +366,27 @@ export default function Schedule({
                 >
                   Download
                 </Button>
-                {!drawn && (
-                  <TextButton tone="warning" onClick={handleGenerate}>
-                    Reshuffle
-                  </TextButton>
-                )}
-                <Button size="sm" onClick={handleSave} disabled={generating || saveRound.isPending}>
+                <Button
+                  size="sm"
+                  onClick={() => handleSave(preview)}
+                  disabled={saveRound.isPending}
+                >
                   Save
                 </Button>
               </div>
             }
           />
-          {/* Swap mode toggle */}
-          {isAdmin && (
-            <Chip
-              selected={swapMode}
-              onClick={() => {
-                setSwapMode((s) => !s)
-                setSwapFirst(null)
-                setSwapWarnings([])
-              }}
-            >
-              ↔️ Swap players
-            </Chip>
-          )}
-          {isAdmin && swapMode && (
+          <Chip
+            selected={swapMode}
+            onClick={() => {
+              setSwapMode((s) => !s)
+              setSwapFirst(null)
+              setSwapWarnings([])
+            }}
+          >
+            ↔️ Swap players
+          </Chip>
+          {swapMode && (
             <p className="text-sm font-semibold text-lob-teal" aria-live="polite">
               {swapFirst
                 ? '👆 Tap another player to swap with.'
@@ -493,11 +403,8 @@ export default function Schedule({
               </ul>
             </AlertBox>
           )}
-          {drawn && saveRound.isError && (
-            <AlertBox variant="error">{saveRound.error.message}</AlertBox>
-          )}
-          {saveError && <AlertBox variant="error">{saveError}</AlertBox>}
-          <ScheduleValidationSummary warnings={scheduleWarnings} showSuccess={Boolean(generated)} />
+          {saveRound.isError && <AlertBox variant="error">{saveRound.error.message}</AlertBox>}
+          <ScheduleValidationSummary warnings={scheduleWarnings} showSuccess />
         </div>
       )}
 
@@ -529,7 +436,6 @@ export default function Schedule({
 
               {display[activeRound].matches.map((match, i) => {
                 const { team1: t1, team2: t2 } = roundCourts[i]
-                const isSwapping = swapMode && generated
 
                 return (
                   <div
@@ -540,7 +446,7 @@ export default function Schedule({
                       if (el) matchRefs.current.set(key, el)
                       else matchRefs.current.delete(key)
                     }}
-                    className={`card transition-all ${isSwapping ? 'ring-2 ring-lob-teal/30' : ''}`}
+                    className={`card transition-all ${swapMode ? 'ring-2 ring-lob-teal/30' : ''}`}
                   >
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-1.5">
@@ -566,7 +472,7 @@ export default function Schedule({
                             label={sn(p)}
                             isLeftHanded={p.isLeftHanded}
                             side="left"
-                            swapping={Boolean(isSwapping)}
+                            swapping={swapMode}
                             selected={swapFirst?.playerId === p.id}
                             onTap={() =>
                               handlePlayerTap({
@@ -620,7 +526,7 @@ export default function Schedule({
                             label={sn(p)}
                             isLeftHanded={p.isLeftHanded}
                             side="right"
-                            swapping={Boolean(isSwapping)}
+                            swapping={swapMode}
                             selected={swapFirst?.playerId === p.id}
                             onTap={() =>
                               handlePlayerTap({
@@ -654,7 +560,7 @@ export default function Schedule({
                       const p = getPlayer(id)
                       if (!p) return null
                       // A sitter can be swapped too, in a drawn round's preview.
-                      return swapMode && drawn ? (
+                      return swapMode ? (
                         <SwapPlayer
                           key={id}
                           name={p.name}

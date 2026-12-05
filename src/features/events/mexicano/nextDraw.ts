@@ -31,6 +31,7 @@ export type NextDraw = {
   lastRoundUnscored: boolean
 }
 
+const roundOf = (m: Match) => m.round ?? 1
 const playersOf = (m: Match) => [...(m.team1Ids ?? []), ...(m.team2Ids ?? [])].map(String)
 
 export function nextDraw({
@@ -42,7 +43,7 @@ export function nextDraw({
   matches: readonly Match[]
   registrations: readonly Registration[]
 }): NextDraw {
-  const lastRound = Math.max(0, ...matches.map((m) => m.round ?? 1))
+  const lastRound = Math.max(0, ...matches.map(roundOf))
   const registered = registrations.filter((r) => r.status === 'registered')
   const lastRun = runs.find((r) => r.round === lastRound) ?? null
 
@@ -68,14 +69,14 @@ export function nextDraw({
     ],
     sitCounts,
     satLastRound: lastRun ? satOut({ run: lastRun, matches }) : [],
-    lastRoundUnscored: matches.some((m) => (m.round ?? 1) === lastRound && !isMatchScored(m)),
+    lastRoundUnscored: matches.some((m) => roundOf(m) === lastRound && !isMatchScored(m)),
   }
 }
 
 // The run's sitters, less anyone who played that round after all: a sitter
 // brought in by Replace.
 function satOut({ run, matches }: { run: MexicanoDraw; matches: readonly Match[] }) {
-  const played = new Set(matches.filter((m) => (m.round ?? 1) === run.round).flatMap(playersOf))
+  const played = new Set(matches.filter((m) => roundOf(m) === run.round).flatMap(playersOf))
   return run.sitters.filter((id) => !played.has(id))
 }
 
@@ -84,7 +85,7 @@ function satOut({ run, matches }: { run: MexicanoDraw; matches: readonly Match[]
 function withReplacements({ run, matches }: { run: MexicanoDraw; matches: readonly Match[] }) {
   const swapped = new Map<string, string>()
   run.courts.forEach((court) => {
-    const match = matches.find((m) => (m.round ?? 1) === run.round && m.court === court.court)
+    const match = matches.find((m) => roundOf(m) === run.round && m.court === court.court)
     if (!match) return
     const drawn = [...court.team1, ...court.team2]
     playersOf(match).forEach((now, i) => {

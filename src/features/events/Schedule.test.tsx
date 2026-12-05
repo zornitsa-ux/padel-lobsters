@@ -27,7 +27,7 @@ vi.mock('../players/usePlayers', () => ({
 vi.mock('./useMatches', () => ({
   useMatches: () => ({ data: savedMatches }),
   useAllMatches: () => ({ data: [] }),
-  useMatchActions: () => ({ saveMatches: vi.fn(), updateMatch: vi.fn() }),
+  useMatchActions: () => ({ updateMatch: vi.fn() }),
 }))
 vi.mock('./useRegistrations', () => ({
   useRegistrations: () => ({
@@ -63,7 +63,7 @@ vi.mock('./kingOfCourt/KingOfCourtPlayerSchedule', () => ({
 }))
 
 import Schedule from './Schedule'
-import { TEAM_EVENT_NOTE } from './schedule/ScheduleGeneratorControls'
+import { TEAM_EVENT_NOTE } from './schedule/TeamEventNote'
 import { useTournamentSync } from './useTournamentSync'
 import { fixtureAuth } from '../../test/sessions'
 

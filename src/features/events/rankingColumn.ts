@@ -1,7 +1,7 @@
 import type { PodiumPlace } from '../../components/ui/Podium'
 import type { EventStanding } from './eventStandings'
 
-const oneDecimal = (n: number | null | undefined): string => (n == null ? '—' : n.toFixed(1))
+const oneDecimal = (n: number): number => Math.round(n * 10) / 10
 
 const RULES = {
   points: { column: 'Pts', caption: 'Total game points · Tiebreak: matches won → head-to-head' },
@@ -20,9 +20,9 @@ export function rankingColumn({ byAverage }: { byAverage: boolean }) {
   return {
     ...rule,
     value: ({ row }: { row: EventStanding }): string | number =>
-      byAverage ? oneDecimal(row.average) : row.points,
+      byAverage ? (row.average == null ? '—' : oneDecimal(row.average).toFixed(1)) : row.points,
     podiumPoints: ({ row }: { row: EventStanding }): number =>
-      byAverage ? Math.round((row.average ?? 0) * 10) / 10 : row.points,
+      byAverage ? oneDecimal(row.average ?? 0) : row.points,
   }
 }
 

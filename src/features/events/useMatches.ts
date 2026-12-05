@@ -2,9 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { matchKeys } from './matchKeys'
 import { fetchMatches, fetchAllMatches, fetchRecentMatches } from './matchQueries'
-import type { GeneratedMatch, MatchScoreUpdate, NormalisedMatch } from './matchQueries'
+import type { MatchScoreUpdate, NormalisedMatch } from './matchQueries'
 import * as q from './matchQueries'
-import { broadcastScore, broadcastSchedule } from './tournamentChannel'
+import { broadcastScore } from './tournamentChannel'
 
 const SCORE_SAVE_ERROR = 'Could not save that score. Please try again.'
 
@@ -80,16 +80,6 @@ export function useMatchActions() {
     [qc],
   )
 
-  const saveMatches = useCallback(
-    async (tournamentId: string, rounds: GeneratedMatch[][]) => {
-      await q.saveMatches(tournamentId, rounds)
-      invalidateMatches(tournamentId)
-      // Replaces the postgres_changes subscription on matches INSERT/DELETE.
-      broadcastSchedule({ tournamentId })
-    },
-    [invalidateMatches],
-  )
-
   // Score writes race the refetches fired by window focus and by peers' edits,
   // so the full optimistic lifecycle is required: cancel in-flight fetches (a
   // GET issued before the write must not resolve on top of it), snapshot for
@@ -148,5 +138,5 @@ export function useMatchActions() {
     [mutate],
   )
 
-  return { saveMatches, updateMatch }
+  return { updateMatch }
 }

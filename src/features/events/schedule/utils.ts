@@ -9,17 +9,6 @@ import { allMatchesScored, isMatchScored } from '../eventPhase'
 
 const toIdString = (id: EntityId) => String(id)
 
-export function cloneRounds(rounds: ScheduleRound[]): ScheduleRound[] {
-  return rounds.map((round) => ({
-    ...round,
-    matches: (round.matches || []).map((match) => ({
-      ...match,
-      team1Ids: [...(match.team1Ids || [])],
-      team2Ids: [...(match.team2Ids || [])],
-    })),
-  }))
-}
-
 export function buildSavedRounds(savedMatches: ScheduleMatch[]): ScheduleRound[] {
   const byRound: Record<number, ScheduleRound> = {}
   const getCourtOrder = (label?: string) => {
