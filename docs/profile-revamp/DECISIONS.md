@@ -59,8 +59,10 @@ numbers stay admin-only.
 review.) It belongs with Account, takes no id, and counts apart from other
 members' profiles in analytics.
 
-**PF-D12 Birthday goes everywhere.** (Jon, 5 Dec 2026, plan review.) Not only
-off the profile: out of signup, the Account editor, the admin form and the
-admins' Upcoming birthdays card on Home, and the column is dropped in the cut
-with the War Cry columns. Country stays (Jon, 5 Dec 2026). The unused
-`playtomic_username` goes with them: nothing asks for it and it's empty.
+**PF-D12 Birthday leaves public view but is kept.** (Jon, 5 Dec 2026, plan
+review.) Members no longer see each other's birthday: the day and month go
+from the profile and from `players_public`. The full date stays in
+`players`, asked at signup and editable in Account and the admin form, for
+private birthday gifts and for demographics. Country stays (Jon, 5 Dec
+2026). The unused `playtomic_username` is dropped: nothing asks for it and
+it's empty.
