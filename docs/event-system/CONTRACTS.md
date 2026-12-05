@@ -428,8 +428,8 @@ export type MexicanoDraw = {
 - Order of the players who play: round 1 by `levels` (high first); later by
   the standings' rule (`compareMexicanoForm`, C-14; a player with no scored
   match counts as the field's average there, EV-D20), then level, then the
-  shuffle (EV-D21). A player missing from `levels` (a guest) counts as the median of the levels given. Cut into fours, the
-  first four on `courts[0]`. In each four: 1st and 4th against 2nd and 3rd.
+  shuffle (EV-D21). A player missing from `levels` (a guest) counts as the
+  median of the levels given. Cut into fours, the first four on `courts[0]`. In each four: 1st and 4th against 2nd and 3rd.
 - Deterministic: the same input gives the same draw. Seed:
   `hashSeed(`${tournamentId}:${round}`)`.
 
@@ -493,8 +493,8 @@ sits last, unranked, until they play (EV-D20). The rule itself is
 `compareMexicanoForm`, which the draw orders by too (C-11), and
 `headToHead({ matches })` gives the balances it reads. Both rankings share one
 tally and one `headToHead`. `eventStandings` picks the function by preset
-(`ranksByAverage`), so every screen that shows the ranking (Scores, Past events, the Home winner, the You tab's placing) ranks a Mexicano
-the same way.
+(`ranksByAverage`), so every screen that shows the ranking (Scores, Past
+events, the Home winner, the You tab's placing) ranks a Mexicano the same way.
 
 - **Shown place** (EV-D21): every `eventStandings` row has `place`.
   `sharedPlace({ standings, headToHead })` gives a Mexicano's
