@@ -326,6 +326,8 @@ answering an offer, or an admin force-accepting one, closes it
   Mexicano is saved a round at a time, C-13), `not_locked`,
   `player_twice_in_round` (checked inside the call).
   `saveMatches` calls it and throws a `RefusalError` with the message.
+  After a save the client broadcasts the schedule (`broadcastSchedule`, from
+  the matchmaker's `useCommitSchedule`).
 
 ### Client
 

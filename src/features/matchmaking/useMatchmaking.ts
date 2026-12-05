@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { matchKeys } from '../events/matchKeys'
+import { broadcastSchedule } from '../events/tournamentChannel'
 import { playerKeys } from '../players/playerKeys'
 import {
   applyTournamentRatings,
@@ -33,7 +34,8 @@ export function useMmRatings({ enabled }: { enabled: boolean }) {
 }
 
 // Commit a previewed run: writes matches + records the run. Invalidates the
-// tournament's match list (schedule changed) and its schedule-run history.
+// tournament's match list (schedule changed) and its schedule-run history, and
+// broadcasts the schedule: peers get no other live update for it.
 // Renders its error inline (MatchmakingContainer's alert banner keyed off
 // commit.isError) — suppress the global toast so a failed save isn't
 // reported twice.
@@ -44,6 +46,7 @@ export function useCommitSchedule() {
     onSuccess: (_data, { run }) => {
       qc.invalidateQueries({ queryKey: matchKeys.list(run.tournamentId) })
       qc.invalidateQueries({ queryKey: matchmakingKeys.scheduleRuns(run.tournamentId) })
+      broadcastSchedule({ tournamentId: run.tournamentId })
     },
     meta: { suppressErrorToast: true },
   })

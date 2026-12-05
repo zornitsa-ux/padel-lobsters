@@ -7,6 +7,7 @@ import { playerKeys } from '../players/playerKeys'
 import { matchmakingKeys } from './matchmakingKeys'
 
 vi.mock('./generateSchedule.service', () => ({ commitSchedule: vi.fn() }))
+vi.mock('../events/tournamentChannel', () => ({ broadcastSchedule: vi.fn() }))
 vi.mock('./applyTournamentRatings.service', () => ({
   applyTournamentRatings: vi.fn(),
   reviewRatingEvent: vi.fn(),
@@ -14,6 +15,7 @@ vi.mock('./applyTournamentRatings.service', () => ({
 }))
 
 import { commitSchedule } from './generateSchedule.service'
+import { broadcastSchedule } from '../events/tournamentChannel'
 import {
   applyTournamentRatings,
   reviewRatingEvent,
@@ -50,6 +52,30 @@ describe('useCommitSchedule', () => {
     expect(client.invalidateQueries).toHaveBeenCalledWith({
       queryKey: matchmakingKeys.scheduleRuns('t1'),
     })
+  })
+
+  it('broadcasts the new schedule to peers on success', async () => {
+    const { result } = renderHookWithClient(() => useCommitSchedule())
+
+    await act(async () => {
+      await result.current.mutateAsync({ run: { tournamentId: 't1' } as never })
+    })
+
+    expect(broadcastSchedule).toHaveBeenCalledOnce()
+    expect(broadcastSchedule).toHaveBeenCalledWith({ tournamentId: 't1' })
+  })
+
+  it('does not broadcast when the save fails', async () => {
+    asMock(commitSchedule).mockRejectedValueOnce(new Error('not_locked'))
+    const { result } = renderHookWithClient(() => useCommitSchedule())
+
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync({ run: { tournamentId: 't1' } as never }),
+      ).rejects.toThrow('not_locked')
+    })
+
+    expect(broadcastSchedule).not.toHaveBeenCalled()
   })
 })
 
