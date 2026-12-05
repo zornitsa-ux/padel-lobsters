@@ -23,7 +23,6 @@ const renderForm = ({ levelError = '' }: { levelError?: string } = {}) =>
       mergePlayer={null}
       setMergePlayer={noop}
       acceptMerge={noop}
-      lobbyPrompt={{ label: '💬 War Cry', placeholder: 'Shout something' }}
       onClose={noop}
     />,
   )

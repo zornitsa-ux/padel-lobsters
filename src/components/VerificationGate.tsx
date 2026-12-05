@@ -41,9 +41,7 @@ export default function VerificationGate({ children }: { children?: React.ReactN
   const [initialEmail] = useState(() => parseSignInDeepLink({ search: location.search }).email)
 
   // Incremented every time the user enters signup mode. Passed as the
-  // `key` on <SignupRequest/> so React treats each entry as a fresh
-  // mount — that's what re-rolls the rotating "Battle Cry / Trash Talk /
-  // War Cry" lobby prompt.
+  // `key` on <SignupRequest/> so each entry starts from a fresh form.
   const [signupKey, setSignupKey] = useState(0)
   const enterSignup = () => {
     setMode('signup')

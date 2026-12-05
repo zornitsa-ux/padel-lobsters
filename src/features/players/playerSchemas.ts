@@ -18,11 +18,8 @@ export const playerPublicRowSchema = z
     is_left_handed: z.boolean().nullable().optional(),
     preferred_position: nullableString,
     country: nullableString,
-    tagline: nullableString,
-    tagline_label: nullableString,
     playtomic_level: nullableNumber,
     avatar_url: nullableString,
-    playtomic_username: nullableString,
   })
   .passthrough()
 
@@ -44,7 +41,6 @@ export const playerPiiRowSchema = z
     email: nullableString,
     phone: nullableString,
     birthday: nullableString,
-    notes: nullableString,
   })
   .passthrough()
 

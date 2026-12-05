@@ -58,7 +58,7 @@ export function useResolveWithPii() {
   return useCallback(
     async <T extends CommunityPlayer>(p: T): Promise<T> => {
       const pii = await resolvePlayerPii(String(p.id))
-      return { ...p, email: pii.email, phone: pii.phone, birthday: pii.birthday, notes: pii.notes }
+      return { ...p, email: pii.email, phone: pii.phone, birthday: pii.birthday }
     },
     [resolvePlayerPii],
   )

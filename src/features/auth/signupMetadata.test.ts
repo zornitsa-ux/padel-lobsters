@@ -10,8 +10,6 @@ const profile: SignupProfile = {
   country: 'Netherlands',
   birthday: '',
   preferredPosition: 'left',
-  taglineLabel: '🎤 Trash Talk',
-  notes: 'hi',
 }
 
 describe('buildSignupMetadata', () => {
@@ -24,12 +22,9 @@ describe('buildSignupMetadata', () => {
       'gender',
       'is_left_handed',
       'name',
-      'notes',
       'phone',
       'playtomic_level',
-      'playtomic_username',
       'preferred_position',
-      'tagline_label',
     ])
     expect(Object.values(data).every((value) => typeof value === 'string')).toBe(true)
   })

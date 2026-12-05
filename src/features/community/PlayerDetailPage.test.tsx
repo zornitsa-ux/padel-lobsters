@@ -47,9 +47,6 @@ vi.mock('./PlayerProfile', () => ({
     onResendInvite: (p: { id: string }) => void
   }) => <button onClick={() => onResendInvite(player)}>resend</button>,
 }))
-vi.mock('./reviewScenarios', () => ({
-  corpReview: () => ({ hasLabel: false, scenarioLabel: '', body: 'A steady lobster.' }),
-}))
 vi.mock('../account-deletion/AdminDeleteAccount', () => ({
   default: ({ player }: { player: { name: string } }) => <p>delete account of {player.name}</p>,
 }))
@@ -105,7 +102,7 @@ describe('PlayerDetailPage', () => {
     expect(screen.getByRole('heading', { name: 'Ada L' })).toBeTruthy()
     expect(screen.getByRole('link', { name: /Community/ }).getAttribute('href')).toBe('/community')
     expect(screen.getByText('3.5')).toBeTruthy()
-    expect(screen.getByText('A steady lobster.')).toBeTruthy()
+    expect(screen.queryByText('Lobster Review')).toBeNull()
   })
 
   it('shows a deleted account as its name and nothing else, even to an admin', () => {
@@ -113,7 +110,6 @@ describe('PlayerDetailPage', () => {
     renderAt('p9')
     expect(screen.getByRole('heading', { name: 'Anonymous Crab #9' })).toBeTruthy()
     expect(screen.getByText('This account was deleted.')).toBeTruthy()
-    expect(screen.queryByText('A steady lobster.')).toBeNull()
     expect(screen.queryAllByRole('button')).toHaveLength(0)
   })
 

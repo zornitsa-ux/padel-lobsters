@@ -115,7 +115,8 @@ begin
   end if;
   raise notice 'CHECK 5 ok: unconfirmed insert';
 
-  -- CHECK 6: the update to confirmed creates the player from the metadata, with
+  -- CHECK 6: the update to confirmed creates the player from the metadata (an
+  -- old tab's playtomic_username, tagline_label and notes keys are ignored), with
   -- no PIN, and the players insert does not create a second auth user or drift the identity
   update auth.users u
      set email_confirmed_at = now(),
@@ -128,10 +129,9 @@ begin
   if not found or v_player.name <> 'Valid Person' or v_player.email <> 'pending@test.invalid'
      or v_player.status <> 'active' or v_player.playtomic_level <> 2.5
      or v_player.phone <> '+31600000000'
-     or v_player.playtomic_username <> 'hook' or v_player.gender <> 'female'
+     or v_player.gender <> 'female'
      or v_player.is_left_handed is not true or v_player.country <> 'NL'
      or v_player.birthday <> date '1990-05-06' or v_player.preferred_position <> 'left'
-     or v_player.tagline_label <> 'Hi' or v_player.notes <> 'n'
      or v_player.role <> 'player' then
     raise exception 'CHECK 6 FAILED: %', row_to_json(v_player);
   end if;

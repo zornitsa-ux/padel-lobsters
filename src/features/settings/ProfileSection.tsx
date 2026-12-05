@@ -2,9 +2,8 @@ import React, { type ChangeEvent } from 'react'
 import { Save } from 'lucide-react'
 import CountryPicker from '../../components/ui/CountryPicker'
 import { AvatarPicker } from '../../components/ui/AvatarPicker'
-import { SegmentedControl } from '../../components/ui/SegmentedControl'
 import { PlaytomicLevelField, ProfileChoiceFields } from '../players/ProfileFields'
-import { LOBBY_PROMPTS, refreshPromptText, type ProfileForm } from './settingsHelpers'
+import { refreshPromptText, type ProfileForm } from './settingsHelpers'
 import type { Player } from '../../lib/normalise'
 import { ActionRow } from '../../components/ui/ActionRow'
 import { Button } from '../../components/ui/Button'
@@ -33,8 +32,6 @@ interface ProfileSectionProps {
   avatarPreview: string | null
   handleAvatarChange: (e: ChangeEvent<HTMLInputElement>) => void
   handleProfileSave: () => void
-  activePrompt: number
-  setActivePrompt: (index: number) => void
   showPlaytomicPrompt: boolean
   dismissPlaytomicPrompt: () => void
 }
@@ -76,8 +73,6 @@ type FormProps = Pick<
   | 'avatarPreview'
   | 'handleAvatarChange'
   | 'handleProfileSave'
-  | 'activePrompt'
-  | 'setActivePrompt'
 >
 
 function PlaytomicPrompt({
@@ -187,8 +182,6 @@ function ProfileFormFields({
   setProfileForm,
   avatarPreview,
   handleAvatarChange,
-  activePrompt,
-  setActivePrompt,
 }: FormProps) {
   return (
     <div className="space-y-4">
@@ -202,30 +195,6 @@ function ProfileFormFields({
           value={profileForm.name}
           onChange={(e) => setProfileForm((f) => ({ ...f, name: e.target.value }))}
         />
-      </div>
-
-      <div>
-        <label className="label">War Cry</label>
-        <div className="space-y-2">
-          <SegmentedControl
-            ariaLabel="War cry prompt"
-            layout="wrap"
-            options={LOBBY_PROMPTS.map((p, i) => ({ value: i, label: p.label }))}
-            value={activePrompt}
-            onChange={setActivePrompt}
-          />
-          <input
-            className="input"
-            type="text"
-            maxLength={80}
-            placeholder={LOBBY_PROMPTS[activePrompt].placeholder}
-            value={profileForm.tagline}
-            onChange={(e) => setProfileForm((f) => ({ ...f, tagline: e.target.value }))}
-          />
-        </div>
-        <p className="caption mt-1">
-          Appears on your player card. {80 - profileForm.tagline.length} chars left.
-        </p>
       </div>
 
       <div>

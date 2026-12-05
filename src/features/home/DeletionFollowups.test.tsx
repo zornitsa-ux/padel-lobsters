@@ -20,12 +20,12 @@ import DeletionFollowups from './DeletionFollowups'
 
 const row = (over: Partial<DeletionFollowup>): DeletionFollowup => ({
   kind: 'free_text',
-  ref_table: 'players',
-  ref_id: 'p2',
+  ref_table: 'tournaments',
+  ref_id: 't1',
   ref_column: 'notes',
   player_name: 'Anonymous Crab #7',
   followup_id: null,
-  context_id: 'p2',
+  context_id: 't1',
   ...over,
 })
 
@@ -65,14 +65,13 @@ describe('describeFollowup', () => {
   })
 
   it('names the field that may still hold the old name, and where to edit it', () => {
-    expect(describeFollowup(row({ ref_table: 'tournaments', context_id: 't1' }))).toEqual({
+    expect(describeFollowup(row({}))).toEqual({
       text: 'An event description may still mention the member who is now Anonymous Crab #7.',
       to: '/events/t1/info',
     })
     expect(
       describeFollowup(row({ ref_table: 'merch_interests', ref_column: 'admin_comment' })).to,
     ).toBe('/community/shop?tab=orders')
-    expect(describeFollowup(NOTES).to).toBe('/community/p2')
   })
 })
 
@@ -89,7 +88,10 @@ describe('DeletionFollowups', () => {
     renderCard()
     expect(await screen.findByText('After account deletions')).toBeTruthy()
     const links = screen.getAllByRole('link', { name: 'Open' })
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/league/l1/manage', '/community/p2'])
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/league/l1/manage',
+      '/events/t1/info',
+    ])
     expect(screen.getAllByRole('button', { name: 'Dismiss' })).toHaveLength(1)
   })
 

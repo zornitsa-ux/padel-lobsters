@@ -16,11 +16,9 @@ type LooseRow<T> = { [K in keyof T]?: T[K] | null }
 export interface RawPlayerRow extends LooseRow<Tables<'players'>> {
   id: string
   playtomicLevel?: number | null
-  playtomicUsername?: string | null
   isLeftHanded?: boolean | null
   avatarUrl?: string | null
   preferredPosition?: string | null
-  taglineLabel?: string | null
 }
 
 // The normalised player shape consumed across the app: the raw row is spread
@@ -31,14 +29,12 @@ export interface Player extends RawPlayerRow {
   id: string
   name: string
   playtomicLevel: number | null
-  playtomicUsername: string
   gender: string
   status: string
   isLeftHanded: boolean
   avatarUrl: string
   country: string
   preferredPosition: string
-  taglineLabel: string
 }
 
 export function normalisePlayers(players: RawPlayerRow[]): Player[] {
@@ -46,14 +42,12 @@ export function normalisePlayers(players: RawPlayerRow[]): Player[] {
     ...p,
     name: p.name ?? '',
     playtomicLevel: p.playtomic_level ?? p.playtomicLevel ?? null,
-    playtomicUsername: p.playtomic_username ?? p.playtomicUsername ?? '',
     gender: p.gender ?? '',
     status: p.status ?? 'active',
     isLeftHanded: p.is_left_handed ?? p.isLeftHanded ?? false,
     avatarUrl: p.avatar_url ?? p.avatarUrl ?? '',
     country: p.country ?? '',
     preferredPosition: p.preferred_position ?? p.preferredPosition ?? '',
-    taglineLabel: p.tagline_label ?? p.taglineLabel ?? '',
   }))
 }
 

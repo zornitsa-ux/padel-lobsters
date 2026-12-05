@@ -968,16 +968,12 @@ export type Database = {
           mm_rating_updated_at: string | null
           mm_sigma: number | null
           name: string
-          notes: string | null
           phone: string | null
           playtomic_level: number | null
           playtomic_updated_at: string | null
-          playtomic_username: string | null
           preferred_position: string | null
           role: Database['public']['Enums']['player_role']
           status: string | null
-          tagline: string | null
-          tagline_label: string | null
         }
         ComputedFields: never
         Insert: {
@@ -993,16 +989,12 @@ export type Database = {
           mm_rating_updated_at?: string | null
           mm_sigma?: number | null
           name: string
-          notes?: string | null
           phone?: string | null
           playtomic_level?: number | null
           playtomic_updated_at?: string | null
-          playtomic_username?: string | null
           preferred_position?: string | null
           role?: Database['public']['Enums']['player_role']
           status?: string | null
-          tagline?: string | null
-          tagline_label?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -1017,16 +1009,12 @@ export type Database = {
           mm_rating_updated_at?: string | null
           mm_sigma?: number | null
           name?: string
-          notes?: string | null
           phone?: string | null
           playtomic_level?: number | null
           playtomic_updated_at?: string | null
-          playtomic_username?: string | null
           preferred_position?: string | null
           role?: Database['public']['Enums']['player_role']
           status?: string | null
-          tagline?: string | null
-          tagline_label?: string | null
         }
         Relationships: []
       }
@@ -1615,9 +1603,6 @@ export type Database = {
       players_public: {
         Row: {
           avatar_url: string | null
-          birthday_day: number | null
-          birthday_md: string | null
-          birthday_month: number | null
           country: string | null
           created_at: string | null
           gender: string | null
@@ -1628,15 +1613,10 @@ export type Database = {
           preferred_position: string | null
           role: Database['public']['Enums']['player_role']
           status: string | null
-          tagline: string | null
-          tagline_label: string | null
         }
         ComputedFields: never
         Insert: {
           avatar_url?: string | null
-          birthday_day?: never
-          birthday_md?: never
-          birthday_month?: never
           country?: string | null
           created_at?: string | null
           gender?: string | null
@@ -1647,14 +1627,9 @@ export type Database = {
           preferred_position?: string | null
           role?: Database['public']['Enums']['player_role'] | null
           status?: string | null
-          tagline?: string | null
-          tagline_label?: string | null
         }
         Update: {
           avatar_url?: string | null
-          birthday_day?: never
-          birthday_md?: never
-          birthday_month?: never
           country?: string | null
           created_at?: string | null
           gender?: string | null
@@ -1665,8 +1640,6 @@ export type Database = {
           preferred_position?: string | null
           role?: Database['public']['Enums']['player_role'] | null
           status?: string | null
-          tagline?: string | null
-          tagline_label?: string | null
         }
         Relationships: []
       }
@@ -1712,16 +1685,12 @@ export type Database = {
           mm_rating_updated_at: string | null
           mm_sigma: number | null
           name: string
-          notes: string | null
           phone: string | null
           playtomic_level: number | null
           playtomic_updated_at: string | null
-          playtomic_username: string | null
           preferred_position: string | null
           role: Database['public']['Enums']['player_role']
           status: string | null
-          tagline: string | null
-          tagline_label: string | null
         }[]
         SetofOptions: {
           from: '*'
@@ -1860,7 +1829,6 @@ export type Database = {
           birthday: string
           email: string
           id: string
-          notes: string
           phone: string
         }[]
       }
@@ -2236,16 +2204,12 @@ export type Database = {
           mm_rating_updated_at: string | null
           mm_sigma: number | null
           name: string
-          notes: string | null
           phone: string | null
           playtomic_level: number | null
           playtomic_updated_at: string | null
-          playtomic_username: string | null
           preferred_position: string | null
           role: Database['public']['Enums']['player_role']
           status: string | null
-          tagline: string | null
-          tagline_label: string | null
         }[]
         SetofOptions: {
           from: '*'

@@ -57,7 +57,6 @@ beforeEach(() => {
     email: pendingPlayer.email,
     phone: pendingPlayer.phone,
     birthday: '',
-    notes: '',
   })
 })
 

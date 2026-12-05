@@ -18,10 +18,11 @@ upside. That covers `players.notes` too: it holds the lobby prompt answers
 given at signup or in the admin form, the same War Cry text under another
 column. The client deploys on merge and the migration runs later, so the PR
 works in both orders: the new client only stops reading and sending, and the
-functions ignore payload keys they don't know. What would break is a tab
-opened before the merge: it selects `tagline`, `tagline_label` and the
-birthday columns from `players_public` by name, and one unknown column fails
-the roster read. So the view keeps those names as null stand-ins until PF7.
+functions ignore payload keys they don't know. A tab opened before the merge
+still selects `tagline`, `tagline_label` and the birthday columns from
+`players_public` by name, so its roster read fails once the release has run,
+until it reloads. No null stand-ins for it (Jon, 5 Dec 2026): traffic is low
+and the release runs close to the merge.
 
 **PF-D4 What other members see of your record.** Over the last 3 months:
 events, matches W–L with the match count, and best finish. Under 10 matches:

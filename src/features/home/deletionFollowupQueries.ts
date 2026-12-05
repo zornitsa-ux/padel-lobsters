@@ -35,7 +35,6 @@ const FIELD_LABELS: Record<string, string> = {
   'league_teams.team_song': 'A league team song',
   'league_teams.spirit_animal': "A league team's spirit animal",
   'merch_interests.admin_comment': 'A shop order comment',
-  'players.notes': "A player's notes",
   'tournaments.notes': 'An event description',
 }
 
@@ -48,8 +47,6 @@ function followupPath({ ref_table, context_id }: DeletionFollowup): string | nul
     case 'event_teams':
     case 'tournaments':
       return `/events/${context_id}/info`
-    case 'players':
-      return `/community/${context_id}`
     case 'merch_interests':
       return '/community/shop?tab=orders'
     default:

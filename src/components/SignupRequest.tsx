@@ -43,7 +43,7 @@ import { AlertBox } from './ui/AlertBox'
 //  Flow:
 //    1. User fills the full profile (first/last name, country, gender,
 //       hand, preferred side, an optional Playtomic level, email,
-//       phone, birthday, rotating "lobby prompt" note, and an optional
+//       phone, birthday, and an optional
 //       "How did you find us").
 //    2. If the typed full name matches a placeholder (a teammate an admin
 //       entered by name), signup is blocked: placeholders are activated only
@@ -65,21 +65,6 @@ import { AlertBox } from './ui/AlertBox'
 //    onBack?()          — called if the user cancels. Optional.
 //    compact?           — bool. Tightens padding when embedded in the gate.
 // =============================================================================
-
-// Rotating fun prompts for the "notes" field shown on the form. Kept in
-// sync with the copy originally used by Players.jsx so new signups see
-// the same vibe.
-const LOBBY_PROMPTS = [
-  { label: '🎤 Trash Talk', placeholder: 'Say something to your future opponents…' },
-  { label: '🦞 Lobster Confession', placeholder: 'Confess your deepest padel sin…' },
-  { label: '💬 War Cry', placeholder: 'What do you scream before a match?' },
-  { label: '🏅 Bold Claim', placeholder: 'Make a promise you may not keep…' },
-  { label: '🎯 Battle Cry', placeholder: 'Inspire (or scare) your opponents…' },
-  { label: '😤 Excuse Generator', placeholder: 'Pre-write your excuse for losing today…' },
-  { label: '🤝 Personal Pledge', placeholder: 'What do you bring to the court?' },
-  { label: '👀 Scouting Report', placeholder: 'Describe your playing style in one line…' },
-]
-const randomPrompt = () => LOBBY_PROMPTS[Math.floor(Math.random() * LOBBY_PROMPTS.length)]
 
 const normName = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
 
@@ -110,7 +95,6 @@ async function uploadSignupAvatar({ playerId, file }: { playerId: string; file: 
 
 interface SignupFormState extends ProfileFieldValues {
   email: string
-  notes: string
   avatarUrl: string
 }
 
@@ -120,7 +104,6 @@ const emptyForm: SignupFormState = {
   email: '',
   phone: '',
   playtomicLevel: '',
-  notes: '',
   gender: '',
   isLeftHanded: false,
   country: '',
@@ -140,17 +123,6 @@ export default function SignupRequest({ onComplete, onBack, compact = false }: S
 
   const [form, setForm] = useState(emptyForm)
   const [source, setSource] = useState(NO_SIGNUP_SOURCE)
-  // useState's lazy initializer rolls a prompt on first mount, but in
-  // rare cases (hot reload, fast refresh, parent preserving an instance
-  // across guest signups) the same prompt can stick. The effect below
-  // guarantees a fresh roll on every mount — paired with a `key` bump
-  // in VerificationGate that forces a fresh mount each time the user
-  // enters signup, two different Lobsters should very rarely see the
-  // same tagline in a row.
-  const [lobbyPrompt, setLobbyPrompt] = useState(randomPrompt)
-  useEffect(() => {
-    setLobbyPrompt(randomPrompt())
-  }, [])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<SignupField, string>>>({})
@@ -261,8 +233,6 @@ export default function SignupRequest({ onComplete, onBack, compact = false }: S
         country: form.country,
         birthday: form.birthday,
         preferredPosition: form.preferredPosition,
-        taglineLabel: lobbyPrompt.label,
-        notes: form.notes,
       },
       source,
     })
@@ -321,7 +291,7 @@ export default function SignupRequest({ onComplete, onBack, compact = false }: S
           </h1>
           <p className="caption leading-snug">
             We'll email you a 6-digit code to confirm your address. Fill in the full profile — it
-            powers matchmaking, your Lobster Review, and the leaderboards.
+            powers matchmaking and the leaderboards.
           </p>
         </header>
 
@@ -355,17 +325,6 @@ export default function SignupRequest({ onComplete, onBack, compact = false }: S
           </div>
 
           <ProfileContactFields form={form} setForm={setForm} />
-
-          <div>
-            <label className="label">{lobbyPrompt.label}</label>
-            <textarea
-              className="input resize-none"
-              rows={2}
-              placeholder={lobbyPrompt.placeholder}
-              value={form.notes}
-              onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
-            />
-          </div>
 
           <SignupSourceField value={source} onChange={setSource} error={fieldErrors.source} />
 

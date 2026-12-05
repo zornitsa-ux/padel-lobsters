@@ -14,7 +14,7 @@ interface ProfileCardProps {
   onEdit: () => void
 }
 
-/** Who is signed in: photo, name, level and war cry, with the way to edit or view the profile. */
+/** Who is signed in: photo, name and level, with the way to edit or view the profile. */
 export default function ProfileCard({ player, isAdmin, onEdit }: ProfileCardProps) {
   return (
     <section aria-label="My Lobster Profile" className="card space-y-4">
@@ -29,7 +29,6 @@ export default function ProfileCard({ player, isAdmin, onEdit }: ProfileCardProp
             <LevelBadge level={player.playtomicLevel} size="sm" />
             {isAdmin && <Badge tone="brand" icon={<Shield />} label="Admin" />}
           </div>
-          {player.tagline && <p className="caption italic truncate">“{player.tagline}”</p>}
         </div>
       </div>
       <ActionRow>

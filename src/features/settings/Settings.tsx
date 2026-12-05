@@ -7,12 +7,7 @@ import { levelFieldValue, levelPolicy, levelProblem } from '../../lib/level'
 import { errorMessage } from '../../lib/errors'
 import { processAvatar } from '../../lib/processAvatar'
 import { ownAvatarFilename } from '../players/playerQueries'
-import {
-  GROUP_SETTINGS_PATH,
-  LOBBY_PROMPTS,
-  playtomicCheckKey,
-  type ProfileForm,
-} from './settingsHelpers'
+import { GROUP_SETTINGS_PATH, playtomicCheckKey, type ProfileForm } from './settingsHelpers'
 import AccountSection from './AccountSection'
 import SignInSecuritySection from './SignInSecuritySection'
 import ProfileSection from './ProfileSection'
@@ -50,7 +45,6 @@ export default function Settings() {
     isLeftHanded: false,
     preferredPosition: '',
     playtomicLevel: '',
-    tagline: '',
     email: '',
     phone: '',
     birthday: '',
@@ -69,7 +63,6 @@ export default function Settings() {
   }, [])
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
-  const [activePrompt, setActivePrompt] = useState(2) // default to "War Cry"
 
   // Playtomic update popup — show if player hasn't visited settings in 30+ days
   const [showPlaytomicPrompt, setShowPlaytomicPrompt] = useState(false)
@@ -92,19 +85,12 @@ export default function Settings() {
         isLeftHanded: myPlayer.isLeftHanded || myPlayer.is_left_handed || false,
         preferredPosition: myPlayer.preferredPosition || myPlayer.preferred_position || '',
         playtomicLevel: levelFieldValue({ level: myPlayer.playtomicLevel }),
-        tagline: myPlayer.tagline || '',
         email: myPlayer.email || '',
         phone: myPlayer.phone || '',
         birthday: myPlayer.birthday || '',
         avatarUrl: myPlayer.avatarUrl || myPlayer.avatar_url || '',
       })
       setAvatarPreview(myPlayer.avatarUrl || myPlayer.avatar_url || null)
-      // Restore selected prompt category
-      const savedLabel = myPlayer.taglineLabel || myPlayer.tagline_label || ''
-      if (savedLabel) {
-        const idx = LOBBY_PROMPTS.findIndex((p) => p.label === savedLabel)
-        if (idx >= 0) setActivePrompt(idx)
-      }
     }
   }, [myPlayer, hasPii, seedKey])
 
@@ -206,8 +192,6 @@ export default function Settings() {
         isLeftHanded: profileForm.isLeftHanded,
         preferredPosition: profileForm.preferredPosition,
         playtomicLevel: profileForm.playtomicLevel,
-        tagline: profileForm.tagline,
-        taglineLabel: LOBBY_PROMPTS[activePrompt].label,
         // email intentionally not included — self-service email change
         // routes through requestMyEmailChange (Supabase confirmation flow).
         phone: profileForm.phone,
@@ -257,8 +241,6 @@ export default function Settings() {
               avatarPreview={avatarPreview}
               handleAvatarChange={handleAvatarChange}
               handleProfileSave={handleProfileSave}
-              activePrompt={activePrompt}
-              setActivePrompt={setActivePrompt}
               showPlaytomicPrompt={showPlaytomicPrompt}
               dismissPlaytomicPrompt={dismissPlaytomicPrompt}
             />

@@ -13,7 +13,6 @@ describe('normalisePlayers', () => {
       {
         id: 'p1',
         playtomic_level: 4.7,
-        playtomic_username: 'lobster_ace',
         is_left_handed: true,
         avatar_url: 'https://example.com/avatar.png',
         preferred_position: 'right',
@@ -28,32 +27,27 @@ describe('normalisePlayers', () => {
         id: 'p1',
         name: '',
         playtomic_level: 4.7,
-        playtomic_username: 'lobster_ace',
         is_left_handed: true,
         avatar_url: 'https://example.com/avatar.png',
         preferred_position: 'right',
         playtomicLevel: 4.7,
-        playtomicUsername: 'lobster_ace',
         gender: '',
         status: 'active',
         isLeftHanded: true,
         avatarUrl: 'https://example.com/avatar.png',
         country: '',
         preferredPosition: 'right',
-        taglineLabel: '',
       },
       {
         id: 'p2',
         name: '',
         playtomicLevel: null,
-        playtomicUsername: '',
         gender: '',
         status: 'active',
         isLeftHanded: false,
         avatarUrl: '',
         country: '',
         preferredPosition: '',
-        taglineLabel: '',
       },
     ])
   })
@@ -63,22 +57,18 @@ describe('normalisePlayers', () => {
       {
         id: 'p3',
         playtomicLevel: 3.8,
-        playtomicUsername: 'camel_case',
         isLeftHanded: true,
         avatarUrl: 'https://example.com/p3.png',
         preferredPosition: 'left',
-        taglineLabel: 'all in',
       },
     ])
 
     expect(result).toMatchObject({
       id: 'p3',
       playtomicLevel: 3.8,
-      playtomicUsername: 'camel_case',
       isLeftHanded: true,
       avatarUrl: 'https://example.com/p3.png',
       preferredPosition: 'left',
-      taglineLabel: 'all in',
     })
   })
 })

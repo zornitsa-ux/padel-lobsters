@@ -18,7 +18,6 @@ const player = { id: 'p1', name: 'Ada Lovelace', playtomicLevel: 3.5 }
 const drawer = (isAdmin: boolean) => (
   <PlayerProfile
     player={player}
-    players={[player]}
     matches={[]}
     tournaments={[]}
     registrations={[]}
@@ -33,9 +32,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   asMock(fetchMmRatings).mockResolvedValue({ p1: { mu: 3.9, sigma: 0.45 } })
   mockRpc.mockResolvedValue({
-    data: [
-      { id: 'p1', email: 'ada@example.com', phone: '+3161234567', birthday: null, notes: null },
-    ],
+    data: [{ id: 'p1', email: 'ada@example.com', phone: '+3161234567', birthday: null }],
     error: null,
   })
 })
@@ -94,7 +91,7 @@ describe('PlayerProfile — contact details reveal', () => {
     expect(screen.queryByText(/ada@example\.com/)).toBeNull()
 
     mockRpc.mockResolvedValueOnce({
-      data: [{ id: 'p1', email: 'ada@example.com', phone: '', birthday: null, notes: null }],
+      data: [{ id: 'p1', email: 'ada@example.com', phone: '', birthday: null }],
       error: null,
     })
     fireEvent.click(screen.getByRole('button', { name: /try again/i }))
@@ -106,5 +103,33 @@ describe('PlayerProfile — contact details reveal', () => {
     await waitFor(() => expect(screen.getByText('3.5')).toBeTruthy())
     expect(screen.queryByRole('button', { name: /show contact details/i })).toBeNull()
     expect(mockRpc).not.toHaveBeenCalled()
+  })
+})
+
+describe('PlayerProfile — what others see of the record', () => {
+  afterEach(cleanup)
+
+  it('keeps the record but shows no partner or opponent records', async () => {
+    const match = { completed: true, tournamentId: 't1', team1Ids: ['p1', 'p2'], team2Ids: ['p3'] }
+    const matches = [
+      { ...match, score1: 3, score2: 6 },
+      { ...match, score1: 6, score2: 2 },
+    ]
+    renderWithClient(
+      <PlayerProfile
+        player={player}
+        matches={matches}
+        tournaments={[{ id: 't1', date: '2026-11-01' }]}
+        registrations={[]}
+        isAdmin={false}
+        onEdit={() => {}}
+        onResendInvite={() => {}}
+      />,
+    )
+
+    await waitFor(() => expect(screen.getByText(/2 played · 1W 1L/)).toBeTruthy())
+    for (const gone of [/Nemesis/, /Best partner/, /Jinx partner/, /Head to Head/i, /vs /]) {
+      expect(screen.queryByText(gone)).toBeNull()
+    }
   })
 })

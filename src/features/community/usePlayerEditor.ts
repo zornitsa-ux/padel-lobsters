@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type React from 'react'
 import { useApp } from '../../context/useApp'
 import { usePlayerActions, useAvatarUpload } from '../players/usePlayers'
@@ -6,7 +6,7 @@ import { randomAvatarFilename } from '../players/playerQueries'
 import { processAvatar } from '../../lib/processAvatar'
 import { errorMessage } from '../../lib/errors'
 import { levelFieldValue, levelPolicy, levelProblem } from '../../lib/level'
-import { randomPrompt, emptyForm, type PlayerFormState } from './playerConstants'
+import { emptyForm, type PlayerFormState } from './playerConstants'
 import { getMissingPlayerFormFields } from './playerFormSchema'
 import { buildPlayerEditPatch } from './playerPatch'
 import { useResolveWithPii } from './useRevealPii'
@@ -23,8 +23,6 @@ function formFromPlayer(p: CommunityPlayer): PlayerFormState {
     email: p.email || '',
     phone: p.phone || '',
     playtomicLevel: levelFieldValue({ level: p.playtomicLevel }),
-    playtomicUsername: p.playtomicUsername || '',
-    notes: p.notes || '',
     gender: p.gender || '',
     isLeftHanded: p.isLeftHanded || false,
     country: p.country || '',
@@ -42,7 +40,6 @@ export function usePlayerEditor({ isAdmin }: { isAdmin: boolean }) {
   const { updatePlayer } = usePlayerActions({ session, role })
   const uploadAvatar = useAvatarUpload()
   const resolveWithPii = useResolveWithPii()
-  const lobbyPrompt = useMemo(() => randomPrompt(), [])
 
   const [showForm, setShowForm] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
@@ -158,7 +155,6 @@ export function usePlayerEditor({ isAdmin }: { isAdmin: boolean }) {
         form,
         avatarUrl,
         combinedName,
-        notesPromptLabel: lobbyPrompt.label,
         source: editSource,
         activate: false,
       })
@@ -190,7 +186,6 @@ export function usePlayerEditor({ isAdmin }: { isAdmin: boolean }) {
       mergePlayer: null,
       setMergePlayer: noop,
       acceptMerge: noop,
-      lobbyPrompt,
       onClose: close,
     },
   }

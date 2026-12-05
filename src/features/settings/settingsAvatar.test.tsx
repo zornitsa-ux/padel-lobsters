@@ -19,8 +19,6 @@ const myPlayer = {
   name: 'Ada Lovelace',
   playtomicLevel: 3.5,
   avatarUrl: 'https://cdn.test/old.webp',
-  tagline: '',
-  taglineLabel: '',
   country: '',
   gender: '',
   preferredPosition: '',
@@ -29,7 +27,6 @@ const myPlayer = {
   phone: '',
   birthday: '',
   status: 'active',
-  playtomicUsername: '',
 }
 
 vi.mock('../players/usePlayers', () => ({
