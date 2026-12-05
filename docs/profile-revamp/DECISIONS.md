@@ -66,3 +66,5 @@ from the profile and from `players_public`. The full date stays in
 private birthday gifts and for demographics. Country stays (Jon, 5 Dec
 2026). The unused `playtomic_username` is dropped: nothing asks for it and
 it's empty.
+The admins' Upcoming birthdays card on Home goes too (Jon, 5 Dec 2026). How
+the birthday is used is disclosed on the privacy page once it has a purpose.
