@@ -115,6 +115,15 @@ export async function recordScheduleRun(run: ScheduleRun): Promise<string> {
   return z.string().parse(data)
 }
 
+// The schedule was saved but its run wasn't recorded: callers still refresh
+// and broadcast, since the matches changed.
+export class RunNotRecordedError extends Error {
+  constructor({ cause }: { cause: unknown }) {
+    super('The schedule was saved but its run was not recorded.', { cause })
+    this.name = 'RunNotRecordedError'
+  }
+}
+
 // Commit a previewed run: persist the playable matches first (load-bearing for
 // realtime schedule sync — D-016), then record the audit run. The audit write
 // is best-effort relative to the matches write; they use different mechanisms
@@ -128,6 +137,9 @@ export async function commitSchedule({
 }): Promise<{ runId: string }> {
   assertNotTeamEvent({ tournament })
   await saveMatches(run.tournamentId, scheduleRunToMatchRows(run))
-  const runId = await recordScheduleRun(run)
-  return { runId }
+  try {
+    return { runId: await recordScheduleRun(run) }
+  } catch (cause) {
+    throw new RunNotRecordedError({ cause })
+  }
 }

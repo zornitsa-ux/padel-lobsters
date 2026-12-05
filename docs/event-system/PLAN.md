@@ -367,7 +367,7 @@ cancels and transfers 12 hours earlier than today.
   calling `admin_replace_player`. Before the lock, Replace isn't offered
   (`not_locked`).
 - **After a replace,** invalidate the matches and `broadcastSchedule`, as
-  `saveMatches` does: Broadcast is the only live update, and an update to a
+  the matchmaker's save does: Broadcast is the only live update, and an update to a
   match row isn't pushed to peers otherwise.
 - **Marks.** A "No-show" mark on a registration with `no_show_at`. Each
   refusal code in C-8, and `schedule_changed` and `player_twice_in_round`,
@@ -465,7 +465,7 @@ EV15. Copy goes to Jon in review.
   Disabled with a reason while round N-1 has an unscored match.
 - **Save (C-13).** `admin_save_mexicano_round` writes the round and its run
   together; then `broadcastSchedule` and invalidate the matches, as
-  `useMatches` does after `saveMatches`. DB test
+  `useCommitSchedule` does after `saveMatches`. DB test
   `supabase/tests/mexicano_rounds.sql`: each refusal, append-only (earlier
   rounds untouched), nobody twice in a round, the run row.
 - **Players.** `nextMatch.ts` (`currentRound`, `isSittingOutCurrentRound`)
