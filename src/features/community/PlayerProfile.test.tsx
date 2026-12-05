@@ -132,4 +132,22 @@ describe('PlayerProfile — what others see of the record', () => {
       expect(screen.queryByText(gone)).toBeNull()
     }
   })
+
+  it('shows no birthday, even on a player row that still carries one', () => {
+    const withBirthday = { ...player, birthday: '1990-03-14', birthday_month: 3, birthday_day: 14 }
+    renderWithClient(
+      <PlayerProfile
+        player={withBirthday}
+        matches={[]}
+        tournaments={[]}
+        registrations={[]}
+        isAdmin={false}
+        onEdit={() => {}}
+        onResendInvite={() => {}}
+      />,
+    )
+
+    expect(screen.queryByText(/🎂/)).toBeNull()
+    expect(screen.queryByText(/14 Mar/)).toBeNull()
+  })
 })

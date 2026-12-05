@@ -95,11 +95,11 @@ house lock order before any registration changes.
 
 1. **Free-text follow-ups.** Before the name is wiped, record where it may
    appear in free text: league team name, song and spirit animal; shop
-   admin comments; other players' admin notes; event notes. Matching is on
-   the full name, or the first name when it's 3 letters or more, as a whole
-   word and ignoring case. Only the table, row id and column are stored, in
-   `account_deletion_followups` (C-3), never the name. Admins review and
-   dismiss them (§3.4). False positives are expected and cheap.
+   admin comments; event notes. Matching is on the full name, or the first
+   name when it's 3 letters or more, as a whole word and ignoring case. Only
+   the table, row id and column are stored, in `account_deletion_followups`
+   (C-3), never the name. Admins review and dismiss them (§3.4). False
+   positives are expected and cheap.
 2. **Upcoming individual registrations** (event dated after today, status
    `registered` or `waitlist`, no team): cancelled through the same step as
    `cancel_registration`, so the waitlist moves up. No refund, as with any
@@ -125,12 +125,12 @@ house lock order before any registration changes.
    `tournament_reminders_sent`, `raffle_exclusions` and `security_events`
    (D-9).
 8. **The `players` row:** `name` becomes the anonymised name and
-   `status = 'deleted'`. Wiped: `email` (null), `phone`, `notes`,
-   `playtomic_level` (null), `playtomic_username`, `playtomic_updated_at`,
-   `gender`, `country`, `birthday`, `tagline`, `tagline_label`, `avatar_url`,
-   `preferred_position`, `is_left_handed`. Kept: `id`, `created_at`,
-   `role = 'player'`, `mm_rating`, `mm_sigma`, `mm_rating_updated_at` (derived
-   from results that are kept, and never shown).
+   `status = 'deleted'`. Wiped: `email` (null), `phone`, `playtomic_level`
+   (null), `playtomic_updated_at`, `gender`, `country`, `birthday`,
+   `avatar_url`, `preferred_position`, `is_left_handed`. Kept: `id`,
+   `created_at`, `role = 'player'`, `mm_rating`, `mm_sigma`,
+   `mm_rating_updated_at` (derived from results that are kept, and never
+   shown).
 9. **The auth user:** `delete from auth.users`. Sessions, refresh tokens,
    identities, one-time tokens and MFA factors cascade with it, so the
    member can't sign in or refresh again. The email is free to sign up
@@ -227,7 +227,7 @@ the list with a grep before changing anything.
 | Kind                        | Rule for a deleted player                                                   | Screens, and how each leaves deleted players out                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | --------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Pickers**: choose someone | Never offered. The server refuses the tables in C-6 anyway (§2.5).          | Active players only (`getAvailablePlayers`, `eligiblePlayers`): admin add player and `PlayerPicker` (`Registration`, `AddPlayerCard`), every team partner picker (`TeamSignup`, `TeamLists`, `AdminAddTeamCard`, `MyTournament`, change partner). Active only: transfer recipient (`TransferSpotModal`). `isSelectablePlayer`: league `TeamForm`. `useMembers`: Oscars nominees (`useOscarsSession`). Raffle eligibility leaves them out, and so does the server's draw (C-6). Manual swaps in `ScheduleRounds` only move players already in the schedule. |
-| **Member lists and counts** | Left out.                                                                   | Active players only: community roster (`Players`), the first-name count on `PlayerDetailPage`, admin counts (`AdminTools`). `useMembers`: birthdays in `AdminAlerts` (Home). Greetings read the viewer's own row.                                                                                                                                                                                                                                                                                                                                          |
+| **Member lists and counts** | Left out.                                                                   | Active players only: community roster (`Players`), the first-name count on `PlayerDetailPage`. Greetings read the viewer's own row.                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | **History**: what happened  | Shown under the anonymised name, never as a link to a profile with details. | Results and scores (`Scores*`, `PastEventResults`, `Schedule`, `MyTournament`, `MyRounds`, `RecentlyCompletedBanners`, `AccountStatsSection`); King of the Court results; league tables and matches; raffle winners; Oscars results; payments, transfers (`AdminTransferPanel`, `TransferAccept`) and registered lists of an upcoming team event (the kept row); shop orders; admin security panels                                                                                                                                                        |
 
 - **One roster, two views.** `usePlayers` keeps returning every row (history

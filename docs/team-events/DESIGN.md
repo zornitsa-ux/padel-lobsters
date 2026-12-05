@@ -56,10 +56,10 @@ phase model needs a King of the Court branch (§3.4).
 
 ### F-4 Standings are Americano-only
 
-`computeTournamentStandings` ranks players by total game points. It feeds both
-the Results tab and the Lobster Review per-event ranks (`Players.tsx`). King of
-the Court ranks **teams by the final standings the admin enters**, so both
-callers need a format-aware branch.
+`computeTournamentStandings` ranks players by total game points. It feeds the
+Results tab. King of the Court ranks **teams by the final standings the admin
+enters**, so it needs a format-aware branch. (It also fed the Lobster Review
+per-event ranks, removed in profile-revamp PF1.)
 
 ### F-5 Capturing a partner without an account
 
@@ -385,8 +385,6 @@ Built in #63 and #64; revised by D-024 to D-027.
 - Results on King of the Court: the team ranking with courts moved and the
   Biggest climber (§3.3 item 7), unranked teams after, no Matches tab, no
   `resultsSharedAt` gate (D-026).
-- Lobster Review: a player's per-event rank is their team's `final_rank` out of
-  the registered teams. Events without one are left out of rank stats (T11).
 - Oscars and the raffle don't change, because they're per player.
 
 ### 3.5 Bringing partners into the app

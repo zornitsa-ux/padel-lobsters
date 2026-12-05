@@ -2,13 +2,8 @@
 //  Per-player match stats, derived from the Supabase `matches` table.
 //  A match whose preset scores to 24 (Mexicano) counts as a result only:
 //  played, won, lost, form and streaks, but not points (EV-D19).
-//
-//  This is the single source of truth shared between:
-//    • Dashboard.jsx → "Your Stats" home card
-//    • Players.jsx   → expanded profile (Match Metrics)
-//
-//  Keeping it in one place guarantees the home card and profile never
-//  disagree about a player's played/won/lost/winRate.
+//  Read by Account's stats card (AccountStatsSection) and the player profile
+//  (PlayerProfile), so the two never disagree.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { addsMatchPointsToStats } from '../features/events/presets'
@@ -37,10 +32,6 @@ export interface H2HRecord {
   draws: number
 }
 
-export interface PairRecord extends H2HRecord {
-  ids: string[]
-}
-
 export interface PartnerRecord {
   wins: number
   losses: number
@@ -65,7 +56,6 @@ export interface PlayerStats {
   bestWinStreak: number
   worstLossStreak: number
   h2h: Record<string, H2HRecord>
-  h2hPairs: Record<string, PairRecord>
   partners: Record<string, PartnerRecord>
   playerTournaments: TournamentForStats[]
 }
@@ -139,7 +129,6 @@ export function buildPlayerStats(
     worstLossStreak = 0
   const recentForm: FormChar[] = []
   const h2h: Record<string, H2HRecord> = {}
-  const h2hPairs: Record<string, PairRecord> = {}
   const partners: Record<string, PartnerRecord> = {}
   const tournamentIds = new Set<string | number>()
 
@@ -180,17 +169,6 @@ export function buildPlayerStats(
       else h2h[oppId].draws++
     })
 
-    // Pair-level h2h — only counted when both opponents resolve, so
-    // partial pairs don't produce misleading "you vs X+unknown" rows.
-    const pairIds = [...e.opponents].filter(Boolean).sort()
-    if (pairIds.length === 2) {
-      const pairKey = pairIds.join(':')
-      if (!h2hPairs[pairKey]) h2hPairs[pairKey] = { ids: pairIds, won: 0, lost: 0, draws: 0 }
-      if (result === 'W') h2hPairs[pairKey].won++
-      else if (result === 'L') h2hPairs[pairKey].lost++
-      else h2hPairs[pairKey].draws++
-    }
-
     e.teammates.forEach((tId) => {
       if (!tId) return
       if (!partners[tId]) partners[tId] = { wins: 0, losses: 0, games: 0 }
@@ -223,7 +201,6 @@ export function buildPlayerStats(
     bestWinStreak,
     worstLossStreak,
     h2h,
-    h2hPairs,
     partners,
     playerTournaments,
   }

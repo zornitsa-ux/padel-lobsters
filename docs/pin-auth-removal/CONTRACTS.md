@@ -38,9 +38,10 @@ time, later than every migration on `main`.
 `data` has exactly these keys. Every value is a string, as
 `self_signup_player`'s payload is today, and absent keys mean `''`:
 
-`name`, `phone`, `playtomic_level`, `playtomic_username`, `gender`,
-`is_left_handed` (`'true'`/`'false'`), `country`, `birthday` (`YYYY-MM-DD` or
-`''`), `preferred_position`, `tagline_label`, `notes`.
+`name`, `phone`, `playtomic_level`, `gender`, `is_left_handed`
+(`'true'`/`'false'`), `country`, `birthday` (`YYYY-MM-DD` or `''`),
+`preferred_position`. (`playtomic_username`, `tagline_label` and `notes` went
+with profile-revamp C-8.)
 
 - No `email` key: the email is `auth.users.email`.
 - No `avatar_url` key: the avatar uploads after sign-in, as today.

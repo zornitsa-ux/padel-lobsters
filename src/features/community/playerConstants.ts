@@ -1,6 +1,3 @@
-// Per-player stats live in ../lib/playerStats so Dashboard.jsx and
-// Players.jsx share a single source of truth — see imports above.
-
 // Shape of the add/edit player form state. `playtomicLevel` stays a string
 // while the number input is being typed and is parsed at submit-time.
 export interface PlayerFormState {

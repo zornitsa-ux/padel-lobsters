@@ -36,7 +36,7 @@ const LEAGUE = row({
   ref_column: null,
   context_id: 'l1',
 })
-const NOTES = row({ followup_id: 42 })
+const EVENT_DESCRIPTION = row({ followup_id: 42 })
 
 const renderCard = () =>
   renderWithClient(
@@ -84,7 +84,7 @@ describe('DeletionFollowups', () => {
   })
 
   it('lists each follow-up with a link, and Dismiss only for text', async () => {
-    h.fetch.mockResolvedValue([LEAGUE, NOTES])
+    h.fetch.mockResolvedValue([LEAGUE, EVENT_DESCRIPTION])
     renderCard()
     expect(await screen.findByText('After account deletions')).toBeTruthy()
     const links = screen.getAllByRole('link', { name: 'Open' })
@@ -96,7 +96,7 @@ describe('DeletionFollowups', () => {
   })
 
   it('dismisses a text follow-up and reloads the list', async () => {
-    h.fetch.mockResolvedValueOnce([NOTES]).mockResolvedValue([])
+    h.fetch.mockResolvedValueOnce([EVENT_DESCRIPTION]).mockResolvedValue([])
     renderCard()
     fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }))
     await waitFor(() => expect(h.dismiss).toHaveBeenCalledWith({ id: 42 }))

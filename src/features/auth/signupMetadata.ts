@@ -12,8 +12,8 @@ export interface SignupProfile {
   preferredPosition: string
 }
 
-// Pin-auth C-2: exactly these keys, all strings, plus signup-revamp C-5's
-// two optional keys. No email and no avatar_url.
+// Pin-auth C-2's keys, without those profile-revamp C-8 dropped, all strings,
+// plus signup-revamp C-5's two optional keys. No email and no avatar_url.
 export function buildSignupMetadata({
   profile,
   source = NO_SIGNUP_SOURCE,

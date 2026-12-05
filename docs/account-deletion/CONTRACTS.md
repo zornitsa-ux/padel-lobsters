@@ -66,7 +66,7 @@ Grants go in the grants files in the same PR.
 create table public.account_deletion_followups (
   id bigint generated always as identity primary key,
   player_id uuid not null,            -- the deleted player; no foreign key needed, the row is never deleted
-  ref_table text not null,            -- 'league_teams' | 'merch_interests' | 'players' | 'tournaments'
+  ref_table text not null,            -- 'league_teams' | 'merch_interests' | 'tournaments'
   ref_id text not null,               -- the row's id as text
   ref_column text not null,           -- 'team_name' | 'team_song' | 'spirit_animal' | 'admin_comment' | 'notes'
   created_at timestamptz not null default now(),
