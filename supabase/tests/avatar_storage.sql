@@ -58,7 +58,8 @@ select pg_temp.act((select id from ids where key = 'ada'));
 set local role authenticated;
 select pg_temp.check(
   (select array_agg(name order by name) from avatar_names)
-    = array['player-1700000000-ada.webp', 'player-' || (select id from ids where key = 'ada') || '.webp'],
+    = (select array_agg(n order by n) from unnest(array['player-1700000000-ada.webp',
+         'player-' || (select id from ids where key = 'ada') || '.webp']) n),
   'a player sees their stable file and the one avatar_url names');
 reset role;
 
