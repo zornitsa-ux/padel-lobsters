@@ -465,8 +465,11 @@ public.admin_save_mexicano_round(input_tournament_id uuid, input_draw jsonb)
 - A raised `player_twice_in_round` at commit reads as that refusal.
 - The client broadcasts the schedule after a save (`broadcastSchedule`), as
   `saveMatches` callers do.
-- **Client checks:** the draw waits for the learned ratings (`useMmRatings`)
-  and shows their load error; a swap in a drawn round is checked against the
+- **Client:** for round 1 the draw screen says how many it will mark a
+  no-show; after a save, and on a peer's schedule broadcast, the
+  registrations are refetched with the matches and runs, so the marks show.
+  The draw waits for the learned ratings (`useMmRatings`) and shows their
+  load error while it has none; a swap in a drawn round is checked against the
   draw's `inPlayerIds` (`drawRoster`), so a registered player ticked out isn't
   "not scheduled" and a sub isn't "non-registered".
 - **Limits (Jon, 5 Dec), fixed by hand if they happen:** a newcomer can't

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { subscribeTournament, type ScorePayload } from './tournamentChannel'
 import { matchKeys } from './matchKeys'
+import { registrationKeys } from './registrationKeys'
 import { matchmakingKeys } from '../matchmaking/matchmakingKeys'
 import type { NormalisedMatch } from './matchQueries'
 
@@ -85,6 +86,8 @@ export function useTournamentSync({
         queryClient.invalidateQueries({ queryKey: matchKeys.list(tournamentId) })
         // A Mexicano's runs: another admin's draw screen reads the round saved here.
         queryClient.invalidateQueries({ queryKey: matchmakingKeys.scheduleRuns(tournamentId) })
+        // Replace and a Mexicano's round 1 mark no-shows on the registrations.
+        queryClient.invalidateQueries({ queryKey: registrationKeys.list(tournamentId) })
       },
     })
 

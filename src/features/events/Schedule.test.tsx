@@ -454,4 +454,19 @@ describe('Schedule — the Mexicano draw (EV16)', () => {
     expect(screen.queryByText(/not scheduled this round/)).toBeNull()
     expect(screen.queryByText(/Non-registered/)).toBeNull()
   })
+
+  it('says round 1 marks who is left out as a no-show (EV-D24)', () => {
+    renderSchedule(mexicano)
+    expect(screen.queryByText(/no-show/)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Player 0' }))
+    expect(screen.getByText('Saving marks the 1 left out as no-show.')).toBeTruthy()
+  })
+
+  it('keeps the draw when a reload of loaded ratings fails', () => {
+    mockUseMmRatings.mockReturnValue({ data: {}, isError: true })
+    renderSchedule(mexicano)
+
+    expect(screen.getByRole('button', { name: 'Draw round 1' })).toHaveProperty('disabled', false)
+  })
 })

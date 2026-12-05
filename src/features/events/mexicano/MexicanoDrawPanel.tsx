@@ -67,6 +67,8 @@ function DrawRoster({
   const ticked = next.candidates.filter((id) => inIds.has(id))
   const courtsUsed = courtsFor({ courts: numCourts, playersIn: ticked.length })
   const sitting = ticked.length - courtsUsed * 4
+  // Round 1's candidates are the registered: whoever is left out is marked a no-show (EV-D24).
+  const leftOut = next.round === 1 ? next.candidates.length - ticked.length : 0
 
   const toggle = (id: string) =>
     setInIds((prev) => {
@@ -108,6 +110,11 @@ function DrawRoster({
           {ticked.length} in · {courtsUsed} court{courtsUsed === 1 ? '' : 's'}
           {sitting > 0 && ` · ${sitting} sit${sitting === 1 ? 's' : ''} out`}
         </p>
+        {leftOut > 0 && (
+          <p className="caption">
+            Saving marks the {leftOut} left out as no-show{leftOut === 1 ? '' : 's'}.
+          </p>
+        )}
       </div>
       <div className="space-y-1">
         {next.candidates.map((id) => (

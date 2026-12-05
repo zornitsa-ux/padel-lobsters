@@ -394,7 +394,9 @@ export default function Schedule({
             matches={matchesData}
             registrations={registrationsData}
             loadFailed={
-              matchesQuery.isError || registrationsQuery.isError || mmRatingsQuery.isError
+              matchesQuery.isError ||
+              registrationsQuery.isError ||
+              (mmRatingsQuery.isError && !mmRatings)
             }
             players={players}
             mmRatings={mmRatings}
