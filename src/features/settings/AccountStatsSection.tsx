@@ -53,6 +53,7 @@ export default function AccountStatsSection({ claimedId }: { claimedId: string |
       draws: base.draws,
       pts: base.points,
       pointsFor: base.pointsFor,
+      pointsMatches: base.pointsMatches,
       pointsAgainst: base.pointsAgainst,
       winRate: base.winRate,
       streak,
