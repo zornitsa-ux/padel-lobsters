@@ -9,14 +9,12 @@ const source: CommunityPlayer = {
   email: 'ada@example.com',
   phone: '+31612345678',
   playtomicLevel: 3.5,
-  playtomicUsername: 'ada',
   gender: 'female',
   isLeftHanded: false,
   country: 'NL',
   avatarUrl: 'https://cdn.test/ada.webp',
   birthday: '1990-01-01',
   preferredPosition: 'right',
-  notes: 'trash talk',
   status: 'active',
 }
 
@@ -29,14 +27,12 @@ const formFromSource = () => ({
   email: source.email!,
   phone: source.phone!,
   playtomicLevel: String(source.playtomicLevel),
-  playtomicUsername: source.playtomicUsername!,
   gender: source.gender!,
   isLeftHanded: source.isLeftHanded!,
   country: source.country!,
   avatarUrl: source.avatarUrl!,
   birthday: source.birthday!,
   preferredPosition: source.preferredPosition!,
-  notes: source.notes!,
 })
 
 describe('buildPlayerEditPatch', () => {
@@ -46,7 +42,6 @@ describe('buildPlayerEditPatch', () => {
       form,
       avatarUrl: source.avatarUrl!,
       combinedName: source.name!,
-      notesPromptLabel: '🎤 Trash Talk',
       source,
     })
     expect(patch).toEqual({})
@@ -66,7 +61,6 @@ describe('buildPlayerEditPatch', () => {
       form: blankForm,
       avatarUrl: '',
       combinedName: source.name!,
-      notesPromptLabel: '🎤 Trash Talk',
       source,
     })
     expect(patch.email).toBe('')
@@ -79,7 +73,6 @@ describe('buildPlayerEditPatch', () => {
       form,
       avatarUrl: source.avatarUrl!,
       combinedName: source.name!,
-      notesPromptLabel: '🎤 Trash Talk',
       source,
     })
     expect(patch).toEqual({ phone: '+31600000000' })
@@ -91,36 +84,11 @@ describe('buildPlayerEditPatch', () => {
       form,
       avatarUrl: source.avatarUrl!,
       combinedName: source.name!,
-      notesPromptLabel: '🎤 Trash Talk',
       source,
     })
     // emailCleared tells admin_update_player this blank is deliberate — see
     // the guard migration, which otherwise leaves a blank email untouched.
     expect(patch).toEqual({ email: '', emailCleared: true })
-  })
-
-  it('only sends taglineLabel when notes actually changed', () => {
-    const untouched = formFromSource()
-    expect(
-      buildPlayerEditPatch({
-        form: untouched,
-        avatarUrl: source.avatarUrl!,
-        combinedName: source.name!,
-        notesPromptLabel: '🦞 Lobster Confession', // a different random pick than what created `source`
-        source,
-      }),
-    ).not.toHaveProperty('taglineLabel')
-
-    const edited = { ...formFromSource(), notes: 'new trash talk' }
-    const patch = buildPlayerEditPatch({
-      form: edited,
-      avatarUrl: source.avatarUrl!,
-      combinedName: source.name!,
-      notesPromptLabel: '🦞 Lobster Confession',
-      source,
-    })
-    expect(patch.notes).toBe('new trash talk')
-    expect(patch.taglineLabel).toBe('🦞 Lobster Confession')
   })
 
   it('never includes status — that is an explicit, separate action', () => {
@@ -129,7 +97,6 @@ describe('buildPlayerEditPatch', () => {
       form,
       avatarUrl: source.avatarUrl!,
       combinedName: source.name!,
-      notesPromptLabel: '🎤 Trash Talk',
       source,
     })
     expect(patch).not.toHaveProperty('status')
@@ -146,7 +113,6 @@ describe('buildPlayerEditPatch', () => {
         form,
         avatarUrl: source.avatarUrl!,
         combinedName: source.name!,
-        notesPromptLabel: '🎤 Trash Talk',
         source: pendingSource,
         activate: true,
       })
@@ -159,7 +125,6 @@ describe('buildPlayerEditPatch', () => {
         form,
         avatarUrl: source.avatarUrl!,
         combinedName: source.name!,
-        notesPromptLabel: '🎤 Trash Talk',
         source,
         activate: true,
       })
@@ -173,7 +138,6 @@ describe('buildPlayerEditPatch', () => {
         form,
         avatarUrl: source.avatarUrl!,
         combinedName: source.name!,
-        notesPromptLabel: '🎤 Trash Talk',
         source: pendingSource,
       })
       expect(patch).toEqual({})
@@ -187,7 +151,6 @@ describe('buildPlayerEditPatch: the level', () => {
       form: { ...formFromSource(), playtomicLevel: level },
       avatarUrl: source.avatarUrl!,
       combinedName: source.name!,
-      notesPromptLabel: '🎤 Trash Talk',
       source: { ...source, playtomicLevel: recorded },
     })
 

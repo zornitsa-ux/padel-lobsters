@@ -5,11 +5,10 @@
 //
 //  This is the single source of truth shared between:
 //    • Dashboard.jsx → "Your Stats" home card
-//    • Players.jsx   → expanded profile (Rivalries & Chemistry, Match Metrics)
+//    • Players.jsx   → expanded profile (Match Metrics)
 //
 //  Keeping it in one place guarantees the home card and profile never
-//  disagree about a player's played/won/lost/winRate, nemesis, or best
-//  partner.
+//  disagree about a player's played/won/lost/winRate.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { addsMatchPointsToStats } from '../features/events/presets'

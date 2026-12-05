@@ -19,8 +19,6 @@ interface BuildEditPatchArgs {
   form: PlayerFormState
   avatarUrl: string
   combinedName: string
-  /** The prompt category to attach to `notes` — only sent if `notes` changed. */
-  notesPromptLabel: string
   /** The exact record that seeded the form (post-PII-resolve). */
   source: CommunityPlayer
   /**
@@ -45,7 +43,6 @@ export function buildPlayerEditPatch({
   form,
   avatarUrl,
   combinedName,
-  notesPromptLabel,
   source,
   activate,
 }: BuildEditPatchArgs): PlayerInput {
@@ -66,9 +63,6 @@ export function buildPlayerEditPatch({
   if (levelChanged({ typed: form.playtomicLevel, recorded: source.playtomicLevel })) {
     patch.playtomicLevel = typedLevel({ value: form.playtomicLevel })
   }
-  if (normText(form.playtomicUsername) !== normText(source.playtomicUsername)) {
-    patch.playtomicUsername = normText(form.playtomicUsername)
-  }
   if (normText(form.gender) !== normText(source.gender)) patch.gender = normText(form.gender)
   if (!!form.isLeftHanded !== !!source.isLeftHanded) patch.isLeftHanded = !!form.isLeftHanded
   if (normText(form.country) !== normText(source.country)) patch.country = normText(form.country)
@@ -76,13 +70,6 @@ export function buildPlayerEditPatch({
   if (normText(form.birthday) !== normText(source.birthday)) patch.birthday = form.birthday || null
   if (normText(form.preferredPosition) !== normText(source.preferredPosition)) {
     patch.preferredPosition = normText(form.preferredPosition)
-  }
-  if (normText(form.notes) !== normText(source.notes)) {
-    patch.notes = normText(form.notes)
-    // taglineLabel only follows a genuine notes edit — it's the category the
-    // note was written under, not something to reshuffle on every unrelated
-    // save (Players.tsx picks a random prompt label on every mount).
-    patch.taglineLabel = notesPromptLabel
   }
 
   return patch

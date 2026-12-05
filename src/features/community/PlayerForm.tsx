@@ -3,7 +3,7 @@ import { AvatarPicker } from '../../components/ui/AvatarPicker'
 import CountryPicker from '../../components/ui/CountryPicker'
 import { Modal } from '../../components/ui/Modal'
 import { PlaytomicLevelField, ProfileChoiceFields } from '../players/ProfileFields'
-import type { LobbyPrompt, PlayerFormState } from './playerConstants'
+import type { PlayerFormState } from './playerConstants'
 import type { CommunityPlayer } from './playersSelectors'
 import { ActionRow } from '../../components/ui/ActionRow'
 import { Button } from '../../components/ui/Button'
@@ -29,7 +29,6 @@ interface PlayerFormProps {
   mergePlayer: CommunityPlayer | null
   setMergePlayer: (player: CommunityPlayer | null) => void
   acceptMerge: () => void
-  lobbyPrompt: LobbyPrompt
   onClose: () => void
 }
 
@@ -48,7 +47,6 @@ export default function PlayerForm({
   mergePlayer,
   setMergePlayer,
   acceptMerge,
-  lobbyPrompt,
   onClose,
 }: PlayerFormProps) {
   return (
@@ -197,17 +195,6 @@ export default function PlayerForm({
               className="input"
               value={form.birthday || ''}
               onChange={(e) => setForm((f) => ({ ...f, birthday: e.target.value }))}
-            />
-          </div>
-
-          <div>
-            <label className="label">{lobbyPrompt.label}</label>
-            <textarea
-              className="input resize-none"
-              rows={2}
-              placeholder={lobbyPrompt.placeholder}
-              value={form.notes}
-              onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
             />
           </div>
         </fieldset>

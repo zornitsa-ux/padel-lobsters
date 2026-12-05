@@ -32,11 +32,11 @@ create function pg_temp.profile_player(input_name text, input_role player_role d
 language plpgsql as $$
 declare v_id uuid;
 begin
-  insert into public.players(name, email, phone, notes, playtomic_level, gender, status, role,
-                             country, tagline, birthday, avatar_url, playtomic_username)
+  insert into public.players(name, email, phone, playtomic_level, gender, status, role,
+                             country, birthday, avatar_url)
   values (input_name, lower(replace(input_name, ' ', '.')) || '@example.test', '0600000000',
-          'note', 3, 'f', 'active', input_role, 'NL', 'tag', '1990-05-06',
-          'https://example.test/a.webp', 'handle')
+          3, 'f', 'active', input_role, 'NL', '1990-05-06',
+          'https://example.test/a.webp')
   returning id into v_id;
   return v_id;
 end $$;
@@ -212,8 +212,8 @@ begin
   perform pg_temp.check(private.is_anonymised_name(v_name), 'D2: anonymised name ' || v_name);
   perform pg_temp.check(exists (
     select 1 from public.players p where p.id = v_m and p.status = 'deleted' and p.email is null
-       and p.phone = '' and p.notes = '' and p.playtomic_level is null and p.playtomic_username = ''
-       and p.gender = '' and p.country = '' and p.birthday is null and p.tagline = ''
+       and p.phone = '' and p.playtomic_level is null
+       and p.gender = '' and p.country = '' and p.birthday is null
        and p.avatar_url = '' and p.role = 'player'), 'D3: personal info wiped');
   perform pg_temp.check(not exists (select 1 from auth.users where id = v_m), 'D4: auth user gone');
   perform pg_temp.check(not exists (select 1 from public.player_aliases where player_id = v_m)

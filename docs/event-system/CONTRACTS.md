@@ -269,7 +269,7 @@ aren't no-shows (`standingsSeedIds`, EV-D13), adds whoever is in the event's
 scored matches, and sorts by points, then wins, then head to head
 (`computeTournamentStandings`); a Mexicano by C-14. Every event screen that
 ranks an event reads it: Scores, Past events, the Home winner and the You
-tab's placing (`placingIn`, by the row's `place`, C-14). The Lobster Review still ranks from the matches alone (#245).
+tab's placing (`placingIn`, by the row's `place`, C-14).
 
 ## C-9 The lock
 

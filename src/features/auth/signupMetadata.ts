@@ -10,8 +10,6 @@ export interface SignupProfile {
   country: string
   birthday: string
   preferredPosition: string
-  taglineLabel: string
-  notes: string
 }
 
 // Pin-auth C-2: exactly these keys, all strings, plus signup-revamp C-5's
@@ -27,14 +25,11 @@ export function buildSignupMetadata({
     name: profile.name.trim(),
     phone: profile.phone.trim(),
     playtomic_level: typedLevel({ value: profile.playtomicLevel }),
-    playtomic_username: '',
     gender: profile.gender,
     is_left_handed: String(profile.isLeftHanded),
     country: profile.country,
     birthday: profile.birthday,
     preferred_position: profile.preferredPosition,
-    tagline_label: profile.taglineLabel,
-    notes: profile.notes,
     ...signupSourceMetadata({ answer: source }),
   }
 }

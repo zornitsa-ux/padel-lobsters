@@ -9,10 +9,6 @@
 //
 //  Used by:
 //    - eventStandings (Scores, Past events, the Home winner, the You tab)
-//    - reviewScenarios (Lobster Review per-tournament ranks, unseeded: #245)
-//
-//  Keeping a single helper here prevents the review from claiming a rank
-//  that disagrees with the Scores tab.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { isMatchScored } from './matchScored'

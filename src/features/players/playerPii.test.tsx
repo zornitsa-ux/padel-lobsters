@@ -29,7 +29,6 @@ const row = {
   email: 'ada@example.com',
   phone: '+3161234567',
   birthday: '1990-12-10',
-  notes: 'plays left',
 }
 
 beforeEach(() => {
@@ -44,7 +43,6 @@ describe('fetchPlayerPii', () => {
       email: 'ada@example.com',
       phone: '+3161234567',
       birthday: '1990-12-10',
-      notes: 'plays left',
     })
     expect(mockRpc).toHaveBeenCalledWith('admin_get_player_pii', { input_target_id: 'p1' })
     expect(mockRpc).toHaveBeenCalledTimes(1)
@@ -57,7 +55,6 @@ describe('fetchPlayerPii', () => {
       email: '',
       phone: '',
       birthday: '',
-      notes: '',
     })
   })
 
@@ -115,7 +112,6 @@ describe('useEnsurePlayerPii', () => {
       email: 'ada@example.com',
       phone: '+3161234567',
       birthday: '1990-12-10',
-      notes: 'plays left',
     })
 
     // Different id — 'p1' is now cached and fresh (staleTime), so a second

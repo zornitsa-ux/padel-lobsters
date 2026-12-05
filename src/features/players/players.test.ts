@@ -19,7 +19,6 @@ describe('players_public validate → normalise pipeline', () => {
         is_left_handed: true,
         avatar_url: 'https://example.com/a.png',
         preferred_position: 'right',
-        tagline_label: 'war cry',
       },
     ])
 
@@ -31,7 +30,6 @@ describe('players_public validate → normalise pipeline', () => {
       isLeftHanded: true,
       avatarUrl: 'https://example.com/a.png',
       preferredPosition: 'right',
-      taglineLabel: 'war cry',
     })
   })
 

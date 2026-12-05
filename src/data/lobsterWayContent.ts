@@ -164,10 +164,6 @@ const LOBSTER_WAY_CONTENT: LobsterWayCategory[] = [
             text: 'your position in the community list and your current skill rating — the number the matchmaker uses to build balanced games.',
           },
           {
-            label: 'Lobster Review',
-            text: "a fun, one-liner about your play style, based on your real tournament results once you've played enough.",
-          },
-          {
             label: 'Played, record, win %',
             text: 'your all-time match count, win-loss-draw record, and win percentage across every tournament.',
           },
@@ -182,14 +178,6 @@ const LOBSTER_WAY_CONTENT: LobsterWayCategory[] = [
           {
             label: 'Match metrics',
             text: 'points for and against, your average points per match, your best win streak, and your longest losing streak.',
-          },
-          {
-            label: 'Rivalries & chemistry',
-            text: "your Nemesis (the opponent you struggle against most), your Best partner, and your Jinx partner (the partner you've had the roughest results with).",
-          },
-          {
-            label: 'Head to head',
-            text: "your personal record against specific opponents and pairs you've faced before.",
           },
           {
             label: 'Tournament history',

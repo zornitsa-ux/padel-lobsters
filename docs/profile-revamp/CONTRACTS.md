@@ -194,7 +194,6 @@ redirect.
   existing follow-up rows on `players.notes` are deleted. `tournaments.notes`
   stays.
 - `players_public` is recreated without `tagline`, `tagline_label`,
-  `birthday_md`, `birthday_month`, `birthday_day`, then given the same names
-  back as null stand-ins (`null::text`, `null::integer`) for tabs opened
-  before the merge. `admin_get_player_pii` keeps its shape and returns
-  `notes` as null. `birthday` stays in `players` (PF-D12). PF7's migration drops the stand-ins.
+  `birthday_md`, `birthday_month`, `birthday_day`, and
+  `admin_get_player_pii` without `notes`. No null stand-ins (PF-D3).
+  `birthday` stays in `players` (PF-D12).

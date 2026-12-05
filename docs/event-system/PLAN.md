@@ -486,7 +486,5 @@ EV15. Copy goes to Jon in review.
   already reads and, for a Mexicano match, counts it in played, won, lost,
   form and streaks, but adds nothing to points for and against or the
   average. Tests for a player with both kinds of match.
-- Head to head and partner records count it as a result only. The Lobster
-  Review (`community/reviewScenarios.ts`) reads standings and points: check
-  what it should read for a Mexicano and ask Jon before changing it. All of
-  this is the stopgap in EV-D19.
+- Head to head and partner records count it as a result only. All of this
+  is the stopgap in EV-D19.

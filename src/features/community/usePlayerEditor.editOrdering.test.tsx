@@ -62,8 +62,8 @@ afterEach(cleanup)
 
 describe('usePlayerEditor — openEdit request ordering', () => {
   it('a slower resolve for the first-opened player does not overwrite a later one', async () => {
-    const pendingA = deferred<{ email: string; phone: string; birthday: string; notes: string }>()
-    const pendingB = deferred<{ email: string; phone: string; birthday: string; notes: string }>()
+    const pendingA = deferred<{ email: string; phone: string; birthday: string }>()
+    const pendingB = deferred<{ email: string; phone: string; birthday: string }>()
     ensurePlayerPiiMock.mockImplementation((id: string) =>
       id === 'a' ? pendingA.promise : pendingB.promise,
     )
@@ -78,13 +78,13 @@ describe('usePlayerEditor — openEdit request ordering', () => {
     // otherwise the assertion below wouldn't observe a stale overwrite even
     // without the fix.
     await act(async () => {
-      pendingB.resolve({ email: 'b@example.com', phone: '', birthday: '', notes: '' })
+      pendingB.resolve({ email: 'b@example.com', phone: '', birthday: '' })
       await pendingB.promise
     })
     await waitFor(() => expect(screen.getByRole('button', { name: /save changes/i })).toBeTruthy())
 
     await act(async () => {
-      pendingA.resolve({ email: 'a@example.com', phone: '', birthday: '', notes: '' })
+      pendingA.resolve({ email: 'a@example.com', phone: '', birthday: '' })
       await pendingA.promise
     })
 

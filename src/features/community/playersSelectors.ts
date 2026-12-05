@@ -14,7 +14,6 @@ export type PlayerLike = {
 export interface CommunityPlayer extends PlayerLike {
   avatarUrl?: string | null
   playtomicLevel?: number | null
-  playtomicUsername?: string | null
   country?: string | null
   gender?: string | null
   isLeftHanded?: boolean | null
@@ -24,14 +23,6 @@ export interface CommunityPlayer extends PlayerLike {
   email?: string | null
   phone?: string | null
   birthday?: string | null
-  notes?: string | null
-  // Public (players_public), safe on every roster row: day+month only, no
-  // year, so a birthday chip can render without a PII fetch.
-  birthday_month?: number | null
-  birthday_day?: number | null
-  tagline?: string | null
-  taglineLabel?: string | null
-  tagline_label?: string | null
 }
 
 export type OrderedPlayer<T extends PlayerLike> = {

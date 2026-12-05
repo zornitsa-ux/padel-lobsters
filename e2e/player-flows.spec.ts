@@ -217,16 +217,14 @@ test('edit the profile', async ({ browser }) => {
       .getByRole('region', { name: 'My Lobster Profile' })
       .getByRole('button', { name: 'Edit profile' })
       .click()
-    await other.page
-      .getByRole('textbox', { name: 'What do you scream before a match?' })
-      .fill('Vamos!')
+    await other.page.getByPlaceholder('+31612345678').fill('+31600000042')
     await other.page.getByRole('button', { name: 'Save Profile' }).click()
     await expect
       .poll(async () => {
-        const { data } = await admin.from('players').select('tagline').eq('id', player.id).single()
-        return data?.tagline
+        const { data } = await admin.from('players').select('phone').eq('id', player.id).single()
+        return data?.phone
       })
-      .toBe('Vamos!')
+      .toBe('+31600000042')
     expect(other.errors).toEqual([])
   } finally {
     await cleanUp(

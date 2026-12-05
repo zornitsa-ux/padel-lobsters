@@ -14,8 +14,6 @@ import { FlagImg } from '../../components/ui/CountryPicker'
 import PlayerProfile from './PlayerProfile'
 import PlayerForm from './PlayerForm'
 import InviteSentModal from './InviteSentModal'
-import { corpReview } from './reviewScenarios'
-import { useTeamResultsByEvent } from '../events/kingOfCourt/useTeamResultsByEvent'
 import { LevelBadge } from '../../components/ui/LevelBadge'
 import { usePlayerEditor } from './usePlayerEditor'
 import { useResendInvite } from './useResendInvite'
@@ -36,15 +34,9 @@ interface PlayerDetailPageProps {
   onNavigate?: EventNavigate
 }
 
-function PlayerHero({
-  player,
-  review,
-}: {
-  player: CommunityPlayer
-  review: ReturnType<typeof corpReview>
-}) {
+function PlayerHero({ player }: { player: CommunityPlayer }) {
   return (
-    <div className="card space-y-3">
+    <div className="card">
       <div className="flex items-center gap-3">
         <Avatar player={player} size="xl" />
         <div className="flex-1 min-w-0">
@@ -58,16 +50,6 @@ function PlayerHero({
             </div>
           )}
         </div>
-      </div>
-      <div>
-        <p className="eyebrow-accent mb-0.5">Lobster Review</p>
-        <p className="caption leading-relaxed">
-          {review.hasLabel && (
-            <span className="font-bold text-lob-teal">{review.scenarioLabel}</span>
-          )}
-          {review.hasLabel ? ' — ' : ''}
-          {review.body}
-        </p>
       </div>
     </div>
   )
@@ -93,11 +75,6 @@ export default function PlayerDetailPage({ playerId, onNavigate }: PlayerDetailP
   const { data: tournaments = [] } = useTournaments()
   const { data: matches = [] } = useAllMatches()
   const { data: registrations = [] } = useAllRegistrations()
-  const { byEvent: teamResults } = useTeamResultsByEvent({
-    tournaments,
-    registrations,
-    enabled: session != null,
-  })
   const editor = usePlayerEditor({ isAdmin })
   const confirmAndResend = useResendInvite({ resendInvite })
   const [inviteSent, setInviteSent] = useState<InviteSent | null>(null)
@@ -141,7 +118,6 @@ export default function PlayerDetailPage({ playerId, onNavigate }: PlayerDetailP
   }
 
   const visibleError = error || editor.error
-  const review = corpReview({ player, matches, registrations, tournaments, teamResults })
 
   return (
     <div className="-mx-4">
@@ -162,11 +138,10 @@ export default function PlayerDetailPage({ playerId, onNavigate }: PlayerDetailP
             {visibleError}
           </AlertBox>
         )}
-        <PlayerHero player={player} review={review} />
+        <PlayerHero player={player} />
         <div className="card">
           <PlayerProfile
             player={player}
-            players={players}
             matches={matches}
             tournaments={tournaments}
             registrations={registrations}

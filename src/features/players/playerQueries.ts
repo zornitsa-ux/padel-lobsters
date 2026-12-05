@@ -19,9 +19,7 @@ export interface PlayerInput {
   // src/features/community/playerPatch.ts, the only place that sets it.
   emailCleared?: boolean
   phone?: string | null
-  notes?: string | null
   playtomicLevel?: number | string | null
-  playtomicUsername?: string | null
   gender?: string | null
   status?: string | null
   isLeftHanded?: boolean | null
@@ -29,8 +27,6 @@ export interface PlayerInput {
   avatarUrl?: string | null
   birthday?: string | null
   preferredPosition?: string | null
-  tagline?: string | null
-  taglineLabel?: string | null
 }
 
 // Contact/admin columns the redacted players_public view withholds. Empty
@@ -39,7 +35,6 @@ export interface PlayerPii {
   email: string
   phone: string
   birthday: string
-  notes: string
 }
 
 // Full roster from the redacted players_public view. Validated at the boundary,
@@ -49,7 +44,7 @@ export async function fetchPlayers(): Promise<Player[]> {
   const { data, error } = await supabase
     .from('players_public')
     .select(
-      'id, name, status, gender, is_left_handed, preferred_position, country, tagline, tagline_label, playtomic_level, avatar_url, created_at, birthday_md, birthday_month, birthday_day',
+      'id, name, status, gender, is_left_handed, preferred_position, country, playtomic_level, avatar_url, created_at',
     )
     .order('name')
   if (error) throw error
@@ -89,7 +84,6 @@ export async function fetchPlayerPii(id: string): Promise<PlayerPii> {
     email: parsed.email ?? '',
     phone: parsed.phone ?? '',
     birthday: parsed.birthday ?? '',
-    notes: parsed.notes ?? '',
   }
 }
 
@@ -188,18 +182,14 @@ export async function updatePlayer(id: string, data: PlayerInput, role: string) 
     'playtomic_level',
     typedLevel({ value: data.playtomicLevel }),
   )
-  setIf(data.playtomicUsername !== undefined, 'playtomic_username', data.playtomicUsername ?? '')
   setIf(data.gender !== undefined, 'gender', data.gender ?? '')
   setIf(data.isLeftHanded !== undefined, 'is_left_handed', String(!!data.isLeftHanded))
   setIf(data.country !== undefined, 'country', data.country ?? '')
   setIf(data.avatarUrl !== undefined, 'avatar_url', data.avatarUrl ?? '')
   setIf(data.birthday !== undefined, 'birthday', data.birthday ?? '')
   setIf(data.preferredPosition !== undefined, 'preferred_position', data.preferredPosition ?? '')
-  setIf(data.tagline !== undefined, 'tagline', data.tagline ?? '')
-  setIf(data.taglineLabel !== undefined, 'tagline_label', data.taglineLabel ?? '')
   // Admin-only fields
   if (role === 'admin') {
-    setIf(data.notes !== undefined, 'notes', data.notes ?? '')
     setIf(data.status !== undefined, 'status', data.status ?? 'active')
   }
 

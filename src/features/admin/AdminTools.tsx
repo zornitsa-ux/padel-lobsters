@@ -1,18 +1,13 @@
-import React, { useMemo, useState } from 'react'
+import React, { useMemo } from 'react'
 import { useTournaments } from '../events/useTournaments'
-import { usePlayers } from '../players/usePlayers'
 import { useAllRegistrations } from '../events/useRegistrations'
 import { useAllMatches } from '../events/useMatches'
 import { useMerchInterests } from '../merch/useMerch'
 import { readMerchLastChecked } from '../merch/lastChecked'
-import ReviewBreakdownModal from '../community/ReviewBreakdownModal'
-import type { ReviewBucket } from '../community/ReviewBreakdownModal'
-import { REVIEW_SCENARIOS, corpReview } from '../community/reviewScenarios'
 import type { LucideIcon } from 'lucide-react'
 import {
   Settings,
   ShoppingBag,
-  BarChart3,
   AlertCircle,
   Wallet,
   Wrench,
@@ -29,7 +24,6 @@ import AuthReadinessPanel from './AuthReadinessPanel'
 import type { EventNavigate } from '../events/eventHelpers'
 import { upcomingEvents } from '../home/homeHelpers'
 import { GROUP_SETTINGS_PATH } from '../settings/settingsHelpers'
-import { useTeamResultsByEvent } from '../events/kingOfCourt/useTeamResultsByEvent'
 import { owesPayment } from '../events/paymentStatus'
 import { eventsToWrapUp, type EventToWrapUp, type WrapUpTournament } from '../events/eventTodos'
 import { todoStepTitle } from '../events/runOfShowSteps'
@@ -47,7 +41,40 @@ type ToolCard = {
   title: string
   description: string
   icon: LucideIcon
-} & RowAction
+  to: string
+}
+
+const TOOLS: ToolCard[] = [
+  {
+    id: 'group-settings',
+    title: 'Group Settings',
+    description: 'Group name, WhatsApp link, daily padel tips and recent security events.',
+    icon: Settings,
+    to: GROUP_SETTINGS_PATH,
+  },
+  {
+    id: 'merch',
+    title: 'Merch Admin',
+    description: 'Manage shop items, order tracking, and tournament prizes.',
+    icon: ShoppingBag,
+    to: '/community/shop',
+  },
+  {
+    id: 'lobster-way',
+    title: 'The Lobster Way',
+    description: 'Add, edit, reorder, or remove FAQ categories and questions.',
+    icon: Info,
+    to: '/admin/lobster-way',
+  },
+  {
+    id: 'league',
+    title: 'League',
+    description:
+      'Teams, scores, brackets and seasons are managed from the Manage button on each league.',
+    icon: Trophy,
+    to: '/league',
+  },
+]
 
 type AttentionRow = {
   id: string
@@ -69,14 +96,8 @@ function wrapUpRow({ tournament, openTodos }: EventToWrapUp<WrapUpTournament>): 
 
 export default function AdminTools({ onNavigate }: AdminToolsProps) {
   const { data: tournaments = [] } = useTournaments()
-  const { data: players = [] } = usePlayers()
   const { data: allRegs = [] } = useAllRegistrations()
-  const { byEvent: teamResults } = useTeamResultsByEvent({
-    tournaments,
-    registrations: allRegs,
-  })
   const { data: allMatches = [] } = useAllMatches()
-  const [showReviewBreakdown, setShowReviewBreakdown] = useState(false)
   const { data: interests = [] } = useMerchInterests()
 
   // ── Pending-action counts ───────────────────────────────────────────────────
@@ -129,87 +150,6 @@ export default function AdminTools({ onNavigate }: AdminToolsProps) {
       : []),
   ]
 
-  const activePlayers = useMemo(
-    () => players.filter((p) => (p.status || 'active') === 'active'),
-    [players],
-  )
-
-  const reviewBreakdown = useMemo(() => {
-    const byScenario = new Map<string, ReviewBucket>()
-    REVIEW_SCENARIOS.forEach((s) => {
-      byScenario.set(s.id, { id: s.id, label: s.label, players: [], samples: new Map() })
-    })
-    activePlayers.forEach((p) => {
-      const r = corpReview({
-        player: p,
-        matches: allMatches,
-        registrations: allRegs,
-        tournaments,
-        teamResults,
-      })
-      let bucket = byScenario.get(r.scenario)
-      if (!bucket) {
-        bucket = { id: r.scenario, label: r.scenarioLabel, players: [], samples: new Map() }
-        byScenario.set(r.scenario, bucket)
-      }
-      bucket.players.push({ id: p.id, name: p.name })
-      const v = bucket.samples.get(r.text)
-      if (v) v.count++
-      else bucket.samples.set(r.text, { text: r.text, count: 1 })
-    })
-    return [...byScenario.values()]
-      .filter((b) => b.players.length > 0)
-      .sort((a, b) => b.players.length - a.players.length)
-  }, [activePlayers, allMatches, allRegs, tournaments, teamResults])
-
-  const GENERIC_IDS = new Set(['level-low', 'level-mid', 'level-high', 'level-elite', 'welcome'])
-  const genericCount = reviewBreakdown
-    .filter((b) => GENERIC_IDS.has(b.id))
-    .reduce((n, b) => n + b.players.length, 0)
-  const personalisedCount = activePlayers.length - genericCount
-
-  const tools = useMemo<ToolCard[]>(
-    () => [
-      {
-        id: 'review-breakdown',
-        title: 'Lobster Review Breakdown',
-        description: `${personalisedCount} personalised vs ${genericCount} generic reviews. Inspect scenarios and message variants.`,
-        icon: BarChart3,
-        onClick: () => setShowReviewBreakdown(true),
-      },
-      {
-        id: 'group-settings',
-        title: 'Group Settings',
-        description: 'Group name, WhatsApp link, daily padel tips and recent security events.',
-        icon: Settings,
-        to: GROUP_SETTINGS_PATH,
-      },
-      {
-        id: 'merch',
-        title: 'Merch Admin',
-        description: 'Manage shop items, order tracking, and tournament prizes.',
-        icon: ShoppingBag,
-        to: '/community/shop',
-      },
-      {
-        id: 'lobster-way',
-        title: 'The Lobster Way',
-        description: 'Add, edit, reorder, or remove FAQ categories and questions.',
-        icon: Info,
-        to: '/admin/lobster-way',
-      },
-      {
-        id: 'league',
-        title: 'League',
-        description:
-          'Teams, scores, brackets and seasons are managed from the Manage button on each league.',
-        icon: Trophy,
-        to: '/league',
-      },
-    ],
-    [personalisedCount, genericCount],
-  )
-
   return (
     <div className="-mx-4">
       <PageHeader title="Admin" />
@@ -236,7 +176,7 @@ export default function AdminTools({ onNavigate }: AdminToolsProps) {
 
         <Section title="Tools" icon={<Wrench />}>
           <ListCard>
-            {tools.map(({ id, title, description, icon: Icon, ...action }) => (
+            {TOOLS.map(({ id, title, description, icon: Icon, ...action }) => (
               <LinkRow
                 key={id}
                 {...action}
@@ -251,13 +191,6 @@ export default function AdminTools({ onNavigate }: AdminToolsProps) {
             ))}
           </ListCard>
         </Section>
-
-        {showReviewBreakdown && (
-          <ReviewBreakdownModal
-            reviewBreakdown={reviewBreakdown}
-            onClose={() => setShowReviewBreakdown(false)}
-          />
-        )}
       </div>
     </div>
   )

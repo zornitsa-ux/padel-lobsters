@@ -101,12 +101,9 @@ describe('SignupRequest — public signup', () => {
         'gender',
         'is_left_handed',
         'name',
-        'notes',
         'phone',
         'playtomic_level',
-        'playtomic_username',
         'preferred_position',
-        'tagline_label',
       ].sort(),
     )
     expect(call.data).toMatchObject({

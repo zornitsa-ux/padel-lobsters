@@ -28,8 +28,8 @@ and a first-timer is marked before their first event.
   players.
 - **Client and database ship apart.** Vercel deploys the client on merge;
   Jon runs the migration later with `npm run release`. So each PR's client
-  works against the database before and after its migration, and a tab
-  opened before the merge keeps working after the migration (PF-D3).
+  works against the database before and after its migration. A tab opened
+  before the merge isn't kept working past a column drop (PF-D3).
 - One task = one branch off `main`. Each step ends with a simplification and
   gap scan.
 
@@ -46,7 +46,7 @@ and a first-timer is marked before their first event.
 | PF4 | Your profile           | Route `/account/profile` (C-6). Sections in DESIGN §2: header, next up, last event, this season, your events with format chips, league, partners, opponents, your matches; the first-event layout. Account → View profile goes there, and Account's stats card (`AccountStatsSection`, `YourStatsCard`: win %, Nemesis, Best partner) goes, since your profile replaces it. Links to your own player id anywhere in the app go there (`profilePath`, C-6). Analytics path updated (C-7).                                                                                                                                                                                                                                                                                                                   |
 | PF5 | Someone else's profile | `PlayerDetailPage` rebuilt per DESIGN §3: header with events count, "You and them" (C-3), last 3 months (C-2), recent events. No message button (PF-D9). Admin section below, unchanged. `/community/<own id>` redirects to `/account/profile`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | PF6 | Community              | Members tab: "In your next event" (players in your next event, with played together), then everyone with side and events count. Side and level filter chips. DESIGN §4.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| PF7 | First-event marker     | Migration: `public.first_event_players()` (C-5) and its test, and the end of the cut's stand-in columns (C-8). The marker on Community, "In your next event", the event's player list, the player's profile, and the admin's draw; the welcome line on the newcomer's own profile. `anon_read_lockdown.sql` extended. DESIGN §5.                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| PF7 | First-event marker     | Migration: `public.first_event_players()` (C-5) and its test. The marker on Community, "In your next event", the event's player list, the player's profile, and the admin's draw; the welcome line on the newcomer's own profile. `anon_read_lockdown.sql` extended. DESIGN §5.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 **Order:** PF1 → PF3 → PF4 → PF5 → PF6 → PF7. PF4 to PF6 each need PF3. PF7 can go before PF6 if the
 Community list is late: the marker then shows on the profile, the event's
@@ -73,10 +73,10 @@ profile opens have a baseline (they count as `/m/community/me` until PF4).
   Home card (`AdminAlerts` birthdays, `upcomingBirthdays`) goes too.
 - **The migration** (C-8) drops the four columns and recreates every
   function that names them. `players_public` loses `tagline`,
-  `tagline_label`, `birthday_md`, `birthday_month` and `birthday_day`, but
-  keeps each as a null stand-in column: a tab opened before the merge still
-  selects them by name, and an unknown column fails the whole roster read.
-  PF7's migration removes the stand-ins.
+  `tagline_label`, `birthday_md`, `birthday_month` and `birthday_day`
+  outright, and `admin_get_player_pii` loses `notes`: no null stand-ins
+  (PF-D3). A tab opened before the merge fails its roster read once the
+  release has run, until it reloads.
 - **Release order:** the new client works against the old database (it only
   stops reading and sending), so Vercel's deploy on merge is safe before
   `npm run release`. Types and `db:grants` regenerated in the PR.

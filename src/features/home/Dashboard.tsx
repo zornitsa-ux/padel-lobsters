@@ -3,7 +3,7 @@ import { useApp } from '../../context/useApp'
 import { useSettings } from '../settings/useSettings'
 import { useTournaments } from '../events/useTournaments'
 import { useTransfers, useTransferActions } from '../events/useTransfers'
-import { useMembers, usePlayers } from '../players/usePlayers'
+import { usePlayers } from '../players/usePlayers'
 import { useEventIdsPlayedIn, useRecentMatches } from '../events/useMatches'
 import { attendanceStreak } from '../events/eventParticipants'
 import { useAllRegistrations } from '../events/useRegistrations'
@@ -66,7 +66,6 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
   const { respondToTransfer, cancelTransfer } = useTransferActions({ session })
   const { data: settings, isError: settingsError } = useSettings()
   const { data: players = [], isPending: playersPending, isError: playersError } = usePlayers()
-  const { data: members = [] } = useMembers()
   // Only the recently-completed banners read matches, and only for events
   // inside their 48h window — the all-time set is ~110KB the home screen has
   // no use for.
@@ -291,7 +290,6 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
           isAdmin={isAdmin}
           unpaid={unpaid}
           upcomingEvent={upcoming}
-          players={members}
           onNavigate={onNavigate}
         />
 

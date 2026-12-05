@@ -61,7 +61,6 @@ const profileForm = {
   isLeftHanded: false,
   preferredPosition: 'right',
   playtomicLevel: '3.5',
-  tagline: '',
   email: 'ada@example.com',
   phone: '+31612345678',
   birthday: '',
@@ -92,8 +91,6 @@ const profileSection = ({
     avatarPreview={null}
     handleAvatarChange={noop}
     handleProfileSave={noop}
-    activePrompt={2}
-    setActivePrompt={noop}
     showPlaytomicPrompt={prompt}
     dismissPlaytomicPrompt={noop}
   />

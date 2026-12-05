@@ -19,22 +19,6 @@ import { Chip, ChipGroup } from '../../components/ui/Chip'
 import { Well } from '../../components/ui/Well'
 import { Tag } from '../../components/ui/Tag'
 import { hasLevel, knownLevel } from '../../lib/level'
-import { firstName } from '../../lib/playerName'
-
-const MONTH_ABBR = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-]
 
 // buildPlayerStats only models { id, date, format } on a tournament, but the chip row
 // prefers the event's name when it has one.
@@ -44,7 +28,6 @@ interface NamedTournament extends TournamentForStats {
 
 interface PlayerProfileProps {
   player: CommunityPlayer
-  players: CommunityPlayer[]
   matches: DbMatchForStats[]
   tournaments: NamedTournament[]
   registrations: unknown[]
@@ -63,7 +46,6 @@ const positionLabel = ({ position }: { position: string }): string =>
 
 export default function PlayerProfile({
   player: p,
-  players,
   matches,
   tournaments,
   registrations,
@@ -82,60 +64,7 @@ export default function PlayerProfile({
   const playtomic = knownLevel({ level: p.playtomicLevel })
   const learnedDelta = learned && playtomic != null ? learned.mu - playtomic : null
 
-  const firstNameOf = (id: string): string | null => {
-    const found = players.find((x) => String(x.id) === id)
-    return found ? firstName({ name: found.name }) : null
-  }
-
   const stats = buildPlayerStats(String(p.id), matches, tournaments, registrations)
-  const topH2HPairs = Object.values(stats.h2hPairs)
-    .map((rec) => ({
-      names: rec.ids.map((id) => firstNameOf(id)).filter((n): n is string => !!n),
-      ...rec,
-    }))
-    .filter((h) => h.names.length > 0)
-    .sort((a, b) => b.won + b.lost + b.draws - (a.won + a.lost + a.draws))
-    .slice(0, 5)
-
-  // 😈 Nemesis — opponent you've lost to at least once.
-  // Tiebreaker: bigger deficit (losses − wins), then more losses.
-  const nemesis =
-    Object.entries(stats.h2h)
-      .filter(([, r]) => r.lost >= 1)
-      .map(([oppId, r]) => {
-        const name = firstNameOf(oppId)
-        return name === null ? null : { name, ...r }
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null)
-      .sort((a, b) => b.lost - b.won - (a.lost - a.won) || b.lost - a.lost)[0] || null
-
-  // 🤝 Best partner — teammate you win the most with.
-  // Show as soon as they've played together at least once; rank by wins then win-rate.
-  const partnerRows = Object.entries(stats.partners)
-    .filter(([, r]) => r.games >= 1)
-    .map(([pid, r]) => {
-      const name = firstNameOf(pid)
-      return name === null
-        ? null
-        : {
-            name,
-            wins: r.wins,
-            losses: r.losses,
-            games: r.games,
-            winRate: r.games > 0 ? r.wins / r.games : 0,
-          }
-    })
-    .filter((x): x is NonNullable<typeof x> => x !== null)
-  const bestPartner =
-    [...partnerRows]
-      .filter((r) => r.wins >= 1)
-      .sort((a, b) => b.wins - a.wins || b.winRate - a.winRate)[0] || null
-  // 🧊 Cooler — partner you've dropped matches with. Surfaces as soon as
-  // there's been at least one shared loss.
-  const worstPartner =
-    [...partnerRows]
-      .filter((r) => r.losses >= 1)
-      .sort((a, b) => b.losses - a.losses || a.winRate - b.winRate)[0] || null
 
   // Rows come straight back out of the `tournaments` prop, so the name the
   // stats type drops is still there.
@@ -154,13 +83,6 @@ export default function PlayerProfile({
         )}
         {p.preferredPosition && <Tag label={positionLabel({ position: p.preferredPosition })} />}
         {p.isLeftHanded && <Tag label="🤚 Lefty" />}
-        {/* Day + month only, no year — this is public (players_public), not
-            PII, so it renders with zero contact-details fetch. */}
-        {p.birthday_month && p.birthday_day && (
-          <span className="caption">
-            🎂 {p.birthday_day} {MONTH_ABBR[p.birthday_month - 1]}
-          </span>
-        )}
       </div>
 
       {hasLevel({ level: p.playtomicLevel }) && (
@@ -265,72 +187,6 @@ export default function PlayerProfile({
         </div>
       )}
 
-      {/* Nemesis + Best / Worst partner row */}
-      {(nemesis || bestPartner || worstPartner) && (
-        <div>
-          <p className="eyebrow mb-1.5">Rivalries & Chemistry</p>
-          <div className="space-y-1 text-xs">
-            {nemesis && (
-              <div className="flex items-center justify-between">
-                <span className="text-lob-slate">
-                  😈 <span className="font-semibold">Nemesis</span> · {nemesis.name}
-                </span>
-                <span className="font-semibold">
-                  <span className="text-lob-success">{nemesis.won}W</span>{' '}
-                  <span className="text-lob-danger">{nemesis.lost}L</span>
-                </span>
-              </div>
-            )}
-            {bestPartner && (
-              <div className="flex items-center justify-between">
-                <span className="text-lob-slate">
-                  🤝 <span className="font-semibold">Best partner</span> · {bestPartner.name}
-                </span>
-                <span className="font-semibold text-lob-success">
-                  {bestPartner.wins}W / {bestPartner.games}
-                </span>
-              </div>
-            )}
-            {worstPartner && worstPartner.name !== bestPartner?.name && (
-              <div className="flex items-center justify-between">
-                <span className="text-lob-slate">
-                  💔 <span className="font-semibold">Jinx partner</span> · {worstPartner.name}
-                </span>
-                <span className="font-semibold text-lob-warning">
-                  {worstPartner.wins}W / {worstPartner.games}
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Head-to-head — top 5 opponent pairs */}
-      {topH2HPairs.length > 0 && (
-        <div>
-          <p className="eyebrow mb-1.5">Head to Head</p>
-          <div className="space-y-1">
-            {topH2HPairs.map((h, i) => (
-              <div key={i} className="flex items-center justify-between text-xs">
-                <span className="text-lob-slate truncate max-w-[160px]">
-                  vs {h.names.join(' & ')}
-                </span>
-                <span className="font-semibold">
-                  <span className="text-lob-success">{h.won}W</span>{' '}
-                  <span className="text-lob-danger">{h.lost}L</span>
-                  {h.draws > 0 && (
-                    <>
-                      {' '}
-                      <span className="text-lob-muted-light">{h.draws}D</span>
-                    </>
-                  )}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Tournament history — clickable */}
       {stats.playerTournaments.length > 0 && (
         <div>
@@ -405,13 +261,6 @@ export default function PlayerProfile({
             </>
           )}
         </div>
-      )}
-      {/* Player tagline / notes with saved prompt label */}
-      {(p.tagline || p.notes) && (
-        <Well>
-          <p className="eyebrow-accent">{p.taglineLabel || p.tagline_label || '💬 War Cry'}</p>
-          <p className="text-xs text-lob-slate italic">"{p.tagline || p.notes}"</p>
-        </Well>
       )}
 
       {/* Sign-in invite — admin only. Players sign in with an emailed code,
