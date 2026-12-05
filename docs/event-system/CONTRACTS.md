@@ -476,10 +476,12 @@ gives the head-to-head balances it sorts by, which the draw reads too
 the same way.
 
 - **Shown place** (EV-D21): every `eventStandings` row has `place`.
-  `sharedPlace({ standings, headToHead })` gives a Mexicano's: players still
-  tied after head to head share one (1, 1, 3), and a player with no scored
-  match has none (null): last and unnumbered. An Americano numbers straight
-  down. `placingIn` reads `place` (no place, no placing), the tables number
+  `sharedPlace({ standings, headToHead })` gives a Mexicano's
+  (`placedMexicanoStandings`): players still tied after head to head share
+  one (1, 1, 3), and a player with no scored match has none (null): last and
+  unnumbered. Head to head isn't transitive, so a row shares a place only
+  when it ties every row on it. An Americano numbers straight down.
+  `withPlayers` closes the places up behind a deleted account it leaves out. `placingIn` reads `place` (no place, no placing), the tables number
   by it, the podium leaves an unplaced row off and gives a tie the same
   medal, and the Home banner names everyone on first (`winnersOf`).
 - **Shown value:** `rankingColumn({ byAverage })` (`rankingColumn.ts`): "Avg"
