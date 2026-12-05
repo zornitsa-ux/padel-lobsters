@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { matchKeys } from '../matchKeys'
+import { registrationKeys } from '../registrationKeys'
 import { matchmakingKeys } from '../../matchmaking/matchmakingKeys'
 import { broadcastSchedule } from '../tournamentChannel'
 import { fetchMexicanoRuns, saveMexicanoRound } from './mexicanoQueries'
@@ -28,6 +29,8 @@ export function useSaveMexicanoRound() {
     onSettled: (_data, _error, { tournamentId }) => {
       qc.invalidateQueries({ queryKey: matchKeys.list(tournamentId) })
       qc.invalidateQueries({ queryKey: matchmakingKeys.scheduleRuns(tournamentId) })
+      // Round 1 marks who was left out a no-show (EV-D24).
+      qc.invalidateQueries({ queryKey: registrationKeys.list(tournamentId) })
     },
     meta: { suppressErrorToast: true },
   })

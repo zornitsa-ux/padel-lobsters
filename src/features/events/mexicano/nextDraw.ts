@@ -52,8 +52,9 @@ export function nextDraw({
       ? registered.filter((r) => r.noShowAt == null).map((r) => String(r.playerId))
       : [...new Set(matches.flatMap(playersOf))]
 
+  const sat = runs.map((run) => satOut({ run, matches }))
   const sitCounts: Record<string, number> = {}
-  runs.forEach((run) => run.sitters.forEach((id) => (sitCounts[id] = (sitCounts[id] ?? 0) + 1)))
+  sat.flat().forEach((id) => (sitCounts[id] = (sitCounts[id] ?? 0) + 1))
 
   return {
     round: lastRound + 1,
@@ -66,9 +67,16 @@ export function nextDraw({
       ]),
     ],
     sitCounts,
-    satLastRound: lastRun?.sitters ?? [],
+    satLastRound: lastRun ? satOut({ run: lastRun, matches }) : [],
     lastRoundUnscored: matches.some((m) => (m.round ?? 1) === lastRound && !isMatchScored(m)),
   }
+}
+
+// The run's sitters, less anyone who played that round after all: a sitter
+// brought in by Replace.
+function satOut({ run, matches }: { run: MexicanoDraw; matches: readonly Match[] }) {
+  const played = new Set(matches.filter((m) => (m.round ?? 1) === run.round).flatMap(playersOf))
+  return run.sitters.filter((id) => !played.has(id))
 }
 
 // The last run's list, with anyone Replace took out of that round swapped for

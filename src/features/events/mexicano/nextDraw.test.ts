@@ -86,4 +86,15 @@ describe('nextDraw', () => {
     expect(next.sitCounts).toEqual({ e: 2, a: 1 })
     expect(next.satLastRound).toEqual(['e'])
   })
+
+  it("doesn't count a sitter brought in by Replace as having sat (G3)", () => {
+    // e sat round 1, then came in for d by Replace.
+    const next = nextDraw({
+      runs: [run1],
+      matches: [{ round: 1, court: '1', team1Ids: ['a', 'e'], team2Ids: ['b', 'c'], ...scored }],
+      registrations: ['a', 'b', 'c', 'd', 'e'].map((id) => reg(id)),
+    })
+    expect(next.sitCounts).toEqual({})
+    expect(next.satLastRound).toEqual([])
+  })
 })

@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useTournamentSync } from './useTournamentSync'
 import { subscribeTournament } from './tournamentChannel'
 import { matchKeys } from './matchKeys'
+import { registrationKeys } from './registrationKeys'
 import type { ScorePayload } from './tournamentChannel'
 
 // ---------------------------------------------------------------------------
@@ -257,6 +258,8 @@ describe('useTournamentSync', () => {
     })
 
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: matchKeys.list('t1') })
+    // Replace and a Mexicano's round 1 mark no-shows (EV-D24).
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: registrationKeys.list('t1') })
   })
 
   // ── Cleanup on unmount ──────────────────────────────────────────────────
