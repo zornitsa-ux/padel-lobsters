@@ -307,14 +307,14 @@ round changes only by Replace (§8). Nobody redraws.
   - Courts: the order is cut into groups of four, the strongest group on the
     first court. In each group, 1st and 4th play 2nd and 3rd.
 - **Swaps before saving.** The organizer can swap two players in the unsaved
-  draw, a sitter included, using the swap mode the Schedule tab already has
-  for a generated schedule (tap one player, then another; `validateSchedule`
-  warns of a player twice in the round, checked against the draw's list of
-  who's in, not the registrations). Then Save. What's saved is the draw
+  draw, a sitter included, using the Schedule tab's swap mode (tap one
+  player, then another; `validateSchedule` warns of a player twice in the
+  round, checked against the draw's list of who's in, not the
+  registrations). Then Save. What's saved is the draw
   after swaps: the server works out who sat from it (C-13).
 - **Save writes only the new round** (C-13): its matches and its run, in one
   transaction. Nothing else in the schedule moves: not `saveMatches`'
-  delete-and-rewrite, and the "Edit existing schedule" path is not offered.
+  delete-and-rewrite. A saved round isn't reopened for editing.
   Round N+1 can be drawn once every match of round N is scored.
 - **The draw waits for the learned ratings** (EV-D16) and says so if they
   fail to load.

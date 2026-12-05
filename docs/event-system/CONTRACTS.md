@@ -467,8 +467,7 @@ public.admin_save_mexicano_round(input_tournament_id uuid, input_draw jsonb)
   who took part (C-15) unless they play a later round. `matches_one_place_per_round` and
   `matches_refuse_before_lock` (C-9) still hold.
 - A raised `player_twice_in_round` at commit reads as that refusal.
-- The client broadcasts the schedule after a save (`broadcastSchedule`), as
-  `saveMatches` callers do.
+- The client broadcasts the schedule after a save (`broadcastSchedule`).
 - **Client:** for round 1 the draw screen says how many it will mark a
   no-show; after a save, and on a peer's schedule broadcast, the
   registrations are refetched with the matches and runs, so the marks show.
@@ -506,8 +505,8 @@ events, the Home winner, the You tab's placing) ranks a Mexicano the same way.
   by it, the podium leaves an unplaced row off and gives a tie the same
   medal, and the Home banner names everyone on first (`winnersOf`).
 - **Shown value:** `rankingColumn({ byAverage })` (`rankingColumn.ts`): "Avg"
-  and the average to one decimal for a Mexicano, else "Pts" and the total.
-  Scores and Past events read it, the podium too.
+  and the average to one decimal (halves round up) for a Mexicano, else
+  "Pts" and the total. Scores and Past events read it, the podium too.
 
 ## C-15 Who took part (EV-D22, EV-D23)
 

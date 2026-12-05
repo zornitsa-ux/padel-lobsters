@@ -13,7 +13,7 @@ import { courtNames, courtsFor, drawRound, drawSeed, type MexicanoDraw } from '.
 import { nextDraw, type NextDraw } from './nextDraw'
 import { useMexicanoRuns } from './useMexicanoRounds'
 
-// Matches and registrations are undefined until loaded: the roster is seeded
+// The event's matches and registrations, undefined until loaded: the roster is seeded
 // once, so it waits for them (#255). The draw waits for the learned ratings
 // too, or round 1 would be ordered by Playtomic level alone (EV-D16).
 type Props = {
@@ -30,7 +30,7 @@ type Props = {
 /** Draw round N of a Mexicano (DESIGN §9): who's in, then the draw, shown before it's saved. */
 export default function MexicanoDrawPanel(props: Props) {
   const { tournamentId, matches, registrations } = props
-  const runs = useMexicanoRuns({ tournamentId, enabled: true })
+  const runs = useMexicanoRuns({ tournamentId })
   const next = useMemo(
     () =>
       runs.data && matches && registrations
@@ -77,22 +77,20 @@ function DrawRoster({
       return out
     })
 
-  const handleDraw = () => {
-    const eventMatches = matches.filter((m) => String(m.tournamentId) === tournamentId)
+  const handleDraw = () =>
     onDraw(
       drawRound({
         round: next.round,
         inPlayerIds: ticked,
         courts: courtNames({ courts: numCourts }),
         levels: levelsFor({ ids: ticked, playerById, mmRatings }),
-        standings: computeMexicanoStandings({ tournamentId, matches: eventMatches }),
-        headToHead: headToHead({ matches: eventMatches }),
+        standings: computeMexicanoStandings({ tournamentId, matches }),
+        headToHead: headToHead({ matches }),
         sitCounts: next.sitCounts,
         satLastRound: next.satLastRound,
         seed: drawSeed({ tournamentId, round: next.round }),
       }),
     )
-  }
 
   const blocked = !mmRatings
     ? 'Loading levels…'

@@ -5,17 +5,10 @@ import { matchmakingKeys } from '../../matchmaking/matchmakingKeys'
 import { broadcastSchedule } from '../tournamentChannel'
 import { fetchMexicanoRuns, saveMexicanoRound } from './mexicanoQueries'
 
-export function useMexicanoRuns({
-  tournamentId,
-  enabled,
-}: {
-  tournamentId: string
-  enabled: boolean
-}) {
+export function useMexicanoRuns({ tournamentId }: { tournamentId: string }) {
   return useQuery({
     queryKey: matchmakingKeys.scheduleRuns(tournamentId),
     queryFn: () => fetchMexicanoRuns(tournamentId),
-    enabled,
   })
 }
 

@@ -9,18 +9,16 @@ import { useMatchActions } from './useMatches'
 vi.mock('./matchQueries', () => ({
   fetchMatches: vi.fn(),
   fetchAllMatches: vi.fn(),
-  saveMatches: vi.fn(),
   updateMatch: vi.fn(),
 }))
 
 vi.mock('./tournamentChannel', () => ({
   broadcastScore: vi.fn(),
-  broadcastSchedule: vi.fn(),
   subscribeTournament: vi.fn(() => () => {}),
 }))
 
 import * as q from './matchQueries'
-import { broadcastScore, broadcastSchedule } from './tournamentChannel'
+import { broadcastScore } from './tournamentChannel'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -45,31 +43,6 @@ const makeMatch = (id: string, tournamentId: string) => ({
 })
 
 const writeOk = (updated_at: string | null = STAMP) => ({ data: { updated_at }, error: null })
-
-// ── saveMatches ───────────────────────────────────────────────────────────────
-
-describe('useMatchActions — saveMatches', () => {
-  it('calls the mutation, invalidates the tournament match list and tells peers', async () => {
-    ;(q.saveMatches as ReturnType<typeof vi.fn>).mockResolvedValue(undefined)
-
-    const client = makeClient()
-    vi.spyOn(client, 'invalidateQueries')
-
-    const { result } = renderHookWithClient(() => useMatchActions(), client)
-
-    const rounds = [[{ team1Ids: ['a', 'b'], team2Ids: ['c', 'd'] }]]
-    await act(async () => {
-      await result.current.saveMatches('tid-1', rounds)
-    })
-
-    expect(q.saveMatches).toHaveBeenCalledWith('tid-1', rounds)
-    expect(client.invalidateQueries).toHaveBeenCalledWith({
-      queryKey: matchKeys.list('tid-1'),
-    })
-    // Replaces the old postgres_changes INSERT/DELETE subscription.
-    expect(broadcastSchedule).toHaveBeenCalledWith({ tournamentId: 'tid-1' })
-  })
-})
 
 // ── updateMatch ───────────────────────────────────────────────────────────────
 
