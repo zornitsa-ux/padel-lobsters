@@ -26,6 +26,10 @@ and a first-timer is marked before their first event.
 - **Copy** is written into the code, not into these docs.
 - **No player names, emails or IDs** in tests, fixtures or PRs. Use invented
   players.
+- **Client and database ship apart.** Vercel deploys the client on merge;
+  Jon runs the migration later with `npm run release`. So each PR's client
+  works against the database before and after its migration, and a tab
+  opened before the merge keeps working after the migration (PF-D3).
 - One task = one branch off `main`. Each step ends with a simplification and
   gap scan.
 
@@ -33,19 +37,18 @@ and a first-timer is marked before their first event.
 
 ## Tasks
 
-| #   | Task                   | What ships                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| --- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PF0 | Plan                   | These docs. No code.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| PF1 | The cut                | Client only. Lobster Review out: `reviewScenarios.ts`, `ReviewBreakdownModal.tsx`, the admin breakdown in `AdminTools`, the review block on the player page. War Cry out everywhere it shows or is asked for: player page, Account card, Account edit form, signup form, admin player form; the client stops reading and writing `tagline` and `tagline_label`. Rivalries (Nemesis, Best partner, Jinx partner) and Head to head out of the player page. Birthday off the player page. Docs that name the Lobster Review updated. |
-| PF2 | War Cry columns        | Migration: drop `players.tagline` and `tagline_label`, and their parameters and uses in the profile RPCs, `players_public` and the signup trigger. Ships at least a week after PF1 is released, so no open tab still sends them (PF-D3). Grants and types regenerated.                                                                                                                                                                                                                                                            |
-| PF3 | The record             | `src/features/profile/playerRecord.ts`: `buildPlayerRecord` (C-1), `seasonSummary`, `publicRecord` (C-2), `sharedWith` (C-3), `partnerRecords` (C-4), and `useLeagueRecord` reading the member's league teams and matches. Pure functions with unit tests across every preset, the league, a sub, a no-show, a deleted partner, a Mexicano tie. No UI.                                                                                                                                                                            |
-| PF4 | Your profile           | Route `/account/profile` (C-6). Sections in DESIGN §2: header, next up, last event, this season, your events with format chips, league, partners, opponents, your matches; the first-event layout. Account → View profile goes there. Links to your own player id anywhere in the app go there (`profilePath`, C-6). Analytics path updated (C-7).                                                                                                                                                                                |
-| PF5 | Someone else's profile | `PlayerDetailPage` rebuilt per DESIGN §3: header with events count, "You and them" (C-3), last 3 months (C-2), recent events, the WhatsApp button as today. Admin section below, unchanged. `/community/<own id>` redirects to `/account/profile`.                                                                                                                                                                                                                                                                                |
-| PF6 | Community              | Members tab: "In your next event" (players in your next event, with played together), then everyone with side and events count. Side and level filter chips. DESIGN §4.                                                                                                                                                                                                                                                                                                                                                           |
-| PF7 | First-event marker     | Migration: `public.first_event_players()` (C-5) and its test. The marker on Community, "In your next event", the event's player list, the player's profile, and the admin's draw; the welcome line on the newcomer's own profile. `anon_read_lockdown.sql` extended. DESIGN §5.                                                                                                                                                                                                                                                   |
+| #   | Task                   | What ships                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PF0 | Plan                   | These docs. No code.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| PF1 | The cut                | Lobster Review out: `reviewScenarios.ts`, `ReviewBreakdownModal.tsx`, the admin breakdown in `AdminTools`, the review block on the player page. War Cry out everywhere it shows or is asked for: player page, Account card, Account edit form, signup form, admin player form, and the lobby prompt answers kept in `players.notes`. Rivalries (Nemesis, Best partner, Jinx partner) and Head to head out of the player page. Birthday off the player page and out of the roster select. Migration: drop `players.tagline`, `tagline_label` and `notes`, and the birthday columns from `players_public` (C-8). Docs that name the Lobster Review updated. |
+| PF2 | (folded into PF1)      | The War Cry columns go in the cut's migration (PF-D3).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| PF3 | The record             | `src/features/profile/playerRecord.ts`: `buildPlayerRecord` (C-1), `seasonSummary`, `publicRecord` (C-2), `sharedWith` (C-3), `partnerRecords` (C-4, on `buildPlayerStats`), and the league record (`fetchLeagueTeamsForPlayer`, `playerLeagueRecord`, C-1). Pure functions with unit tests across every preset, the league with its knockout stages, a sub, a no-show, a deleted partner, a Mexicano tie. No UI.                                                                                                                                                                                                                                         |
+| PF4 | Your profile           | Route `/account/profile` (C-6). Sections in DESIGN §2: header, next up, last event, this season, your events with format chips, league, partners, opponents, your matches; the first-event layout. Account → View profile goes there, and Account's stats card (`AccountStatsSection`, `YourStatsCard`: win %, Nemesis, Best partner) goes, since your profile replaces it. Links to your own player id anywhere in the app go there (`profilePath`, C-6). Analytics path updated (C-7).                                                                                                                                                                  |
+| PF5 | Someone else's profile | `PlayerDetailPage` rebuilt per DESIGN §3: header with events count, "You and them" (C-3), last 3 months (C-2), recent events. No message button (PF-D9). Admin section below, unchanged. `/community/<own id>` redirects to `/account/profile`.                                                                                                                                                                                                                                                                                                                                                                                                           |
+| PF6 | Community              | Members tab: "In your next event" (players in your next event, with played together), then everyone with side and events count. Side and level filter chips. DESIGN §4.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| PF7 | First-event marker     | Migration: `public.first_event_players()` (C-5) and its test, and the end of the cut's stand-in columns (C-8). The marker on Community, "In your next event", the event's player list, the player's profile, and the admin's draw; the welcome line on the newcomer's own profile. `anon_read_lockdown.sql` extended. DESIGN §5.                                                                                                                                                                                                                                                                                                                          |
 
-**Order:** PF1 → PF3 → PF4 → PF5 → PF6 → PF7. PF2 runs whenever it's a week
-past PF1's release. PF4 to PF6 each need PF3. PF7 can go before PF6 if the
+**Order:** PF1 → PF3 → PF4 → PF5 → PF6 → PF7. PF4 to PF6 each need PF3. PF7 can go before PF6 if the
 Community list is late: the marker then shows on the profile, the event's
 player list and the draw first.
 
@@ -61,9 +64,20 @@ profile opens have a baseline (they count as `/m/community/me` until PF4).
   Win % on someone else's page goes in PF5 (PF-D4), not in the cut.
 - **Head to head** is an opponent record, so it leaves the public page with
   the rivalries (PF-D5). It comes back on your own profile in PF4.
-- **Signup form:** the lobby prompt goes. The signup metadata stops sending
-  `tagline_label`; the trigger still accepts it until PF2, so an old tab
-  signing up doesn't fail.
+- **Signup and the admin form:** the lobby prompt and its answer box go. The
+  signup metadata stops sending `notes` and `tagline_label`, and the admin
+  form stops sending `notes`. The functions that take them read only the keys
+  they know, so an old tab still sending them doesn't fail.
+- **The migration** (C-8) drops the three columns and recreates every
+  function that names them. `players_public` loses `tagline`,
+  `tagline_label`, `birthday_md`, `birthday_month` and `birthday_day`, but
+  keeps each as a null stand-in column: a tab opened before the merge still
+  selects them by name, and an unknown column fails the whole roster read.
+  PF7's migration removes the stand-ins. Full birthdays stay in `players`
+  (admins' Home reminders, the Account editor).
+- **Release order:** the new client works against the old database (it only
+  stops reading and sending), so Vercel's deploy on merge is safe before
+  `npm run release`. Types and `db:grants` regenerated in the PR.
 - **`useTeamResultsByEvent`** stays: Home and Past events read it.
 - **Docs:** `event-system/PLAN.md` and `CONTRACTS.md` mention the Lobster
   Review; drop those lines. Old task logs in `team-events` stay as history.
@@ -82,11 +96,17 @@ profile opens have a baseline (they count as `/m/community/me` until PF4).
   standings are visible to members (`revealsStandings` → `resultsSharedAt`;
   live and on-save presets at once), the same rule as Results.
 - **W–L** comes from the event's scored matches (`isMatchScored`), so a
-  Mexicano tie of 12–12 is a draw, not a loss.
-- **The league:** a season counts once the member has a team in a published
-  league. Its record is `getTeamRecord` over that team's matches, its place
-  the group standing (`computeGroupStandings`), and the partner is the other
-  player. League matches aren't events and don't add to the event totals
+  Mexicano tie of 12–12 is a draw, not a loss. `buildPlayerStats` switches
+  from `completed` to `isMatchScored` too, so the per-event W–L and the
+  partner and opponent records (C-4) count the same matches.
+- **The league:** a season counts once the member has a team in a league
+  past `draft`. There's no by-player league read today, so
+  `fetchLeagueTeamsForPlayer` reads `league_teams` where the member is
+  `player1_id` or `player2_id`, then those leagues' matches. The W–L counts
+  every played stage (group, semis, finals); `getTeamRecord` counts the group
+  stage only, so the league record doesn't use it. The place is the group
+  standing (`computeGroupStandings`) plus the furthest knockout stage
+  reached. League matches aren't events and don't add to the event totals
   (PF-D6).
 - **A new preset** shows up with no profile work, as long as it declares its
   parts: `recordsMatches`, `ranksEntries`, `savesPlacings`, `ranksByAverage`,
@@ -100,17 +120,24 @@ profile opens have a baseline (they count as `/m/community/me` until PF4).
 - **Loading.** Matches and registrations are already cached app-wide
   (`useAllMatches`, `useAllRegistrations`). League teams and matches are
   fetched for the profile only. Derived records are memoised per player.
+- **Account's stats card goes in PF4**, with Nemesis and Best partner, as
+  your profile shows the same records. `buildPlayerStats` then has one
+  caller, `partnerRecords`.
 - **Empty states are the main case** (DESIGN §2.3): a member with one event
   sees the first-event layout, not zero tiles.
 
 ## PF7 notes
 
-- The rule is EV7's played night (`private.has_played_night`), so levelling
-  and the marker agree on who is new (PF-D8).
+- **The rule** is "took part in a finished event, or has a seed rating"
+  (PF-D8), not `private.has_played_night`, which counts rated events only.
+- **Before the release** the client is live and the function isn't:
+  `useFirstEventPlayers` treats a missing function (PostgREST `PGRST202`) as
+  no first-timers, with no error shown. Other errors still surface.
 - **Test** `supabase/tests/first_event_players.sql`: a first-timer registered
-  for an upcoming event is listed; once that event is finished they aren't; a
-  member with a seed rating isn't; a guest isn't; a no-show at a finished
-  event is no longer new (accepted, PF-D8); `anon` can't call it.
+  for an upcoming event is listed; once that event is finished they aren't,
+  in every format (King of the Court, Mexicano, signup only) and before
+  ratings are applied; a member with a seed rating isn't; a guest isn't; a
+  no-show at their first event still is; `anon` can't call it.
 - **Grants:** execute to `authenticated` only; `db:grants` regenerated.
 
 ## Done when

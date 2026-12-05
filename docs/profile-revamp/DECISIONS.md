@@ -10,13 +10,18 @@ the ones the code depends on are restated here.
 **PF-D2 What goes.** The Lobster Review, the War Cry tagline, Best partner,
 Jinx partner and Nemesis on the public page, and the birthday on the profile.
 (Jon, 5 Dec 2026.) Head to head goes from the public page with them, as an
-opponent record (PF-D5).
+opponent record (PF-D5; Jon, 5 Dec 2026, plan review).
 
-**PF-D3 The War Cry columns are dropped, after a delay.** Nothing reads them
-once PF1 ships, and keeping unused personal text has no upside. The migration
-waits a week past PF1's release: an open tab from before PF1 would still send
-`tagline` to the profile RPCs, and the call would fail once the parameter is
-gone.
+**PF-D3 The War Cry columns are dropped in the cut.** (Jon, 5 Dec 2026, plan
+review: now, not a week after the cut.) Keeping unused personal text has no
+upside. That covers `players.notes` too: it holds the lobby prompt answers
+given at signup or in the admin form, the same War Cry text under another
+column. The client deploys on merge and the migration runs later, so the PR
+works in both orders: the new client only stops reading and sending, and the
+functions ignore payload keys they don't know. What would break is a tab
+opened before the merge: it selects `tagline`, `tagline_label` and the
+birthday columns from `players_public` by name, and one unknown column fails
+the roster read. So the view keeps those names as null stand-ins until PF7.
 
 **PF-D4 What other members see of your record.** Over the last 3 months:
 events, matches W–L with the match count, and best finish. Under 10 matches:
@@ -36,18 +41,20 @@ matches into event W–L would be the cross-format adding the plan avoids.
 that already exist; the marker comes from a read-only RPC. Account deletion
 needs no new wipe, only the lists skipping deleted members.
 
-**PF-D8 The marker uses the played-night rule.** `private.has_played_night`
-already decides who levelling treats as new (EV7), and counts seed ratings, so
-members from before the app aren't marked. A member who no-showed at their
-first event counts as having played a night and loses the marker: rare, and
-the same rule levelling uses.
+**PF-D8 New means "hasn't taken part in a finished event".** Taken part is
+C-15's rule (`private.event_participants`) in a finished event, any format,
+or a seed rating, so members from before the app aren't marked.
+`private.has_played_night` isn't used: it counts rated events only, so the
+marker would stay after a King of the Court, Mexicano or signup-only night,
+and until ratings are applied. A no-show hasn't taken part, so they keep the
+marker for their next event.
 
-**PF-D9 No message button on profiles.** There's no member-to-member contact
-today: phone numbers are revealed to admins only. Adding one is a privacy
-change, not part of this plan.
+**PF-D9 No messaging other members.** (Jon, 5 Dec 2026, plan review: the
+mockup's WhatsApp button was wrong.) No message button on profiles; phone
+numbers stay admin-only.
 
 **PF-D10 "This season" is the calendar year.**
 
-**PF-D11 Your profile's path is `/account/profile`.** It belongs with
-Account, takes no id, and counts apart from other members' profiles in
-analytics.
+**PF-D11 Your profile's path is `/account/profile`.** (Jon, 5 Dec 2026, plan
+review.) It belongs with Account, takes no id, and counts apart from other
+members' profiles in analytics.

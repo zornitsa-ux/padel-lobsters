@@ -20,7 +20,8 @@ The record starts from attendance, not matches, so every format counts.
   | place not visible to members yet, or not saved         | played (plus W–L if recorded)      |
 
 - **The league** adds one entry per season the member had a team in: partner,
-  division and group, W–L and group place. It sits in its own card and under
+  division and group, W–L over every played stage, group place and how far
+  the team got in the knockout. It sits in its own card and under
   the League chip, and doesn't add to the event totals.
 - **Totals** add only what every counted event has: events, formats, and
   match W–L over the events that record matches. Games add up only over
@@ -76,7 +77,8 @@ player id in it. An admin sees their own too, not someone else's this way.
    viewer only (C-3).
 3. **Last 3 months** (C-2): events, matches W–L with the match count, best
    finish. Under 10 matches in that window: events only. No win %.
-4. **Recent events:** the latest three entries, place or played.
+4. **Recent events:** the latest three entries, place or played. No W–L and
+   no faces on these rows.
 5. **Admin section:** below, unchanged (learned level, contact details on
    demand, resend invite, edit, delete account).
 
@@ -96,13 +98,15 @@ numbers are admin-only (PF-D9). Your own id redirects to `/account/profile`.
 
 ## 5. The first-event marker
 
-- **Who:** a member registered for an upcoming event who hasn't played a
-  night yet (EV7's rule, PF-D8), from `first_event_players()` (C-5).
+- **Who:** a member registered for an upcoming event who hasn't taken part
+  in a finished event and has no seed rating (PF-D8), from
+  `first_event_players()` (C-5).
 - **Where:** Community (both lists), the event's player list, their profile
   header, the admin's draw (matchmaking pool), and on their own profile as
   the welcome line.
-- **When:** from registering until that event is finished. Once it's
-  finished they've played a night, so the marker goes.
+- **When:** from registering until that event is finished, whatever its
+  format and whether or not ratings were applied. A no-show keeps the marker
+  for their next event.
 - It never says anything about level.
 
 ## 6. Who can read what
