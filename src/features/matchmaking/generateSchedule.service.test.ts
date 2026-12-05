@@ -13,6 +13,7 @@ vi.mock('../events/matchQueries', () => ({ saveMatches: mockSaveMatches }))
 
 import {
   commitSchedule,
+  RunNotRecordedError,
   TEAM_EVENT_GENERATOR_ERROR,
   fetchMmRatings,
   previewSchedule,
@@ -149,6 +150,24 @@ describe('commitSchedule', () => {
     expect(mockSaveMatches.mock.invocationCallOrder[0]).toBeLessThan(
       mockRpc.mock.invocationCallOrder[0],
     )
+  })
+
+  it('says the schedule was saved when only the run record fails', async () => {
+    const cause = { message: 'network' }
+    mockRpc.mockResolvedValue({ data: null, error: cause })
+
+    const committing = commitSchedule({ run: previewSchedule(baseInput) })
+
+    await expect(committing).rejects.toBeInstanceOf(RunNotRecordedError)
+    await expect(committing).rejects.toMatchObject({ cause })
+  })
+
+  it('passes a failed matches save through and records no run', async () => {
+    const refused = new Error('not_locked')
+    mockSaveMatches.mockRejectedValue(refused)
+
+    await expect(commitSchedule({ run: previewSchedule(baseInput) })).rejects.toBe(refused)
+    expect(mockRpc).not.toHaveBeenCalled()
   })
 })
 

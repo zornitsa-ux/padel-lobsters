@@ -7,7 +7,7 @@ import {
   fetchRatingReviewQueue,
   reviewRatingEvent,
 } from './applyTournamentRatings.service'
-import { commitSchedule, fetchMmRatings } from './generateSchedule.service'
+import { commitSchedule, fetchMmRatings, RunNotRecordedError } from './generateSchedule.service'
 import { matchmakingKeys } from './matchmakingKeys'
 
 // Flagged, unresolved rating events across all tournaments (admin-only via
@@ -33,9 +33,10 @@ export function useMmRatings({ enabled }: { enabled: boolean }) {
   })
 }
 
-// Commit a previewed run: writes matches + records the run. Invalidates the
-// tournament's match list (schedule changed) and its schedule-run history, and
-// broadcasts the schedule: peers get no other live update for it.
+// Commit a previewed run: writes matches + records the run. Either way it
+// refetches the tournament's match list and schedule-run history. Whenever the
+// matches were written, even if the run record then failed, it broadcasts the
+// schedule: peers get no other live update for it.
 // Renders its error inline (MatchmakingContainer's alert banner keyed off
 // commit.isError) — suppress the global toast so a failed save isn't
 // reported twice.
@@ -43,10 +44,12 @@ export function useCommitSchedule() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: commitSchedule,
-    onSuccess: (_data, { run }) => {
+    onSettled: (_data, error, { run }) => {
       qc.invalidateQueries({ queryKey: matchKeys.list(run.tournamentId) })
       qc.invalidateQueries({ queryKey: matchmakingKeys.scheduleRuns(run.tournamentId) })
-      broadcastSchedule({ tournamentId: run.tournamentId })
+      if (!error || error instanceof RunNotRecordedError) {
+        broadcastSchedule({ tournamentId: run.tournamentId })
+      }
     },
     meta: { suppressErrorToast: true },
   })
