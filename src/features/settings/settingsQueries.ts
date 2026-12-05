@@ -34,11 +34,13 @@ export async function fetchSettings({ signedIn }: { signedIn: boolean }): Promis
 // root cause of the Tip of the Day "it came back" bug.
 export async function saveSettings({
   whatsappLink,
+  feedbackLink,
   groupName,
   padelTips,
   lobsterWayContent,
 }: {
   whatsappLink?: string
+  feedbackLink?: string
   groupName?: string
   padelTips?: string[] | null
   lobsterWayContent?: LobsterWayCategory[] | null
@@ -46,6 +48,7 @@ export async function saveSettings({
   // Only the columns passed are written, so saving one field can't reset another.
   const payload: Record<string, unknown> = { id: 1 }
   if (whatsappLink !== undefined) payload.whatsapp_link = whatsappLink
+  if (feedbackLink !== undefined) payload.feedback_link = feedbackLink
   if (groupName !== undefined) payload.group_name = groupName
   if (padelTips !== undefined) payload.padel_tips = padelTips
   if (lobsterWayContent !== undefined) payload.lobster_way_content = lobsterWayContent
@@ -54,6 +57,20 @@ export async function saveSettings({
     console.error('saveSettings error:', error)
     throw error
   }
+}
+
+/**
+ * UA2: the feedback group's invite link, members only. Its own query, not in MEMBER_COLUMNS, so
+ * the settings still load while the app is live before the column's migration has run.
+ */
+export async function fetchFeedbackLink(): Promise<string> {
+  const { data, error } = await supabase
+    .from('settings')
+    .select('feedback_link')
+    .eq('id', 1)
+    .single()
+  if (error) throw error
+  return data?.feedback_link ?? ''
 }
 
 export async function fetchGroupLink(): Promise<string | null> {

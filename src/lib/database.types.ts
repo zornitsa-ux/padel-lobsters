@@ -1458,6 +1458,7 @@ export type Database = {
       }
       settings: {
         Row: {
+          feedback_link: string
           group_name: string | null
           id: number
           lobster_way_content: Json | null
@@ -1467,6 +1468,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          feedback_link?: string
           group_name?: string | null
           id?: number
           lobster_way_content?: Json | null
@@ -1475,6 +1477,7 @@ export type Database = {
           whatsapp_link?: string | null
         }
         Update: {
+          feedback_link?: string
           group_name?: string | null
           id?: number
           lobster_way_content?: Json | null

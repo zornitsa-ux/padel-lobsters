@@ -1,4 +1,4 @@
-import React, { useEffect, useState, lazy, Suspense } from 'react'
+import React, { useEffect, lazy, Suspense } from 'react'
 import {
   BrowserRouter,
   Routes,
@@ -40,7 +40,7 @@ import { hasSchedule, runsOscars } from './features/events/presets'
 // treemap (`npm run build:analyze`) for the split.
 const AuthConfirm = lazy(() => import('./components/AuthConfirm'))
 const Goodbye = lazy(() => import('./features/account-deletion/Goodbye'))
-const GuestAnalytics = lazy(() => import('./features/growth/GuestAnalytics'))
+const PageAnalytics = lazy(() => import('./features/growth/PageAnalytics'))
 const Players = lazy(() => import('./features/community/Players'))
 const PlayerDetailPage = lazy(() => import('./features/community/PlayerDetailPage'))
 const Tournament = lazy(() => import('./features/events/Tournament'))
@@ -97,7 +97,7 @@ export default function App() {
     <AppProvider>
       <BrowserRouter>
         <DeepLinkMigrator />
-        <FunnelAnalytics />
+        <PageAnalyticsLoader />
         <PartnerOnboardingRedirect />
         <Layout>
           <RouteErrorBoundary>
@@ -400,17 +400,15 @@ function DeepLinkMigrator() {
   return null
 }
 
-// G5b: Vercel Web Analytics, production builds only. Loaded once someone is seen signed out,
-// so members never fetch it; it stays mounted after that, and GuestAnalytics drops their views.
-function FunnelAnalytics() {
-  const { session, sessionSettled } = useApp()
-  const [guestSeen, setGuestSeen] = useState(false)
-  if (!guestSeen && sessionSettled && !session) setGuestSeen(true)
-  if (!import.meta.env.PROD || !guestSeen) return null
+// G5b and UA1: Vercel Web Analytics, production builds only. Mounted once the session settles,
+// so the first view is sorted into signed-out or signed-in; it stays mounted after that.
+function PageAnalyticsLoader() {
+  const { sessionSettled } = useApp()
+  if (!import.meta.env.PROD || !sessionSettled) return null
   return (
     <ErrorBoundary fallback={null}>
       <Suspense fallback={null}>
-        <GuestAnalytics />
+        <PageAnalytics />
       </Suspense>
     </ErrorBoundary>
   )

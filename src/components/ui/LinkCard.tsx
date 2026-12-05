@@ -14,9 +14,13 @@ export interface LinkCardContentProps {
 
 type LinkCardProps = LinkCardContentProps & { className?: string } & LinkOrAction
 
-export function LinkCard({ to, onClick, className, ...content }: LinkCardProps) {
+export function LinkCard({ to, href, external, onClick, className, ...content }: LinkCardProps) {
   return (
-    <CardLink layout="row" className={className} {...linkOrActionProps({ to, onClick })}>
+    <CardLink
+      layout="row"
+      className={className}
+      {...linkOrActionProps({ to, href, external, onClick })}
+    >
       <LinkCardContent {...content} />
     </CardLink>
   )

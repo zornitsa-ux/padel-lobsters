@@ -5,7 +5,12 @@ import { MemoryRouter } from 'react-router-dom'
 import type { ComponentProps } from 'react'
 import { LinkCard, LinkCardIcon } from './LinkCard'
 
-function renderCard(props: Omit<ComponentProps<typeof LinkCard>, 'to' | 'onClick' | 'title'> = {}) {
+function renderCard(
+  props: Omit<
+    ComponentProps<typeof LinkCard>,
+    'to' | 'href' | 'external' | 'onClick' | 'title'
+  > = {},
+) {
   return render(
     <MemoryRouter>
       <LinkCard to="/somewhere" title="Title" {...props} />
@@ -52,5 +57,14 @@ describe('LinkCard as an action', () => {
     render(<LinkCard onClick={onClick} title="Open" />)
     fireEvent.click(screen.getByRole('button', { name: 'Open' }))
     expect(onClick).toHaveBeenCalledOnce()
+  })
+})
+
+describe('LinkCard with href', () => {
+  it('opens an external link in a new tab', () => {
+    render(<LinkCard href="https://example.com" external title="Out" />)
+    const link = screen.getByRole('link', { name: 'Out' })
+    expect(link.getAttribute('href')).toBe('https://example.com')
+    expect(link.getAttribute('target')).toBe('_blank')
   })
 })

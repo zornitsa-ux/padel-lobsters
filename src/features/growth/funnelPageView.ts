@@ -8,17 +8,10 @@ const isFunnelPath = (path: string) =>
   !path.startsWith('/auth/') && (isPublicPath(path) || JOIN_PATH.test(path))
 
 /**
- * G5b: the URL to send for a page view, or null to send nothing. Only signed-out visitors on
- * funnel pages count, as origin + path: the query and hash can carry `?email=` or tokens.
+ * G5b: the URL to send for a signed-out page view, or null to send nothing. Only funnel pages
+ * count, as origin + path: the query and hash can carry `?email=` or tokens.
  */
-export function funnelPageView({
-  url,
-  signedIn,
-}: {
-  url: string
-  signedIn: boolean
-}): string | null {
-  if (signedIn) return null
+export function funnelPageView({ url }: { url: string }): string | null {
   let parsed: URL
   try {
     parsed = new URL(url)

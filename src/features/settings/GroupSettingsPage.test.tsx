@@ -16,6 +16,7 @@ let section: SectionProps
 
 vi.mock('./useSettings', () => ({
   useSettings: () => ({ data: mockSettings }),
+  useFeedbackLink: () => ({ data: '' }),
   useSaveSettings: () => ({ mutateAsync: mockSave }),
 }))
 vi.mock('./AdminSection', () => ({
@@ -72,7 +73,11 @@ describe('GroupSettingsPage', () => {
     mockSettings = loaded
     rerender(page())
 
-    expect(section.form).toEqual({ whatsappLink: 'https://saved', groupName: 'Typed early' })
+    expect(section.form).toEqual({
+      whatsappLink: 'https://saved',
+      feedbackLink: '',
+      groupName: 'Typed early',
+    })
   })
 
   it('follows the saved settings while untouched', () => {
@@ -91,5 +96,25 @@ describe('GroupSettingsPage', () => {
     await act(async () => section.handleSave({ preventDefault: () => {} }))
 
     expect(mockSave.mock.calls).toEqual([[{ whatsappLink: 'https://half-typed' }]])
+  })
+
+  it('refuses a feedback link that is not https', async () => {
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    render(page())
+    act(() => section.setForm((form) => ({ ...form, feedbackLink: 'chat.example/x' })))
+
+    await act(async () => section.handleSave({ preventDefault: () => {} }))
+
+    expect(mockSave).not.toHaveBeenCalled()
+    expect(alert).toHaveBeenCalled()
+  })
+
+  it('saves an https feedback link', async () => {
+    render(page())
+    act(() => section.setForm((form) => ({ ...form, feedbackLink: 'https://chat.example/x' })))
+
+    await act(async () => section.handleSave({ preventDefault: () => {} }))
+
+    expect(mockSave.mock.calls).toEqual([[{ feedbackLink: 'https://chat.example/x' }]])
   })
 })

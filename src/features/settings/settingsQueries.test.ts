@@ -103,6 +103,15 @@ describe('saveSettings', () => {
     expect(payload.padel_tips).toEqual(['tip1', 'tip2'])
   })
 
+  it('writes the feedback link on its own', async () => {
+    await saveSettings({ feedbackLink: 'https://chat.example/feedback' })
+
+    expect(mockUpsert.mock.calls[0][0]).toEqual({
+      id: 1,
+      feedback_link: 'https://chat.example/feedback',
+    })
+  })
+
   it('writes only the tips when only the tips are passed', async () => {
     await saveSettings({ padelTips: ['tip1'] })
 

@@ -85,6 +85,20 @@ export default function AdminSection({
             Open WhatsApp Community
           </Button>
         )}
+        <div>
+          <label className="label">Feedback group link</label>
+          <input
+            className="input"
+            type="url"
+            placeholder="https://chat.whatsapp.com/xxxxxxxxxx"
+            value={form.feedbackLink}
+            onChange={(e) => setForm((f) => ({ ...f, feedbackLink: e.target.value }))}
+          />
+          <p className="caption mt-1.5">
+            Invite link to the app help and feedback group. Members open it from "Idea or problem?"
+            on Account. Leave it empty to hide that link.
+          </p>
+        </div>
       </Section>
 
       {/* Recent security events. Only visible when isAdmin is true and

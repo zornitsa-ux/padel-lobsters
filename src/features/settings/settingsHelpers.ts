@@ -14,10 +14,15 @@ export const refreshPromptText = ({ level }: { level: number | null | undefined 
     : `It's been a while. Your level on file is ${formatLevel({ level: value })}.`
 }
 
-// The two admin-editable settings fields, held as form state in GroupSettingsPage and
+/** Only https links go into an href on Account: no relative paths or other schemes. */
+export const isHttpsLink = (value: string) => /^https:\/\/\S+$/i.test(value.trim())
+
+// The admin-editable settings fields, held as form state in GroupSettingsPage and
 // rendered by AdminSection.
+
 export interface SettingsForm {
   whatsappLink: string
+  feedbackLink: string
   groupName: string
 }
 

@@ -4,6 +4,7 @@ import { supabase, getSessionReady } from '../supabase'
 import * as authApi from '../api/auth'
 import { mark } from '../lib/perfMarks'
 import { sessionRole } from '../features/auth/sessionClaims'
+import { setAuthSnapshot } from '../lib/authSnapshot'
 
 export default function useAuth() {
   const [session, setSession] = useState<Session | null>(null)
@@ -17,12 +18,16 @@ export default function useAuth() {
     // so this is usually already settled by the time the effect runs.
     getSessionReady().then((s) => {
       mark('session')
+      setAuthSnapshot({ session: s })
       setSession(s)
       setSessionSettled(true)
     })
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
+    } = supabase.auth.onAuthStateChange((_event, s) => {
+      setAuthSnapshot({ session: s })
+      setSession(s)
+    })
     return () => subscription.unsubscribe()
   }, [])
 
@@ -45,6 +50,7 @@ export default function useAuth() {
 
   const logout = useCallback(async () => {
     await authApi.logout()
+    setAuthSnapshot({ session: null })
     setSession(null)
   }, [])
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { funnelPageView } from './funnelPageView'
 
 const origin = 'https://padelobsters.nl'
-const view = (path: string, signedIn = false) => funnelPageView({ url: origin + path, signedIn })
+const view = (path: string) => funnelPageView({ url: origin + path })
 
 describe('funnelPageView', () => {
   it('sends the signed-out funnel pages', () => {
@@ -25,10 +25,6 @@ describe('funnelPageView', () => {
     expect(view('/events/42/')).toBe(`${origin}/events/42`)
   })
 
-  it('sends nothing for a signed-in member', () => {
-    expect(view('/events/42/info', true)).toBeNull()
-  })
-
   it('sends nothing for auth links or member pages', () => {
     for (const path of [
       '/auth/confirm?token_hash=x&type=magiclink',
@@ -43,6 +39,6 @@ describe('funnelPageView', () => {
   })
 
   it('sends nothing for an unparseable URL', () => {
-    expect(funnelPageView({ url: 'not a url', signedIn: false })).toBeNull()
+    expect(funnelPageView({ url: 'not a url' })).toBeNull()
   })
 })

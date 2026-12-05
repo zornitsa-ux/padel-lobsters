@@ -104,7 +104,7 @@ describe('installChunkReload', () => {
     const { win, reload } = fakeWindow()
     installChunkReload({ win, storage: memoryStorage() })
     const event = preloadError(
-      'Failed to fetch dynamically imported module: /assets/GuestAnalytics-x9.js',
+      'Failed to fetch dynamically imported module: /assets/PageAnalytics-x9.js',
     )
     win.dispatchEvent(event)
     expect(reload).not.toHaveBeenCalled()
