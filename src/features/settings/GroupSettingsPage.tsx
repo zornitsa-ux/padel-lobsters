@@ -1,21 +1,21 @@
 import { useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
-import { useSettings, useSaveSettings } from './useSettings'
+import { useFeedbackLink, useSettings, useSaveSettings } from './useSettings'
 import { useTipsEditor } from './useTipsEditor'
 import { errorMessage } from '../../lib/errors'
 import DEFAULT_TIPS from '../../data/padelTips'
-import type { EditingTip, SettingsForm } from './settingsHelpers'
+import { isHttpsLink, type EditingTip, type SettingsForm } from './settingsHelpers'
 import AdminSection from './AdminSection'
 import { PageHeader } from '../../components/ui/PageHeader'
 
-const formFromSettings = (
-  settings?: {
-    whatsappLink?: string | null
-    feedbackLink?: string | null
-    groupName?: string | null
-  } | null,
-): SettingsForm => ({
+const formFromSettings = ({
+  settings,
+  feedbackLink,
+}: {
+  settings?: { whatsappLink?: string | null; groupName?: string | null } | null
+  feedbackLink?: string
+}): SettingsForm => ({
   whatsappLink: settings?.whatsappLink || '',
-  feedbackLink: settings?.feedbackLink || '',
+  feedbackLink: feedbackLink || '',
   groupName: settings?.groupName || 'Padel Lobsters',
 })
 
@@ -29,6 +29,7 @@ const changedFields = ({ base, next }: { base: SettingsForm; next: SettingsForm 
 /** Admin-only app config: group name, WhatsApp link, security log and daily tips. */
 export default function GroupSettingsPage() {
   const { data: settings } = useSettings()
+  const { data: feedbackLink } = useFeedbackLink()
   const saveSettingsMutation = useSaveSettings()
   // Only the fields the admin changed: the rest keep following the saved settings.
   const [draft, setDraft] = useState<Partial<SettingsForm> | null>(null)
@@ -38,10 +39,10 @@ export default function GroupSettingsPage() {
   const [editingTip, setEditingTip] = useState<EditingTip | null>(null)
   const [tipsExpanded, setTipsExpanded] = useState(false)
 
-  const form = { ...formFromSettings(settings), ...draft }
+  const form = { ...formFromSettings({ settings, feedbackLink }), ...draft }
   const setForm: Dispatch<SetStateAction<SettingsForm>> = (update) =>
     setDraft((current) => {
-      const base = { ...formFromSettings(settings), ...current }
+      const base = { ...formFromSettings({ settings, feedbackLink }), ...current }
       const next = typeof update === 'function' ? update(base) : update
       return { ...current, ...changedFields({ base, next }) }
     })
@@ -56,6 +57,10 @@ export default function GroupSettingsPage() {
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault()
+    if (draft?.feedbackLink && !isHttpsLink(draft.feedbackLink)) {
+      alert('The feedback group link must start with https://')
+      return
+    }
     setSaving(true)
     try {
       if (draft) await saveSettingsMutation.mutateAsync(draft)

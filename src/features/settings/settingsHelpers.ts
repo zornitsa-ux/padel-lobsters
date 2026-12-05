@@ -16,6 +16,9 @@ export const refreshPromptText = ({ level }: { level: number | null | undefined 
 
 // The two admin-editable settings fields, held as form state in GroupSettingsPage and
 // rendered by AdminSection.
+/** Only https links go into an href on Account: no relative paths or other schemes. */
+export const isHttpsLink = (value: string) => /^https:\/\/\S+$/i.test(value.trim())
+
 export interface SettingsForm {
   whatsappLink: string
   feedbackLink: string

@@ -6,7 +6,6 @@ function normaliseSettings(row: ReturnType<typeof settingsRowSchema.parse>): Set
   return {
     ...row,
     whatsappLink: row.whatsapp_link ?? '',
-    feedbackLink: row.feedback_link ?? '',
     groupName: row.group_name ?? 'Padel Lobsters',
     padelTips: row.padel_tips ?? null,
     lobsterWayContent: (row.lobster_way_content as LobsterWayCategory[] | null) ?? null,
@@ -14,11 +13,9 @@ function normaliseSettings(row: ReturnType<typeof settingsRowSchema.parse>): Set
 }
 
 // Signed-out visitors may read only these (anon column grant). The WhatsApp
-// link comes from fetchGroupLink, on tap, so crawlers don't find it. The feedback group's
-// link (UA2) is members only.
+// link comes from fetchGroupLink, on tap, so crawlers don't find it.
 const GUEST_COLUMNS = 'id, group_name, padel_tips'
-const MEMBER_COLUMNS =
-  'id, whatsapp_link, feedback_link, group_name, padel_tips, lobster_way_content'
+const MEMBER_COLUMNS = 'id, whatsapp_link, group_name, padel_tips, lobster_way_content'
 
 export async function fetchSettings({ signedIn }: { signedIn: boolean }): Promise<Settings | null> {
   const { data, error } = await supabase
@@ -60,6 +57,20 @@ export async function saveSettings({
     console.error('saveSettings error:', error)
     throw error
   }
+}
+
+/**
+ * UA2: the feedback group's invite link, members only. Its own query, not in MEMBER_COLUMNS, so
+ * the settings still load while the app is live before the column's migration has run.
+ */
+export async function fetchFeedbackLink(): Promise<string> {
+  const { data, error } = await supabase
+    .from('settings')
+    .select('feedback_link')
+    .eq('id', 1)
+    .single()
+  if (error) throw error
+  return data?.feedback_link ?? ''
 }
 
 export async function fetchGroupLink(): Promise<string | null> {

@@ -10,7 +10,6 @@ export const settingsRowSchema = z
   .object({
     id: z.number(),
     whatsapp_link: nullableString,
-    feedback_link: z.string().optional(),
     group_name: nullableString,
     padel_tips: z.array(z.string()).nullable().optional(),
     lobster_way_content: z.array(z.record(z.string(), z.any())).nullable().optional(),
@@ -33,7 +32,6 @@ export interface Settings extends Partial<
   padel_tips?: string[] | null
   lobster_way_content?: Record<string, unknown>[] | null
   whatsappLink: string
-  feedbackLink: string
   groupName: string
   padelTips: string[] | null
   lobsterWayContent: LobsterWayCategory[] | null

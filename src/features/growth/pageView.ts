@@ -22,7 +22,8 @@ const collapseSegment = ({
   ownId: string | null
 }): string => {
   const segment = segments[index]
-  const fixedChildren = index === 2 ? ID_SECTIONS[segments[1]] : undefined
+  const fixedChildren =
+    index === 2 && Object.hasOwn(ID_SECTIONS, segments[1]) ? ID_SECTIONS[segments[1]] : undefined
   if (fixedChildren && !fixedChildren.includes(segment)) {
     return segments[1] === 'community' && segment === ownId ? 'me' : ':id'
   }

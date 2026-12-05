@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { settingsKeys } from './settingsKeys'
-import { fetchSettings, saveSettings } from './settingsQueries'
+import { fetchFeedbackLink, fetchSettings, saveSettings } from './settingsQueries'
 import { useApp } from '../../context/useApp'
 
 export function useSettings() {
@@ -13,6 +13,18 @@ export function useSettings() {
     // than fetch the guest columns and then the member ones.
     enabled: sessionSettled,
     staleTime: 5 * 60 * 1000,
+  })
+}
+
+/** Members only: errors (no column yet, signed out) leave it undefined, which hides the link. */
+export function useFeedbackLink() {
+  const { session } = useApp()
+  return useQuery({
+    queryKey: settingsKeys.feedbackLink(),
+    queryFn: fetchFeedbackLink,
+    enabled: !!session,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
   })
 }
 

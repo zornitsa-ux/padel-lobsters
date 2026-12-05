@@ -47,6 +47,11 @@ describe('pageView, signed in', () => {
     expect(member(`/someday/${other}/x/123`)).toBe(`${origin}/m/someday/:id/x/:id`)
   })
 
+  it('copes with a path segment named like an object property', () => {
+    expect(member('/constructor/abc')).toBe(`${origin}/m/constructor/abc`)
+    expect(member('/__proto__/x')).toBe(`${origin}/m/__proto__/x`)
+  })
+
   it('never treats own ID as "me" outside community', () => {
     expect(member(`/transfer/${me}`)).toBe(`${origin}/m/transfer/:id`)
   })

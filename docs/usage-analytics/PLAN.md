@@ -44,7 +44,7 @@ returns the URL to send, or null to send nothing:
 | Signed in  | `/transfer/<id>`                     | `/m/transfer/:id`             |
 | Signed in  | `/community/shop`, `/league/seasons` | unchanged, with `/m` in front |
 
-- **Kept apart by the `/m` prefix.** No route starts with `/m`, so the funnel
+- **Kept apart by the `/m` prefix.** No route starts with `/m/`, so the funnel
   rows in Vercel (`/home`, `/events`, `/events/:id/info`) stay signed-out only.
 - **IDs:** the segment after `/community`, `/events`, `/league` and
   `/transfer` is `:id`, unless it's a fixed child (`shop`, `seasons`). Any
@@ -65,7 +65,7 @@ isn't known yet; about 150 members would need over 300 views each a month to
 reach the limit. Check the month's total a week after release; if it's on
 course for the limit, sample signed-in views rather than upgrade.
 
-**Reading it.** Vercel → Analytics → Pages, filtered to `/m/`. Folded into the
+**Reading it.** Vercel → Analytics → Pages, filtered on `/m/` (with the slash: `/merch` is a route). Folded into the
 monthly G5b review.
 
 ## UA2: the feedback link
@@ -74,7 +74,13 @@ monthly G5b review.
   members already read and admins write `settings` (table grant plus
   `settings_admin_write`); anon has column grants only, so the new column
   stays members-only with no grant change. `get_group_link` is unchanged.
-- **Read** in `MEMBER_COLUMNS`; `saveSettings` takes `feedbackLink`.
+- **Read** by its own query (`fetchFeedbackLink`), not in `MEMBER_COLUMNS`:
+  Vercel deploys on merge, before the release adds the column, and a missing
+  column in the shared settings read would break settings for every member.
+  Until then the query errors and the row stays hidden. `saveSettings` takes
+  `feedbackLink`.
+- **Only `https://` links:** Group settings refuses anything else, and the
+  Account row hides it.
 - **Group settings:** a "Feedback group" invite link field under WhatsApp
   Community.
 - **Account:** in Help, under The Lobster way, a row "Idea or problem?" that

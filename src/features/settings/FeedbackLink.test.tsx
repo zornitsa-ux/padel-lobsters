@@ -9,7 +9,7 @@ const state = vi.hoisted(() => ({
 }))
 vi.mock('../../context/useApp', () => ({ useApp: () => ({ session: state.session }) }))
 vi.mock('./useSettings', () => ({
-  useSettings: () => ({ data: { feedbackLink: state.feedbackLink } }),
+  useFeedbackLink: () => ({ data: state.feedbackLink }),
 }))
 
 import { FeedbackLink } from './FeedbackLink'
@@ -36,6 +36,13 @@ describe('FeedbackLink', () => {
   it('is hidden until an admin sets the link', () => {
     state.session = { user: { id: 'u1' } }
     state.feedbackLink = ''
+    show()
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('is hidden for a link that is not https', () => {
+    state.session = { user: { id: 'u1' } }
+    state.feedbackLink = 'chat.example/feedback'
     show()
     expect(screen.queryByRole('link')).toBeNull()
   })
