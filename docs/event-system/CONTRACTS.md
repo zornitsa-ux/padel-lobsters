@@ -239,8 +239,9 @@ Production had no such round when it was added.
 
 ### `registrations.no_show_at`
 
-`timestamptz`, null by default. Set only by `admin_replace_player`. Says the
-player didn't play; the row stays `registered` and keeps its payment status.
+`timestamptz`, null by default. Set by `admin_replace_player`, and by
+`admin_save_mexicano_round` for round 1 (EV-D24, C-13). Says the player
+didn't play; the row stays `registered` and keeps its payment status.
 
 ### Scored, two rules
 
@@ -398,12 +399,14 @@ export const addsMatchPointsToStats: ({ format }) => boolean // scoring === 'poi
 export function drawRound(input: {
   round: number // 1-based
   inPlayerIds: string[] // who's in, after the organizer's ticks
-  courts: string[] // the event's court names, in order
+  courts: string[] // '1'..'n', the event's court count (courtNames)
   levels: Record<string, number> // mu, from toPlayerInput (EV-D16)
   standings: MexicanoStanding[] // C-14 order; empty for round 1
   headToHead: Record<string, number> // `a:b`, from mexicanoHeadToHead (C-14)
   sitCounts: Record<string, number> // sit-outs so far, from the runs
   satLastRound: string[] // from the last run
+  // A run's sitter who is in that round's saved matches (brought in by
+  // Replace) didn't sit: `nextDraw` leaves them out of both.
   seed: number
 }): MexicanoDraw
 
@@ -416,7 +419,9 @@ export type MexicanoDraw = {
 }
 ```
 
-- Courts used: `min(courts.length, floor(in / 4))`; the rest sit.
+- Courts used: `courtsFor({ courts, playersIn })` = `min(courts, floor(in / 4))`,
+  exported so the draw screen's count reads the same rule; the rest sit.
+  Courts are numbered 1..n (`courtNames`), not the event's court names.
 - Sitters: fewest `sitCounts` first; anyone in `satLastRound` only when
   there's no other way; ties by the seeded shuffle (`createRng(seed)` from
   the matchmaker's `rng.ts`).
@@ -434,7 +439,8 @@ One `schedule_runs` row per saved round, through the RPC in C-13:
 `config = { "format": "mexicano", "round": N }`, `seed` as drawn, `report` =
 the `MexicanoDraw` as saved, after any swaps (who was in, the courts, and
 the sitters the server works out). The next round's list and sit counts are
-read from these rows.
+read from these rows, less any sitter who played that round after all
+(brought in by Replace).
 
 ## C-13 Saving a round (EV16)
 
@@ -455,11 +461,25 @@ public.admin_save_mexicano_round(input_tournament_id uuid, input_draw jsonb)
   before it records the run, so a swap with a sitter can't leave the record
   wrong.
 - On `saved`: inserts round N's matches (`completed = false`) and the run
-  row in one transaction. `matches_one_place_per_round` and
+  row in one transaction. Round 1 also sets `no_show_at` (now) on every
+  `registered` row of the event not in `inPlayerIds` and not already marked
+  (EV-D24); the waitlist is left alone. They leave the standings' seed and
+  who took part (C-15) unless they play a later round. `matches_one_place_per_round` and
   `matches_refuse_before_lock` (C-9) still hold.
 - A raised `player_twice_in_round` at commit reads as that refusal.
 - The client broadcasts the schedule after a save (`broadcastSchedule`), as
   `saveMatches` callers do.
+- **Client:** for round 1 the draw screen says how many it will mark a
+  no-show; after a save, and on a peer's schedule broadcast, the
+  registrations are refetched with the matches and runs, so the marks show.
+  The draw waits for the learned ratings (`useMmRatings`) and shows their
+  load error while it has none; a swap in a drawn round is checked against the
+  draw's `inPlayerIds` (`drawRoster`), so a registered player ticked out isn't
+  "not scheduled" and a sub isn't "non-registered".
+- **Limits (Jon, 5 Dec), fixed by hand if they happen:** a newcomer can't
+  join between rounds (the draw ticks only the registered and those in the
+  matches, and Replace needs an unscored match); a sub can't be replaced
+  (C-8); rounds can still be appended after the event is finished.
 
 ## C-14 Mexicano standings (EV15)
 

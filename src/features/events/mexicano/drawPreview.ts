@@ -1,7 +1,7 @@
 // A draw shown as one Schedule round, so the Schedule tab's preview and swap
 // mode work on it, and back again for the save.
 
-import type { ScheduleRound } from '../schedule/types'
+import type { SchedulePlayer, ScheduleRound } from '../schedule/types'
 import type { MexicanoDraw } from './drawRound'
 
 export function roundFromDraw({ draw }: { draw: MexicanoDraw }): ScheduleRound {
@@ -40,4 +40,16 @@ export function drawFromRound({
       team2: pair(m.team2Ids),
     })),
   }
+}
+
+// Who a drawn round is checked against after a swap: the draw's in-list, so a
+// registered player ticked out isn't "not scheduled" and a sub isn't foreign.
+export function drawRoster({
+  draw,
+  playerById,
+}: {
+  draw: MexicanoDraw
+  playerById: ReadonlyMap<string, SchedulePlayer>
+}): SchedulePlayer[] {
+  return draw.inPlayerIds.map((id) => playerById.get(id) ?? { id, name: '?' })
 }

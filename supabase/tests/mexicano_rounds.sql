@@ -59,6 +59,7 @@ declare
     pg_temp.player('Rounds One'), pg_temp.player('Rounds Two'), pg_temp.player('Rounds Three'),
     pg_temp.player('Rounds Four'), pg_temp.player('Rounds Five')];
   v_stranger uuid := pg_temp.player('Rounds Stranger');
+  v_waiting uuid := pg_temp.player('Rounds Waiting');
   v_more uuid[] := array[
     pg_temp.player('Rounds Six'), pg_temp.player('Rounds Seven'),
     pg_temp.player('Rounds Eight'), pg_temp.player('Rounds Nine')];
@@ -71,6 +72,8 @@ declare
 begin
   v_event := pg_temp.event('mexicano');
   perform pg_temp.register(v_event, v_p || v_more);
+  insert into public.registrations(tournament_id, player_id, status, payment_status)
+  values (v_event, v_waiting, 'waitlist', 'unpaid');
 
   -- R1: a player can't save a round.
   perform pg_temp.act(v_p[1]);
@@ -149,6 +152,27 @@ begin
   perform pg_temp.check(v_run.report->'sitters' = to_jsonb(array[v_p[5]]), 'R4: the sitter worked out');
   perform pg_temp.check(v_run.report->'inPlayerIds' = to_jsonb(v_p), 'R4: who was in');
 
+  -- R4b: saving round 1 marks the registered players left out of its list as
+  -- no-shows (EV-D24): not those in it, sitters included, nor the waitlist.
+  perform pg_temp.check((
+    select count(*) from public.registrations
+     where tournament_id = v_event and player_id = any(v_more) and no_show_at is not null
+  ) = 4, 'R4b: everyone left out of round 1 marked');
+  perform pg_temp.check(not exists (
+    select 1 from public.registrations
+     where tournament_id = v_event and player_id = any(v_p) and no_show_at is not null
+  ), 'R4b: nobody in round 1 marked, the sitter included');
+  perform pg_temp.check(not exists (
+    select 1 from public.registrations
+     where tournament_id = v_event and player_id = v_waiting and no_show_at is not null
+  ), 'R4b: the waitlist left alone');
+  -- EV13's rule (C-15) then leaves them out of who took part.
+  perform pg_temp.check(not exists (
+    select 1 from private.event_participants(v_event) where player_id = any(v_more)
+  ), 'R4b: a no-show did not take part');
+  perform pg_temp.check((select count(*) from private.event_participants(v_event)) = 5,
+    'R4b: everyone in round 1 took part, the sitter included');
+
   -- R5: round 1 again is the wrong round; round 2 waits for round 1's scores.
   v_status := pg_temp.save(v_event, v_round1);
   perform pg_temp.check(v_status = 'wrong_round', 'R5: round 1 twice, got ' || v_status);
@@ -161,6 +185,10 @@ begin
   v_draw := pg_temp.draw(2, array[v_p[5], v_p[2], v_p[3], v_p[4], v_p[1]]);
   v_status := pg_temp.save(v_event, v_draw);
   perform pg_temp.check(v_status = 'saved', 'R6: round 2, got ' || v_status);
+  -- A no-show can be ticked back in later; round 2 marks nobody else.
+  perform pg_temp.check((
+    select count(*) from public.registrations where tournament_id = v_event and no_show_at is not null
+  ) = 4, 'R6: a later round marks no new no-show');
   perform pg_temp.check(exists (
     select 1 from public.matches
      where tournament_id = v_event and round = 1 and score1 = 14 and score2 = 10 and completed

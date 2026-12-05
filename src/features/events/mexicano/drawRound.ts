@@ -30,10 +30,18 @@ export type DrawRoundInput = {
 export const drawSeed = ({ tournamentId, round }: { tournamentId: string; round: number }) =>
   hashSeed(`${tournamentId}:${round}`)
 
+/** Courts a round uses: one per four players in, at most the event's courts (C-11). */
+export const courtsFor = ({ courts, playersIn }: { courts: number; playersIn: number }) =>
+  Math.min(courts, Math.floor(playersIn / 4))
+
+/** The event's courts as the draw names them: 1..n (C-11). */
+export const courtNames = ({ courts }: { courts: number }) =>
+  Array.from({ length: courts }, (_, i) => String(i + 1))
+
 export function drawRound(input: DrawRoundInput): MexicanoDraw {
   const inPlayerIds = [...new Set(input.inPlayerIds)]
   const shuffleRank = shuffleRanks({ ids: inPlayerIds, seed: input.seed })
-  const courtCount = Math.min(input.courts.length, Math.floor(inPlayerIds.length / 4))
+  const courtCount = courtsFor({ courts: input.courts.length, playersIn: inPlayerIds.length })
   const sitters = pickSitters({
     ...input,
     inPlayerIds,
