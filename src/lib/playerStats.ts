@@ -1,5 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  Per-player match stats, derived from the Supabase `matches` table.
+//  A match whose preset scores to 24 (Mexicano) counts as a result only:
+//  played, won, lost, form and streaks, but not points (EV-D19).
 //
 //  This is the single source of truth shared between:
 //    • Dashboard.jsx → "Your Stats" home card
@@ -9,6 +11,8 @@
 //  disagree about a player's played/won/lost/winRate, nemesis, or best
 //  partner.
 // ─────────────────────────────────────────────────────────────────────────────
+
+import { addsMatchPointsToStats } from '../features/events/presets'
 
 export interface DbMatchForStats {
   completed?: boolean | null
@@ -23,6 +27,7 @@ export interface DbMatchForStats {
 export interface TournamentForStats {
   id: string | number
   date?: string | null
+  format?: string | null
 }
 
 type FormChar = 'W' | 'L' | 'D'
@@ -52,6 +57,8 @@ export interface PlayerStats {
   pointsFor: number
   pointsAgainst: number
   pointDiff: number
+  // Matches whose points count: the divisor of the averages.
+  pointsMatches: number
   avgPointsFor: number
   avgPointsAgainst: number
   winRate: number
@@ -70,6 +77,7 @@ interface NormalisedEvent {
   round: number
   myScore: number
   theirScore: number
+  countsPoints: boolean
   opponents: string[]
   teammates: string[]
 }
@@ -96,13 +104,14 @@ export function buildPlayerStats(
     const onT1 = (m.team1Ids || []).includes(playerId)
     const onT2 = (m.team2Ids || []).includes(playerId)
     if (!onT1 && !onT2) return
-    const tournDate = tournaments.find((t) => t.id === m.tournamentId)?.date || ''
+    const tournament = tournaments.find((t) => t.id === m.tournamentId)
     events.push({
       tournamentId: m.tournamentId,
-      tournamentDate: tournDate,
+      tournamentDate: tournament?.date || '',
       round: m.round || 0,
       myScore: parseInt(String(onT1 ? m.score1 : m.score2)) || 0,
       theirScore: parseInt(String(onT1 ? m.score2 : m.score1)) || 0,
+      countsPoints: addsMatchPointsToStats({ format: tournament?.format }),
       opponents: ((onT1 ? m.team2Ids : m.team1Ids) || []).filter(Boolean).map(String),
       teammates: ((onT1 ? m.team1Ids : m.team2Ids) || [])
         .filter((id) => id && String(id) !== playerId)
@@ -123,7 +132,7 @@ export function buildPlayerStats(
     draws = 0,
     pointsFor = 0,
     pointsAgainst = 0,
-    points = 0
+    pointsMatches = 0
   let curWinStreak = 0,
     bestWinStreak = 0
   let curLossStreak = 0,
@@ -135,9 +144,11 @@ export function buildPlayerStats(
   const tournamentIds = new Set<string | number>()
 
   events.forEach((e) => {
-    pointsFor += e.myScore
-    pointsAgainst += e.theirScore
-    points = pointsFor
+    if (e.countsPoints) {
+      pointsFor += e.myScore
+      pointsAgainst += e.theirScore
+      pointsMatches++
+    }
     tournamentIds.add(e.tournamentId)
 
     let result: FormChar
@@ -200,12 +211,13 @@ export function buildPlayerStats(
     won,
     lost,
     draws,
-    points,
+    points: pointsFor,
     pointsFor,
     pointsAgainst,
     pointDiff: pointsFor - pointsAgainst,
-    avgPointsFor: played > 0 ? pointsFor / played : 0,
-    avgPointsAgainst: played > 0 ? pointsAgainst / played : 0,
+    pointsMatches,
+    avgPointsFor: pointsMatches > 0 ? pointsFor / pointsMatches : 0,
+    avgPointsAgainst: pointsMatches > 0 ? pointsAgainst / pointsMatches : 0,
     winRate: played > 0 ? Math.round((won / played) * 100) : 0,
     recentForm: recentForm.slice(-5),
     bestWinStreak,

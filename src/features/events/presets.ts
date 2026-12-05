@@ -94,6 +94,11 @@ export const maxMatchTotal = ({ format }: HasFormat): number | null =>
 export const ranksByAverage = ({ format }: HasFormat) =>
   presetFor({ format }).scoring === 'points_to_24'
 
+// Match points that add up across events in player stats. A match to 24 scores
+// on another scale, so it counts as a result only (EV-D19).
+export const addsMatchPointsToStats = ({ format }: HasFormat) =>
+  presetFor({ format }).scoring === 'points_per_match'
+
 // A Schedule tab: Americano's rounds, King of the Court's starting courts.
 export const hasSchedule = ({ format }: HasFormat) => presetFor({ format }).play !== 'none'
 

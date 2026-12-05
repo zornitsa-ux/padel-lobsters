@@ -34,6 +34,7 @@ describe('buildPlayerStats — empty inputs', () => {
       pointsFor: 0,
       pointsAgainst: 0,
       pointDiff: 0,
+      pointsMatches: 0,
       winRate: 0,
       avgPointsFor: 0,
       avgPointsAgainst: 0,
@@ -343,5 +344,64 @@ describe('buildPlayerStats — event ordering for streaks', () => {
     const olderWin = dbMatch({ tournamentId: 't1', team1Ids: ['p1'], score1: 7, score2: 3 })
     const s = buildPlayerStats('p1', [newerLoss, olderWin], [T1, T2])
     expect(s.recentForm).toEqual(['W', 'L'])
+  })
+})
+
+// ─── Mexicano (EV-D19) ────────────────────────────────────────────────────────
+
+describe('buildPlayerStats — Mexicano matches count as results only', () => {
+  const AMERICANO = { id: 't1', date: '2026-03-01', format: 'lobster_matching' }
+  const MEXICANO = { id: 't2', date: '2026-04-01', format: 'mexicano' }
+  const americanoWin = dbMatch({ tournamentId: 't1', score1: 8, score2: 4 })
+  const mexicanoLoss = dbMatch({ tournamentId: 't2', round: 1, score1: 6, score2: 18 })
+  const mexicanoWin = dbMatch({ tournamentId: 't2', round: 2, score1: 15, score2: 9 })
+  const s = buildPlayerStats('p1', [americanoWin, mexicanoLoss, mexicanoWin], [AMERICANO, MEXICANO])
+
+  it('counts every match in played, won and lost', () => {
+    expect([s.played, s.won, s.lost, s.draws]).toEqual([3, 2, 1, 0])
+    expect(s.winRate).toBe(67)
+  })
+
+  it('counts Mexicano matches in form and streaks', () => {
+    expect(s.recentForm).toEqual(['W', 'L', 'W'])
+    expect(s.worstLossStreak).toBe(1)
+    expect(s.bestWinStreak).toBe(1)
+  })
+
+  it('leaves Mexicano points out of totals and averages', () => {
+    expect([s.pointsFor, s.pointsAgainst, s.pointDiff, s.points]).toEqual([8, 4, 4, 8])
+    expect(s.pointsMatches).toBe(1)
+    expect([s.avgPointsFor, s.avgPointsAgainst]).toEqual([8, 4])
+  })
+
+  it('has no averages when only Mexicano matches were played', () => {
+    const only = buildPlayerStats('p1', [mexicanoWin], [MEXICANO])
+    expect([only.played, only.pointsMatches, only.avgPointsFor, only.pointsFor]).toEqual([
+      1, 0, 0, 0,
+    ])
+  })
+
+  it('counts a 12–12 draw as a draw, as an Americano draw is', () => {
+    const draw = dbMatch({ tournamentId: 't2', round: 3, score1: 12, score2: 12 })
+    const d = buildPlayerStats('p1', [mexicanoWin, draw], [MEXICANO])
+    expect([d.played, d.won, d.lost, d.draws]).toEqual([2, 1, 0, 1])
+    expect(d.recentForm).toEqual(['W', 'D'])
+    expect(d.h2h.p3).toEqual({ won: 1, lost: 0, draws: 1 })
+    expect(d.partners.p2).toEqual({ wins: 1, losses: 0, games: 2 })
+  })
+
+  it('counts Mexicano results in head to head and partner records', () => {
+    expect(s.h2h.p3).toEqual({ won: 2, lost: 1, draws: 0 })
+    expect(s.h2hPairs['p3:p4']).toEqual({ ids: ['p3', 'p4'], won: 2, lost: 1, draws: 0 })
+    expect(s.partners.p2).toEqual({ wins: 2, losses: 1, games: 3 })
+  })
+
+  it("lists the Mexicano event among the player's tournaments", () => {
+    expect(s.playerTournaments.map((t) => t.id)).toEqual(['t2', 't1'])
+  })
+
+  it('treats an event with no format as Americano and counts its points', () => {
+    const legacy = buildPlayerStats('p1', [americanoWin], [{ id: 't1', date: '2026-03-01' }])
+    expect([legacy.pointsFor, legacy.pointsMatches]).toEqual([8, 1])
   })
 })
