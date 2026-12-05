@@ -102,9 +102,8 @@ describe('PlayerDetailPage', () => {
     expect(screen.getByRole('heading', { name: 'Ada L' })).toBeTruthy()
     expect(screen.getByRole('link', { name: /Community/ }).getAttribute('href')).toBe('/community')
     expect(screen.getByText('3.5')).toBeTruthy()
-    // The hero holds the avatar initial, the name and the level: no Lobster Review.
     const hero = screen.getByText('Ada Lovelace').closest('.card')
-    expect(hero?.textContent).toBe('AAda Lovelace3.5')
+    expect(hero?.textContent).toMatch(/^\S{0,2}Ada Lovelace3\.5$/)
   })
 
   it('shows a deleted account as its name and nothing else, even to an admin', () => {

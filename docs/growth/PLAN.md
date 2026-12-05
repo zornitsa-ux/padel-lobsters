@@ -334,12 +334,12 @@ review.
 - **Account:** email and sign-in details (Supabase Auth), plus a copy of the
   email on `players`, which admins see.
 - **Profile** (`players`): name, phone, gender, country, birthday,
-  handedness, position, tagline, Playtomic level and username, free-text
-  notes, and an avatar in the public `avatars` bucket.
+  handedness, position, Playtomic level, and an avatar in the public
+  `avatars` bucket.
 - **Shown to others** (`players_public`; members only once #150 is live):
-  name, avatar, gender, country, handedness, position, tagline, levels and
-  learned rating, role, and birthday day and month. Admins also see email and
-  phone.
+  name, avatar, gender, country, handedness, position, Playtomic level, role
+  and join date. Admins also see email, phone, birthday and the learned
+  rating.
 - **Derived:** learned and matchmaking ratings, `rating_events`.
 - **Activity:** registrations and their status history, teams, matches,
   transfers, Oscars votes, raffle wins, league teams and interests, merch
