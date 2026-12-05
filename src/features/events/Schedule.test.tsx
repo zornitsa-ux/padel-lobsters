@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { screen, cleanup, fireEvent, within } from '@testing-library/react'
-import { renderWithClient } from '../../test/renderWithClient'
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
+import { createWrapper, renderWithClient } from '../../test/renderWithClient'
 import { mockSupabase } from '../../test/mockSupabase'
 import type { NormalisedTournament } from '../../lib/normalise'
 
@@ -31,7 +31,9 @@ vi.mock('./useMatches', () => ({
 }))
 vi.mock('./useRegistrations', () => ({
   useRegistrations: () => ({
-    data: players.map((p) => ({ playerId: p.id, status: 'registered' })),
+    data: registrationsLoaded
+      ? players.map((p) => ({ playerId: p.id, status: 'registered' }))
+      : undefined,
   }),
 }))
 vi.mock('./useTournamentSync', () => ({ useTournamentSync: vi.fn() }))
@@ -73,7 +75,8 @@ const players = Array.from({ length: 8 }, (_, i) => ({
 }))
 
 let mockSession: unknown = { user: { app_metadata: { role: 'admin' } } }
-let savedMatches: unknown[] = []
+let savedMatches: unknown[] | undefined = []
+let registrationsLoaded = true
 
 const lobsterEvent = {
   id: 't1',
@@ -99,6 +102,7 @@ beforeEach(() => {
   mockRuns.mockReturnValue({ data: [], isError: false })
   mockSession = { user: { app_metadata: { role: 'admin' } } }
   savedMatches = []
+  registrationsLoaded = true
 })
 
 afterEach(cleanup)
@@ -314,6 +318,24 @@ describe('Schedule — the Mexicano draw (EV16)', () => {
     expect(screen.queryByTestId('v2-matchmaking')).toBeNull()
     expect(screen.getByText(/who's in for round 1/i)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Draw round 1' })).toBeTruthy()
+  })
+
+  it.each([
+    ['registrations', () => (registrationsLoaded = false)],
+    ['matches', () => (savedMatches = undefined)],
+  ])('ticks everyone in once the %s load after the rounds (#255)', (_, holdBack) => {
+    holdBack()
+    const ui = () => (
+      <Schedule tournament={mexicano as unknown as NormalisedTournament} onNavigate={vi.fn()} />
+    )
+    const { rerender } = render(ui(), { wrapper: createWrapper().Wrapper })
+    expect(screen.queryByText(/who's in for round 1/i)).toBeNull()
+
+    registrationsLoaded = true
+    savedMatches = []
+    rerender(ui())
+    expect(screen.getByText(/8 in · 2 courts/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Draw round 1' })).toHaveProperty('disabled', false)
   })
 
   it('says when the draw opens, before the lock', () => {

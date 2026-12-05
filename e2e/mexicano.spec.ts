@@ -26,6 +26,12 @@ test('a Mexicano: draw round 1, score it, draw round 2', async ({ page, browser 
       playerIds: [ADMIN.id, PLAYER.id, SEED_PLAYERS.noor.id, SEED_PLAYERS.kofi.id],
     })
 
+    // Registrations arrive after the rounds, the order that once left round 1
+    // with nobody ticked (#255).
+    await page.route('**/rest/v1/registrations*', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      await route.continue()
+    })
     await page.goto(`/events/${event.id}/schedule`)
     await expect(page.getByText("Who's in for round 1")).toBeVisible()
     await expect(page.getByText('4 in · 1 court')).toBeVisible()

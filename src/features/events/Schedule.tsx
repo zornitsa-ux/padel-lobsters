@@ -48,7 +48,8 @@ import { Well } from '../../components/ui/Well'
 import { Tag } from '../../components/ui/Tag'
 import { levelOrNoLevelStart } from '../../lib/level'
 import { drawsEachRound, maxMatchTotal } from './presets'
-import { SAVE_SCHEDULE_MESSAGES } from './matchQueries'
+import { SAVE_SCHEDULE_MESSAGES, type NormalisedMatch } from './matchQueries'
+import type { NormalisedRegistration } from './registrationQueries'
 import { RefusalError } from '../../lib/rpcRefusal'
 import MexicanoDrawPanel from './mexicano/MexicanoDrawPanel'
 import { useSaveMexicanoRound } from './mexicano/useMexicanoRounds'
@@ -57,6 +58,10 @@ import type { MexicanoDraw } from './mexicano/drawRound'
 
 // A player slot the admin has tapped first in swap mode.
 type SwapAnchor = SwapSlot & { playerId: EntityId }
+
+// Stable while loading, so memos keyed on them don't rerun each render.
+const NO_MATCHES: NormalisedMatch[] = []
+const NO_REGISTRATIONS: NormalisedRegistration[] = []
 
 // ── Component ────────────────────────────────────────────────────────────────
 
@@ -70,8 +75,10 @@ export default function Schedule({
   const { isAdmin } = useApp()
   const { saveMatches, updateMatch } = useMatchActions()
   const { data: players = [] } = usePlayers()
-  const { data: savedMatches = [] } = useMatches(tournament?.id)
-  const { data: regsData = [] } = useRegistrations(tournament?.id)
+  const { data: matchesData } = useMatches(tournament?.id)
+  const { data: regsLoaded } = useRegistrations(tournament?.id)
+  const savedMatches = matchesData ?? NO_MATCHES
+  const regsData = regsLoaded ?? NO_REGISTRATIONS
   const saveRound = useSaveMexicanoRound()
 
   const [generating, setGenerating] = useState(false)
@@ -380,8 +387,8 @@ export default function Schedule({
           <MexicanoDrawPanel
             tournamentId={String(tournament.id)}
             numCourts={numCourts}
-            matches={savedMatches}
-            registrations={regsData}
+            matches={matchesData}
+            registrations={regsLoaded}
             players={players}
             mmRatings={mmRatings}
             onDraw={handleDrawn}
