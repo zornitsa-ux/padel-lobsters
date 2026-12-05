@@ -1,4 +1,4 @@
-import React, { useEffect, useState, lazy, Suspense } from 'react'
+import React, { useEffect, lazy, Suspense } from 'react'
 import {
   BrowserRouter,
   Routes,
@@ -404,9 +404,7 @@ function DeepLinkMigrator() {
 // so the first view is sorted into signed-out or signed-in; it stays mounted after that.
 function PageAnalyticsLoader() {
   const { sessionSettled } = useApp()
-  const [settled, setSettled] = useState(false)
-  if (!settled && sessionSettled) setSettled(true)
-  if (!import.meta.env.PROD || !settled) return null
+  if (!import.meta.env.PROD || !sessionSettled) return null
   return (
     <ErrorBoundary fallback={null}>
       <Suspense fallback={null}>

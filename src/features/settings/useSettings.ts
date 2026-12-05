@@ -24,7 +24,9 @@ export function useFeedbackLink() {
     queryFn: fetchFeedbackLink,
     enabled: !!session,
     staleTime: 5 * 60 * 1000,
+    // Fails until the release adds the column: don't repeat it on every focus.
     retry: false,
+    refetchOnWindowFocus: false,
   })
 }
 

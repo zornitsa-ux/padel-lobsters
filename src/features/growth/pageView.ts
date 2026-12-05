@@ -1,39 +1,51 @@
+import type { BeforeSendEvent } from '@vercel/analytics/react'
+import { getAuthSnapshot } from '../../lib/authSnapshot'
 import { funnelPageView } from './funnelPageView'
 
-/** Signed-in views go under this prefix, so they never mix with the signed-out funnel (G5b). */
-export const MEMBER_PREFIX = '/m'
+const MEMBER_PREFIX = '/m'
 
-// The segment after these sections is an ID, unless it's one of the fixed children.
-const ID_SECTIONS: Record<string, readonly string[]> = {
-  community: ['shop'],
-  events: [],
-  league: ['seasons'],
-  transfer: [],
-}
-const LOOKS_LIKE_ID = /^(\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
-
-const collapseSegment = ({
-  segments,
-  index,
-  ownId,
-}: {
-  segments: string[]
-  index: number
-  ownId: string | null
-}): string => {
-  const segment = segments[index]
-  const fixedChildren =
-    index === 2 && Object.hasOwn(ID_SECTIONS, segments[1]) ? ID_SECTIONS[segments[1]] : undefined
-  if (fixedChildren && !fixedChildren.includes(segment)) {
-    return segments[1] === 'community' && segment === ownId ? 'me' : ':id'
-  }
-  return LOOKS_LIKE_ID.test(segment) ? ':id' : segment
-}
+// Every fixed word in the app's paths. Any other segment is an ID, a name or a token, and goes
+// as `:id`; pageView.test.ts fails when a route adds a word that isn't here.
+export const PATH_WORDS: ReadonlySet<string> = new Set([
+  'account',
+  'admin',
+  'auth',
+  'community',
+  'confirm',
+  'design',
+  'events',
+  'finish-account',
+  'goodbye',
+  'group-stage',
+  'history',
+  'home',
+  'info',
+  'join',
+  'league',
+  'levelling',
+  'lobster-way',
+  'manage',
+  'me',
+  'merch',
+  'oscars',
+  'results',
+  'schedule',
+  'scores',
+  'seasons',
+  'settings',
+  'shop',
+  'team-invites',
+  'transfer',
+])
 
 /** A member's page as a path with no IDs: `/community/:id`, own profile as `/community/me`. */
-export function memberPath({ path, ownId }: { path: string; ownId: string | null }): string {
-  const segments = path.split('/')
-  return segments.map((_, index) => collapseSegment({ segments, index, ownId })).join('/')
+const memberPath = ({ path, ownId }: { path: string; ownId: string | null }): string => {
+  const [, section, ...rest] = path.split('/')
+  const segments = [section, ...rest].map((segment, i) => {
+    if (segment === '' || PATH_WORDS.has(segment)) return segment
+    return i === 1 && section === 'community' && segment === ownId ? 'me' : ':id'
+  })
+  return '/' + segments.join('/')
 }
 
 /**
@@ -60,4 +72,11 @@ export function pageView({
   const path = parsed.pathname.replace(/(.)\/$/, '$1')
   if (path === '/auth' || path.startsWith('/auth/')) return null
   return parsed.origin + MEMBER_PREFIX + memberPath({ path, ownId })
+}
+
+/** Vercel's `beforeSend`: the auth state is read at send time, from the auth callback's snapshot. */
+export function beforeSend(event: BeforeSendEvent): BeforeSendEvent | null {
+  const { signedIn, userId } = getAuthSnapshot()
+  const url = pageView({ url: event.url, signedIn, ownId: userId })
+  return url ? { ...event, url } : null
 }

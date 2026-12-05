@@ -32,7 +32,7 @@ shipped and the funnel has been measured.
 | G4  | Share button                | `ShareEventButton` opens an in-app `ShareSheet`: the message, then `navigator.share` (where available), copy message and copy link. See G4 notes. Shown on the event page for members and admins. The admin version has a longer "announcement" text for WhatsApp, plus "Download image", which serves the G2 preview image for an Instagram story with a link sticker. |
 | G4b | More places to share        | A full-width "Share with friends" variant, then share right after signing up (`JoinEventCard` registered state), after an admin creates an event, in the event header on every tab while sign-ups are open (`EventShell`), and on the You tab. Then the signed-out event page. The Manage tab ("Fill the spots") was dropped. See G4 notes.                             |
 | G5  | Attribution                 | Shared URLs carry `?src=` (`wa`, `ig`, `share`) and `?ref=` (the sharing member's opaque referral code, never a player ID). Stored on signup (`players.signup_source`, `referred_by`) and on the registration. Admin view: signups and first events by source.                                                                                                          |
-| G5b | Traffic funnel              | Vercel Web Analytics (free on Hobby): page views of the signed-out steps only (landing, events list, event page, join), query strings dropped, members never tracked. Signups and registrations are counted in Supabase. See G5b.                                                                                                                                       |
+| G5b | Traffic funnel              | Vercel Web Analytics (free on Hobby): page views of the signed-out steps only (landing, events list, event page, join), query strings dropped. Members' views go under `/m` (usage-analytics UA1). Signups and registrations are counted in Supabase. See G5b.                                                                                                          |
 
 **Order:** G1 → G2 → G3 → G5 → G4. G2 needs G1, because a preview that opens
 to a sign-in wall wastes the tap. G5 ships before G4, so shares are counted
@@ -228,9 +228,11 @@ source.
 **Question it answers:** do people who open a shared link become players, and
 if not, where do they drop off? Everyone before signup is signed out, and
 leaves no trace in the database. Signed-in activity (signups, registrations,
-who played) is already exact in Supabase, so it isn't tracked.
+who played) is already exact in Supabase; members' page views are counted
+apart, under `/m` (usage-analytics UA1).
 
-**Choice (owner, 7 Nov): Vercel Web Analytics, signed-out visitors only.**
+**Choice (owner, 7 Nov): Vercel Web Analytics, signed-out visitors** (members
+added under `/m` in Dec 2026, UA1).
 Checked 7 Nov against Vercel's docs:
 
 - **Hobby (free):** 50,000 events a month, 1-month reporting window, page
@@ -255,15 +257,14 @@ Checked 7 Nov against Vercel's docs:
 
 **How it's built**
 
-- `GuestAnalytics` (`src/features/growth/`) renders Vercel's `<Analytics>`
+- `PageAnalytics` (was `GuestAnalytics`, `src/features/growth/`) renders Vercel's `<Analytics>`
   in production builds only. It's a lazy chunk (≈1.5 KB gzip, not in the
-  entry bundle), mounted only once a signed-out visitor is seen, so members
-  never fetch it.
-- `beforeSend` → `funnelPageView`: sends a page view only when signed out and
-  on a funnel path (the public pages from `authPaths.ts`, plus `/join`), as
+  entry bundle), mounted once the session settles.
+- `beforeSend` → `funnelPageView` for signed-out visitors: sends a page view
+  only on a funnel path (the public pages from `authPaths.ts`, plus `/join`), as
   origin + path. The query string and hash are dropped (they can carry
-  `?email=` or tokens); `/auth/*` and every member page send nothing. The
-  signed-in check is read during render, so a view right after signing in is
+  `?email=` or tokens); `/auth/*` sends nothing. Members' views go under `/m`
+  (usage-analytics). The auth state is read from the auth callback's snapshot, so a view right after signing in is
   already dropped. Unit tests; checked in a production build.
 - No database writes, no player IDs, names or emails, no consent banner
   needed.
@@ -363,7 +364,7 @@ review.
   which isn't in this repo; check whether it still runs.
 - Vercel: hosting (edge network), the link-preview functions in `fra1`
   (Frankfurt; moved from the US default `iad1` in #162), and cookieless Web
-  Analytics for signed-out pages.
+  Analytics for page views (signed-out funnel, and members' views as paths only).
 - flagcdn.com: country flag images, so it receives visitor IPs (#160; flags
   self-hosted in #163).
 - WhatsApp, Tikkie, Google Calendar and Instagram are links the user opens.

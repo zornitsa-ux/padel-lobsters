@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { pageView } from './pageView'
+import { readFileSync } from 'node:fs'
+import { pageView, PATH_WORDS } from './pageView'
+import { GROUP_SETTINGS_PATH } from '../settings/settingsHelpers'
+import { TEAM_INVITES_PATH, FINISH_ACCOUNT_PATH } from '../events/invites/inviteRoutes'
+import { LEVELLING_PATH } from '../levelling/levellingRoutes'
+import { DESIGN_GALLERY_PATH } from '../../lib/designGallery'
+import { GOODBYE_PATH } from '../account-deletion/accountDeletionRoutes'
 
 const origin = 'https://padelobsters.nl'
 const me = '0b0c4a1e-1111-4222-8333-944455556666'
@@ -43,13 +49,29 @@ describe('pageView, signed in', () => {
     expect(member('/league/seasons')).toBe(`${origin}/m/league/seasons`)
   })
 
-  it('collapses an ID-like segment on any other route', () => {
-    expect(member(`/someday/${other}/x/123`)).toBe(`${origin}/m/someday/:id/x/:id`)
+  it('sends any segment that is not a known path word as :id', () => {
+    expect(member(`/someday/${other}/x/123`)).toBe(`${origin}/m/:id/:id/:id/:id`)
+    expect(member('/events/a-name-or-slug/info')).toBe(`${origin}/m/events/:id/info`)
+    expect(member('/x/someone%40mail.nl')).toBe(`${origin}/m/:id/:id`)
+    expect(member('/constructor/__proto__')).toBe(`${origin}/m/:id/:id`)
   })
 
-  it('copes with a path segment named like an object property', () => {
-    expect(member('/constructor/abc')).toBe(`${origin}/m/constructor/abc`)
-    expect(member('/__proto__/x')).toBe(`${origin}/m/__proto__/x`)
+  it('knows every fixed word in the app routes', () => {
+    const app = readFileSync(new URL('../../App.tsx', import.meta.url), 'utf8')
+    const literals = [...app.matchAll(/path="([^"]+)"/g)].map((m) => m[1])
+    const constants = [
+      GROUP_SETTINGS_PATH,
+      TEAM_INVITES_PATH,
+      FINISH_ACCOUNT_PATH,
+      LEVELLING_PATH,
+      DESIGN_GALLERY_PATH,
+      GOODBYE_PATH,
+    ]
+    const words = [...literals, ...constants]
+      .flatMap((path) => path.split('/'))
+      .filter((w) => w !== '' && w !== '*' && !w.startsWith(':') && w !== '..')
+    expect(words.length).toBeGreaterThan(20)
+    expect(words.filter((w) => !PATH_WORDS.has(w))).toEqual([])
   })
 
   it('never treats own ID as "me" outside community', () => {
