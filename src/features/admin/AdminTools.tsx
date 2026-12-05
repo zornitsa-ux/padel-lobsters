@@ -176,10 +176,10 @@ export default function AdminTools({ onNavigate }: AdminToolsProps) {
 
         <Section title="Tools" icon={<Wrench />}>
           <ListCard>
-            {TOOLS.map(({ id, title, description, icon: Icon, ...action }) => (
+            {TOOLS.map(({ id, title, description, icon: Icon, to }) => (
               <LinkRow
                 key={id}
-                {...action}
+                to={to}
                 leading={
                   <LinkCardIcon>
                     <Icon size={16} />

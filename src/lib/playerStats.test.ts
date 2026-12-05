@@ -42,7 +42,6 @@ describe('buildPlayerStats — empty inputs', () => {
       bestWinStreak: 0,
       worstLossStreak: 0,
       h2h: {},
-      h2hPairs: {},
       partners: {},
       playerTournaments: [],
     })
@@ -258,31 +257,6 @@ describe('buildPlayerStats — h2h', () => {
   })
 })
 
-// ─── h2hPairs ────────────────────────────────────────────────────────────────
-
-describe('buildPlayerStats — h2hPairs', () => {
-  it('records result against the full opponent pair', () => {
-    const m = dbMatch({ team1Ids: ['p1', 'p2'], team2Ids: ['p3', 'p4'], score1: 6, score2: 4 })
-    const s = buildPlayerStats('p1', [m])
-    const key = 'p3:p4'
-    expect(s.h2hPairs[key]).toEqual({ ids: ['p3', 'p4'], won: 1, lost: 0, draws: 0 })
-  })
-
-  it('key is always sorted so p3:p4 and p4:p3 merge', () => {
-    // opponents arrive as ['p4','p3'] in the match
-    const m = dbMatch({ team1Ids: ['p1', 'p2'], team2Ids: ['p4', 'p3'], score1: 6, score2: 4 })
-    const s = buildPlayerStats('p1', [m])
-    expect(s.h2hPairs['p3:p4']).toBeDefined()
-    expect(s.h2hPairs['p4:p3']).toBeUndefined()
-  })
-
-  it('skips when there is only 1 opponent (solo match)', () => {
-    const m = dbMatch({ team1Ids: ['p1'], team2Ids: ['p3'], score1: 6, score2: 4 })
-    const s = buildPlayerStats('p1', [m])
-    expect(Object.keys(s.h2hPairs)).toHaveLength(0)
-  })
-})
-
 // ─── partners ────────────────────────────────────────────────────────────────
 
 describe('buildPlayerStats — partners', () => {
@@ -392,7 +366,6 @@ describe('buildPlayerStats — Mexicano matches count as results only', () => {
 
   it('counts Mexicano results in head to head and partner records', () => {
     expect(s.h2h.p3).toEqual({ won: 2, lost: 1, draws: 0 })
-    expect(s.h2hPairs['p3:p4']).toEqual({ ids: ['p3', 'p4'], won: 2, lost: 1, draws: 0 })
     expect(s.partners.p2).toEqual({ wins: 2, losses: 1, games: 3 })
   })
 

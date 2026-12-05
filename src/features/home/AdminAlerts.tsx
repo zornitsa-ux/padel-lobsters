@@ -21,22 +21,18 @@ export default function AdminAlerts({
   upcomingEvent,
   onNavigate,
 }: AdminAlertsProps) {
-  if (!isAdmin) return null
+  if (!isAdmin || unpaid.length === 0) return null
 
   return (
-    <>
-      {unpaid.length > 0 && (
-        <AlertBox
-          variant="warning"
-          icon={<AlertCircle />}
-          title={`${unpaid.length} player${unpaid.length > 1 ? 's' : ''} haven't paid yet`}
-          action={
-            <TextButton tone="warning" onClick={() => onNavigate('payments', upcomingEvent)}>
-              View
-            </TextButton>
-          }
-        />
-      )}
-    </>
+    <AlertBox
+      variant="warning"
+      icon={<AlertCircle />}
+      title={`${unpaid.length} player${unpaid.length > 1 ? 's' : ''} haven't paid yet`}
+      action={
+        <TextButton tone="warning" onClick={() => onNavigate('payments', upcomingEvent)}>
+          View
+        </TextButton>
+      }
+    />
   )
 }
