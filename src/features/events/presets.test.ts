@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   AMERICANO_PRESET,
+  addsMatchPointsToStats,
   KING_OF_THE_COURT_PRESET,
   MEXICANO_PRESET,
   PRESETS,
@@ -118,5 +119,17 @@ describe('presets', () => {
     // Only a preset with recorded matches has scores to cap.
     if (maxMatchTotal(p) != null) expect(recordsMatches(p)).toBe(true)
     expect(ranksEntries(p)).toBe(recordsMatches(p) || savesPlacings(p))
+  })
+})
+
+describe('addsMatchPointsToStats', () => {
+  it('adds points per match, not Mexicano points to 24 or other presets', () => {
+    expect(PRESETS.map((p) => [p.id, addsMatchPointsToStats(p)])).toEqual([
+      ['americano', true],
+      ['king_of_the_court', false],
+      ['signup_only', false],
+      ['mexicano', false],
+    ])
+    expect(addsMatchPointsToStats({ format: null })).toBe(true)
   })
 })

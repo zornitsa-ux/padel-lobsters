@@ -13,6 +13,7 @@ export interface YourStats {
   winRate: number
   pts: number
   pointsFor: number
+  pointsMatches: number
   pointsAgainst: number
   bestWinStreak: number
   nemesis: { name: string; won: number; lost: number } | null
@@ -75,13 +76,15 @@ export default function YourStatsCard({ claimedId, myStats }: YourStatsCardProps
               </div>
             )}
 
-            <div className="mt-2 pt-2 border-t border-lob-line flex items-center justify-between caption">
-              <span>{myStats.pts} total points</span>
-              <span>
-                Game diff: {myStats.pointsFor - myStats.pointsAgainst > 0 ? '+' : ''}
-                {myStats.pointsFor - myStats.pointsAgainst}
-              </span>
-            </div>
+            {myStats.pointsMatches > 0 && (
+              <div className="mt-2 pt-2 border-t border-lob-line flex items-center justify-between caption">
+                <span>{myStats.pts} total points</span>
+                <span>
+                  Game diff: {myStats.pointsFor - myStats.pointsAgainst > 0 ? '+' : ''}
+                  {myStats.pointsFor - myStats.pointsAgainst}
+                </span>
+              </div>
+            )}
           </>
         )}
       </div>

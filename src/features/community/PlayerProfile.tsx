@@ -36,7 +36,7 @@ const MONTH_ABBR = [
   'Dec',
 ]
 
-// buildPlayerStats only models { id, date } on a tournament, but the chip row
+// buildPlayerStats only models { id, date, format } on a tournament, but the chip row
 // prefers the event's name when it has one.
 interface NamedTournament extends TournamentForStats {
   name?: string | null
@@ -221,29 +221,33 @@ export default function PlayerProfile({
       )}
 
       {/* Detailed match metrics — game points, streaks, averages */}
-      {stats.played > 0 && (
+      {(stats.pointsMatches > 0 || stats.bestWinStreak > 0 || stats.worstLossStreak > 0) && (
         <div>
           <p className="eyebrow mb-1.5">Match Metrics</p>
           <Well>
             <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-              <div>
-                <span className="eyebrow block">Points for / against</span>
-                <span className="text-lob-slate font-bold">
-                  {stats.pointsFor} – {stats.pointsAgainst}
-                  <span
-                    className={`ml-1 font-normal ${stats.pointDiff >= 0 ? 'text-lob-success' : 'text-lob-danger'}`}
-                  >
-                    ({stats.pointDiff >= 0 ? '+' : ''}
-                    {stats.pointDiff})
-                  </span>
-                </span>
-              </div>
-              <div>
-                <span className="eyebrow block">Avg per match</span>
-                <span className="text-lob-slate font-bold">
-                  {stats.avgPointsFor.toFixed(1)} – {stats.avgPointsAgainst.toFixed(1)}
-                </span>
-              </div>
+              {stats.pointsMatches > 0 && (
+                <>
+                  <div>
+                    <span className="eyebrow block">Points for / against</span>
+                    <span className="text-lob-slate font-bold">
+                      {stats.pointsFor} – {stats.pointsAgainst}
+                      <span
+                        className={`ml-1 font-normal ${stats.pointDiff >= 0 ? 'text-lob-success' : 'text-lob-danger'}`}
+                      >
+                        ({stats.pointDiff >= 0 ? '+' : ''}
+                        {stats.pointDiff})
+                      </span>
+                    </span>
+                  </div>
+                  <div>
+                    <span className="eyebrow block">Avg per match</span>
+                    <span className="text-lob-slate font-bold">
+                      {stats.avgPointsFor.toFixed(1)} – {stats.avgPointsAgainst.toFixed(1)}
+                    </span>
+                  </div>
+                </>
+              )}
               {stats.bestWinStreak > 0 && (
                 <div>
                   <span className="eyebrow block">Best win streak</span>
