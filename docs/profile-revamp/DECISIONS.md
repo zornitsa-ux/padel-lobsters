@@ -8,7 +8,7 @@ the ones the code depends on are restated here.
 (Jon, 5 Dec 2026.)
 
 **PF-D2 What goes.** The Lobster Review, the War Cry tagline, Best partner,
-Jinx partner and Nemesis on the public page, and the birthday on the profile.
+Jinx partner and Nemesis on the public page, and the birthday (PF-D12).
 (Jon, 5 Dec 2026.) Head to head goes from the public page with them, as an
 opponent record (PF-D5; Jon, 5 Dec 2026, plan review).
 
@@ -58,3 +58,9 @@ numbers stay admin-only.
 **PF-D11 Your profile's path is `/account/profile`.** (Jon, 5 Dec 2026, plan
 review.) It belongs with Account, takes no id, and counts apart from other
 members' profiles in analytics.
+
+**PF-D12 Birthday goes everywhere.** (Jon, 5 Dec 2026, plan review.) Not only
+off the profile: out of signup, the Account editor, the admin form and the
+admins' Upcoming birthdays card on Home, and the column is dropped in the cut
+with the War Cry columns. Country stays (Jon, 5 Dec 2026). The unused
+`playtomic_username` goes with them: nothing asks for it and it's empty.

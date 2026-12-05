@@ -181,8 +181,9 @@ redirect.
 
 ## C-8 War Cry removal (PF1)
 
-- Drop `players.tagline`, `players.tagline_label` and `players.notes` (the
-  lobby prompt answers).
+- Drop `players.tagline`, `players.tagline_label`, `players.notes` (the
+  lobby prompt answers), `players.birthday` (PF-D12) and
+  `players.playtomic_username` (never asked for, empty for everyone).
 - Every function whose latest definition names them is recreated without
   them: `update_my_profile`, `admin_update_player`, `admin_add_player`,
   `private.create_partner_player`, `private.create_player_for_confirmed_user`,
@@ -197,4 +198,4 @@ redirect.
   `birthday_md`, `birthday_month`, `birthday_day`, then given the same names
   back as null stand-ins (`null::text`, `null::integer`) for tabs opened
   before the merge. `admin_get_player_pii` keeps its shape and returns
-  `notes` as null. PF7's migration drops the stand-ins.
+  `birthday` and `notes` as null. PF7's migration drops the stand-ins.
