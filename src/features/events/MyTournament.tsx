@@ -229,7 +229,6 @@ export default function MyTournament({ tournament, onNavigate }: Props) {
   const placingSection = placing ? (
     <PlacingCard key="placing" placing={placing} label={placingLabel({ kingOfCourt, finished })} />
   ) : null
-  // A preset with live standings (Mexicano) shows the placing during the night too.
   const livePlacing = showsStandingsLive(tournament) ? placingSection : null
 
   const isRegistered = teamEvent
@@ -247,7 +246,7 @@ export default function MyTournament({ tournament, onNavigate }: Props) {
   const sectionsByPhase: Record<EventPhase, ReactNode[]> = {
     open: [registrationSection, shareSection],
     set: [registrationSection, shareSection, roundsSection],
-    live: [livePlacing, roundsSection, registrationSection],
+    live: [roundsSection, livePlacing, registrationSection],
     sealed: [roundsSection, registrationSection],
     social: [roundsSection, registrationSection],
     revealed: [placingSection, roundsSection, registrationSection],

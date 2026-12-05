@@ -19,9 +19,10 @@ export function rankingColumn({ byAverage }: { byAverage: boolean }) {
   const rule = RULES[byAverage ? 'average' : 'points']
   return {
     ...rule,
-    value: (s: EventStanding): string | number => (byAverage ? oneDecimal(s.average) : s.points),
-    podiumPoints: (s: EventStanding): number =>
-      byAverage ? Math.round((s.average ?? 0) * 10) / 10 : s.points,
+    value: ({ row }: { row: EventStanding }): string | number =>
+      byAverage ? oneDecimal(row.average) : row.points,
+    podiumPoints: ({ row }: { row: EventStanding }): number =>
+      byAverage ? Math.round((row.average ?? 0) * 10) / 10 : row.points,
   }
 }
 
@@ -33,11 +34,15 @@ export function podiumPlaces<R extends EventStanding>({
 }: {
   standings: readonly R[]
   byAverage: boolean
-  nameOf: (row: R) => string
+  nameOf: ({ row }: { row: R }) => string
 }): PodiumPlace[] {
   const { podiumPoints } = rankingColumn({ byAverage })
   return standings
     .filter((s) => s.place != null)
     .slice(0, 3)
-    .map((s) => ({ name: nameOf(s), points: podiumPoints(s), place: s.place ?? undefined }))
+    .map((row) => ({
+      name: nameOf({ row }),
+      points: podiumPoints({ row }),
+      place: row.place ?? undefined,
+    }))
 }

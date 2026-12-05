@@ -31,12 +31,13 @@ interface ScoresRankingTabProps {
 
 const MEDAL_TEXT = ['text-lob-gold-strong', 'text-lob-silver', 'text-lob-bronze']
 
-const rowTint = (place: number | null): string =>
+const rowTint = ({ place }: { place: number | null }): string =>
   place == null
     ? ''
     : (['bg-lob-gold-light/40', 'bg-lob-silver-soft/40', 'bg-lob-bronze/10'][place - 1] ?? '')
 
-const medalColor = (place: number): string => MEDAL_TEXT[place - 1] ?? 'text-lob-muted-light/60'
+const medalColor = ({ place }: { place: number }): string =>
+  MEDAL_TEXT[place - 1] ?? 'text-lob-muted-light/60'
 
 export default function ScoresRankingTab({
   standings,
@@ -48,7 +49,7 @@ export default function ScoresRankingTab({
   const podium = podiumPlaces({
     standings,
     byAverage,
-    nameOf: (s) => firstName({ name: s.player.name }),
+    nameOf: ({ row }) => firstName({ name: row.player.name }),
   })
 
   if (withheld) {
@@ -101,10 +102,12 @@ export default function ScoresRankingTab({
                   {standings.map((s) => (
                     <tr
                       key={s.player.id}
-                      className={`border-b border-lob-line ${matches.length > 0 ? rowTint(s.place) : ''}`}
+                      className={`border-b border-lob-line ${matches.length > 0 ? rowTint({ place: s.place }) : ''}`}
                     >
                       <td className="py-2.5 pl-1">
-                        {s.place != null && <Trophy size={14} className={medalColor(s.place)} />}
+                        {s.place != null && (
+                          <Trophy size={14} className={medalColor({ place: s.place })} />
+                        )}
                       </td>
                       <td className="py-2.5">
                         <div className="flex items-center gap-2">
@@ -121,7 +124,7 @@ export default function ScoresRankingTab({
                         {s.pointsFor}-{s.pointsAgainst}
                       </td>
                       <td className="text-center py-2.5 font-bold text-lob-teal">
-                        {rule.value(s)}
+                        {rule.value({ row: s })}
                       </td>
                     </tr>
                   ))}

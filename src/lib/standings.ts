@@ -143,7 +143,15 @@ const scoreOf = (v: string | number | null | undefined) => parseInt(String(v)) |
  * sides. Two who never met stay tied. A player with no scored match sits last
  * until they play (EV-D20).
  */
-export function computeMexicanoStandings({
+export function computeMexicanoStandings(input: {
+  tournamentId: string | number
+  matches: readonly MatchForStandings[]
+  playerIds?: readonly (string | number)[] | null
+}): MexicanoStanding[] {
+  return rankMexicano(input).standings
+}
+
+function rankMexicano({
   tournamentId,
   matches,
   playerIds = null,
@@ -151,11 +159,11 @@ export function computeMexicanoStandings({
   tournamentId: string | number
   matches: readonly MatchForStandings[]
   playerIds?: readonly (string | number)[] | null
-}): MexicanoStanding[] {
+}): { standings: MexicanoStanding[]; headToHead: Record<string, number> } {
   const tMs = matches.filter(
     (m) => String(m.tournamentId) === String(tournamentId) && isMatchScored(m),
   )
-  if (tMs.length === 0) return []
+  if (tMs.length === 0) return { standings: [], headToHead: {} }
 
   const rows = new Map<string, MexicanoStanding>()
   const rowFor = (id: string) => {
@@ -194,7 +202,7 @@ export function computeMexicanoStandings({
     average: row.played > 0 ? row.pointsFor / row.played : null,
     winShare: row.played > 0 ? (row.won + (draws[row.id] ?? 0) / 2) / row.played : null,
   }))
-  return ranked.sort((a, b) => compareMexicano({ a, b, h2h }))
+  return { standings: ranked.sort((a, b) => compareMexicano({ a, b, h2h })), headToHead: h2h }
 }
 
 /**
@@ -245,12 +253,35 @@ export function sharedPlace({
   standings: readonly MexicanoStanding[]
   headToHead: Record<string, number>
 }): (number | null)[] {
-  return standings.reduce<(number | null)[]>((places, row, i) => {
-    const prev = standings[i - 1]
-    const tied = prev != null && compareMexicano({ a: prev, b: row, h2h: headToHead }) === 0
-    const place = row.average == null ? null : tied ? places[i - 1] : i + 1
-    return [...places, place]
-  }, [])
+  // Head to head isn't transitive, so a row joins a shared place only when it
+  // ties every row already on it.
+  const places: (number | null)[] = []
+  let groupStart = 0
+  standings.forEach((row, i) => {
+    const tiesGroup =
+      i > 0 &&
+      standings
+        .slice(groupStart, i)
+        .every((a) => compareMexicano({ a, b: row, h2h: headToHead }) === 0)
+    if (!tiesGroup) groupStart = i
+    places.push(row.average == null ? null : groupStart + 1)
+  })
+  return places
+}
+
+/** Mexicano standings (C-14) with each row's shown place (`sharedPlace`). */
+export function placedMexicanoStandings({
+  tournamentId,
+  matches,
+  playerIds = null,
+}: {
+  tournamentId: string | number
+  matches: readonly MatchForStandings[]
+  playerIds?: readonly (string | number)[] | null
+}): (MexicanoStanding & { place: number | null })[] {
+  const { standings, headToHead } = rankMexicano({ tournamentId, matches, playerIds })
+  const places = sharedPlace({ standings, headToHead })
+  return standings.map((row, i) => ({ ...row, place: places[i] }))
 }
 
 // Unplayed last; then average, win share, and the head-to-head balance of b

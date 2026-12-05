@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { mkMatch, mkRegistration } from '../../test/factories'
-import { eventStandings, placingIn, standingsSeedIds, winnersOf } from './eventStandings'
+import { sharedPlace } from '../../lib/standings'
+import {
+  eventStandings,
+  placingIn,
+  standingsSeedIds,
+  winnersOf,
+  withPlayers,
+} from './eventStandings'
 
 describe('standingsSeedIds', () => {
   it('lists the registered players, not a no-show, the waitlist or cancels (EV-D13)', () => {
@@ -149,5 +156,36 @@ describe('shared places on a Mexicano (EV-D21, C-14)', () => {
       registrations: regs,
     })
     expect(americano.map((s) => s.place)).toEqual([1, 2, 3, 4, 5, 6])
+  })
+})
+
+describe('shared places: review fixes', () => {
+  it('keeps a player off a place shared with someone who beat them (head to head)', () => {
+    // Same average and win share; a beat c, and b never met either.
+    const row = (id: string) => ({
+      id,
+      played: 2,
+      won: 1,
+      lost: 1,
+      pointsFor: 24,
+      pointsAgainst: 24,
+      points: 24,
+      average: 12,
+      winShare: 0.5,
+    })
+    const standings = [row('a'), row('b'), row('c')]
+    expect(sharedPlace({ standings, headToHead: { 'a:c': 1, 'c:a': -1 } })).toEqual([1, 1, 3])
+  })
+
+  it('closes up the places behind a deleted account, keeping a tie shared', () => {
+    const rows = [
+      { id: 'gone', place: 1 },
+      { id: 'b', place: 2 },
+      { id: 'c', place: 2 },
+      { id: 'd', place: 4 },
+      { id: 'e', place: null },
+    ].map((r) => ({ ...r, played: 1, won: 0, lost: 0, pointsFor: 0, pointsAgainst: 0, points: 0 }))
+    const players = ['b', 'c', 'd', 'e'].map((id) => ({ id }))
+    expect(withPlayers({ standings: rows, players }).map((r) => r.place)).toEqual([1, 1, 3, null])
   })
 })

@@ -1,9 +1,7 @@
 import type { NormalisedRegistration } from '../../lib/normalise'
 import {
-  computeMexicanoStandings,
   computeTournamentStandings,
-  mexicanoHeadToHead,
-  sharedPlace,
+  placedMexicanoStandings,
   type MatchForStandings,
   type MexicanoStanding,
   type PlayerRank,
@@ -54,14 +52,8 @@ export function eventStandings({
   registrations: readonly SeedRegistration[]
 }): EventStanding[] {
   const playerIds = standingsSeedIds({ registrations })
-  if (ranksByAverage({ format })) {
-    const standings = computeMexicanoStandings({ tournamentId, matches, playerIds })
-    const headToHead = mexicanoHeadToHead({
-      matches: matches.filter((m) => String(m.tournamentId) === String(tournamentId)),
-    })
-    const places = sharedPlace({ standings, headToHead })
-    return standings.map((row, i) => ({ ...row, place: places[i] }))
-  }
+  if (ranksByAverage({ format }))
+    return placedMexicanoStandings({ tournamentId, matches, playerIds })
   return computeTournamentStandings(tournamentId, [...matches], playerIds).map((row, i) => ({
     ...row,
     place: i + 1,
@@ -91,7 +83,8 @@ export function winnersOf<R extends EventStanding>({
 
 /**
  * Joins each row to its player. A row whose player isn't in `players` (a
- * deleted account) is left out, as the ranking screens always have.
+ * deleted account) is left out, as the ranking screens always have, and the
+ * places close up behind it.
  */
 export function withPlayers<P extends { id: string | number }>({
   standings,
@@ -101,8 +94,19 @@ export function withPlayers<P extends { id: string | number }>({
   players: readonly P[]
 }): (EventStanding & { player: P })[] {
   const byId = new Map(players.map((p) => [String(p.id), p]))
-  return standings.flatMap((s) => {
+  const kept = standings.flatMap((s) => {
     const player = byId.get(s.id)
     return player ? [{ ...s, player }] : []
   })
+  return kept.map((s) => ({ ...s, place: closedUpPlace({ place: s.place, kept }) }))
 }
+
+// One more than the kept rows placed strictly above: a tie stays shared.
+const closedUpPlace = ({
+  place,
+  kept,
+}: {
+  place: number | null
+  kept: readonly EventStanding[]
+}): number | null =>
+  place == null ? null : 1 + kept.filter((k) => k.place != null && k.place < place).length

@@ -286,7 +286,7 @@ export default function PastEventResults({ tournaments, onNavigate }: PastEventR
                         places={podiumPlaces({
                           standings: rankings,
                           byAverage,
-                          nameOf: (s) => dbDn(s.player.name),
+                          nameOf: ({ row }) => dbDn(row.player.name),
                         })}
                       />
                     )}
@@ -340,7 +340,7 @@ export default function PastEventResults({ tournaments, onNavigate }: PastEventR
                                   {s.pointsFor}-{s.pointsAgainst}
                                 </td>
                                 <td className="text-center py-1.5 font-bold text-lob-teal">
-                                  {column.value(s)}
+                                  {column.value({ row: s })}
                                 </td>
                               </tr>
                             ))}
