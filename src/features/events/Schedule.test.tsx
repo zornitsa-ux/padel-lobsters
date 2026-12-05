@@ -425,4 +425,33 @@ describe('Schedule — the Mexicano draw (EV16)', () => {
       players.splice(8)
     }
   })
+
+  it('waits for the learned ratings before drawing (G7)', () => {
+    mockUseMmRatings.mockReturnValue({ data: undefined, isError: false })
+    renderSchedule(mexicano)
+
+    expect(screen.getByRole('button', { name: 'Draw round 1' })).toHaveProperty('disabled', true)
+    expect(screen.getByText('Loading levels…')).toBeTruthy()
+  })
+
+  it('says so when the learned ratings fail to load (G7)', () => {
+    mockUseMmRatings.mockReturnValue({ data: undefined, isError: true })
+    renderSchedule(mexicano)
+
+    expect(screen.getByText('Could not load the draw. Refresh and try again.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /draw round/i })).toBeNull()
+  })
+
+  it('raises no false error after a swap when someone registered is ticked out (G4)', () => {
+    renderSchedule(mexicano)
+    fireEvent.click(screen.getByRole('button', { name: 'Player 0' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Draw round 1' }))
+    fireEvent.click(screen.getByText('↔️ Swap players'))
+    const [first, second] = screen.getAllByText(/^Player \d\.$/)
+    fireEvent.click(first)
+    fireEvent.click(second)
+
+    expect(screen.queryByText(/not scheduled this round/)).toBeNull()
+    expect(screen.queryByText(/Non-registered/)).toBeNull()
+  })
 })

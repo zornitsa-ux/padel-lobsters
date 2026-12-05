@@ -9,12 +9,13 @@ import { toPlayerInput, type MmRating } from '../../matchmaking/generateSchedule
 import type { NormalisedMatch } from '../matchQueries'
 import type { NormalisedRegistration } from '../registrationQueries'
 import type { Player } from '../../../lib/normalise'
-import { drawRound, drawSeed, type MexicanoDraw } from './drawRound'
+import { courtNames, courtsFor, drawRound, drawSeed, type MexicanoDraw } from './drawRound'
 import { nextDraw, type NextDraw } from './nextDraw'
 import { useMexicanoRuns } from './useMexicanoRounds'
 
 // Matches and registrations are undefined until loaded: the roster is seeded
-// once, so it waits for them (#255).
+// once, so it waits for them (#255). The draw waits for the learned ratings
+// too, or round 1 would be ordered by Playtomic level alone (EV-D16).
 type Props = {
   tournamentId: string
   numCourts: number
@@ -64,7 +65,7 @@ function DrawRoster({
   const [inIds, setInIds] = useState(() => new Set(next.defaultIn))
   const playerById = useMemo(() => new Map(players.map((p) => [String(p.id), p])), [players])
   const ticked = next.candidates.filter((id) => inIds.has(id))
-  const courtsUsed = Math.min(numCourts, Math.floor(ticked.length / 4))
+  const courtsUsed = courtsFor({ courts: numCourts, playersIn: ticked.length })
   const sitting = ticked.length - courtsUsed * 4
 
   const toggle = (id: string) =>
@@ -80,7 +81,7 @@ function DrawRoster({
       drawRound({
         round: next.round,
         inPlayerIds: ticked,
-        courts: Array.from({ length: numCourts }, (_, i) => String(i + 1)),
+        courts: courtNames({ courts: numCourts }),
         levels: levelsFor({ ids: ticked, playerById, mmRatings }),
         standings: computeMexicanoStandings({ tournamentId, matches: eventMatches }),
         headToHead: mexicanoHeadToHead({ matches: eventMatches }),
@@ -91,11 +92,13 @@ function DrawRoster({
     )
   }
 
-  const blocked = next.lastRoundUnscored
-    ? `Score every match of round ${next.round - 1} first.`
-    : ticked.length < 4
-      ? 'Tick at least four players.'
-      : null
+  const blocked = !mmRatings
+    ? 'Loading levels…'
+    : next.lastRoundUnscored
+      ? `Score every match of round ${next.round - 1} first.`
+      : ticked.length < 4
+        ? 'Tick at least four players.'
+        : null
 
   return (
     <div className="card space-y-3">

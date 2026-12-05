@@ -53,7 +53,7 @@ import type { NormalisedRegistration } from './registrationQueries'
 import { RefusalError } from '../../lib/rpcRefusal'
 import MexicanoDrawPanel from './mexicano/MexicanoDrawPanel'
 import { useSaveMexicanoRound } from './mexicano/useMexicanoRounds'
-import { drawFromRound, roundFromDraw } from './mexicano/drawPreview'
+import { drawFromRound, drawRoster, roundFromDraw } from './mexicano/drawPreview'
 import type { MexicanoDraw } from './mexicano/drawRound'
 
 // A player slot the admin has tapped first in swap mode.
@@ -122,7 +122,8 @@ export default function Schedule({
     }
     const swapped = swapInRounds({ rounds: generated, from: swapFirst, to: slot })
     const next = drawn ? swapped : withTeamLevels({ rounds: swapped, slots: [swapFirst, slot] })
-    const allWarnings = validateSchedule(next, registeredPlayers, scheduleGenderMode)
+    const roster = drawn ? drawRoster({ draw: drawn, playerById }) : registeredPlayers
+    const allWarnings = validateSchedule(next, roster, scheduleGenderMode)
     setScheduleWarnings(allWarnings)
     setSwapWarnings(allWarnings.filter((w) => w.severity === 'error').map((w) => w.message))
     setGenerated(next)
@@ -181,7 +182,8 @@ export default function Schedule({
   // The learned prior comes from the admin-only RPC, not the roster: mm_* is
   // excluded from players_public (DESIGN §5), so reading it off `players` would
   // always be null and every event would re-seed from playtomic_level.
-  const { data: mmRatings } = useMmRatings({ enabled: useV2Matcher })
+  const mmRatingsQuery = useMmRatings({ enabled: useV2Matcher })
+  const mmRatings = mmRatingsQuery.data
   const v2Roster = useMemo(
     () =>
       registeredPlayers.map((p) => {
@@ -391,7 +393,9 @@ export default function Schedule({
             numCourts={numCourts}
             matches={matchesData}
             registrations={registrationsData}
-            loadFailed={matchesQuery.isError || registrationsQuery.isError}
+            loadFailed={
+              matchesQuery.isError || registrationsQuery.isError || mmRatingsQuery.isError
+            }
             players={players}
             mmRatings={mmRatings}
             onDraw={handleDrawn}

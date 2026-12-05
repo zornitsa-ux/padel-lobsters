@@ -309,3 +309,15 @@ streak; a night as a member sub counts. The same rule as EV-D22 (C-15).
 
 **Why:** the streak rewards turning up. Registering and not coming isn't
 turning up, and stepping in for someone is.
+
+## EV-D24 Mexicano: left out of round 1 is a no-show (2026-12-05)
+
+**Decision (Jon):** saving round 1 of a Mexicano marks every registered
+player (an active spot, not the waitlist) left out of its list as a no-show
+(`no_show_at`). Round 1 only: someone unticked in a later round has played
+and stays in. Ticked back in later, they take part through their matches.
+
+**Why:** round 1 is drawn when the night starts, so a registered player not
+in it didn't come. Without the mark they counted as taking part (raffle,
+Oscars, streak) and showed last in the standings, and from the lock no
+cancel is left to fix it (EV-D12).

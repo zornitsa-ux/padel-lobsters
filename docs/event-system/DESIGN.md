@@ -288,11 +288,15 @@ round changes only by Replace (§8). Nobody redraws.
     Replace took out of the last round is swapped for whoever took their
     place.
   - The organizer unticks anyone who has gone, and can tick back anyone
-    registered or in the event's matches. Nobody else joins here: a newcomer
-    comes in by Replace (§8).
+    registered or in the event's matches. Nobody else joins here. A newcomer
+    comes in only by Replace (§8), into a drawn round not yet scored: **limit**
+    (Jon, 5 Dec), a newcomer can't join between rounds.
+  - **Saving round 1 marks a no-show** everyone registered left out of its
+    list (EV-D24). Later rounds mark nobody: someone unticked then has played.
 - **The draw** (C-11), shown before it is saved:
   - Courts used: the event's courts, at most one per four players in.
-  - Sit-outs: the players to sit are those who have sat least. Nobody sits
+  - Sit-outs: the players to sit are those who have sat least. A sitter
+    brought in by Replace in that round didn't sit. Nobody sits
     two rounds running when that can be avoided. Ties are broken by a seeded
     shuffle, and the seed is recorded with the draw (EV-D17).
   - Order: round 1 by level, the level the Americano matchmaker uses
@@ -305,12 +309,17 @@ round changes only by Replace (§8). Nobody redraws.
 - **Swaps before saving.** The organizer can swap two players in the unsaved
   draw, a sitter included, using the swap mode the Schedule tab already has
   for a generated schedule (tap one player, then another; `validateSchedule`
-  warns of a player twice in the round). Then Save. What's saved is the draw
+  warns of a player twice in the round, checked against the draw's list of
+  who's in, not the registrations). Then Save. What's saved is the draw
   after swaps: the server works out who sat from it (C-13).
 - **Save writes only the new round** (C-13): its matches and its run, in one
   transaction. Nothing else in the schedule moves: not `saveMatches`'
   delete-and-rewrite, and the "Edit existing schedule" path is not offered.
   Round N+1 can be drawn once every match of round N is scored.
+- **The draw waits for the learned ratings** (EV-D16) and says so if they
+  fail to load.
+- **Limits (Jon, 5 Dec):** a sub can't be replaced (§8); rounds can still be
+  drawn after the event is finished.
 - **Players** see their next match once it's drawn. Between rounds, the You
   tab and the next-match card say the next round isn't drawn yet. A player
   sitting out sees that they sit this round.
