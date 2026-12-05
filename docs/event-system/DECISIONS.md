@@ -268,7 +268,9 @@ matches, so totals would reward staying on court rather than playing well.
 ## EV-D19 Mexicano in player stats: results only, for now (2026-12-01)
 
 **Decision (Jon):** a Mexicano match counts in player stats as played, won
-or lost. Its points stay out of point totals and averages.
+or lost. Its points stay out of point totals and averages. A match of an
+event not in the loaded list adds no points either, since it could be a
+Mexicano.
 
 **Why:** a match to 24 and an Americano match to a time limit score on
 different scales, so mixing their points would skew averages. A stopgap:

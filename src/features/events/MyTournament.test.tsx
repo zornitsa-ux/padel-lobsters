@@ -504,3 +504,52 @@ describe('MyTournament — results embargo (D-029)', () => {
     expect(screen.getByText(/your final placing/i)).not.toBeNull()
   })
 })
+
+describe('MyTournament — a Mexicano placing (G8)', () => {
+  const fourRegistered = () =>
+    ['p1', 'p2', 'p3', 'p4'].map((playerId) =>
+      mkRegistration({ id: `r-${playerId}`, playerId, status: 'registered' }),
+    )
+  const roundOne = () => [
+    mkMatch({
+      id: 'm1',
+      round: 1,
+      team1Ids: ['p1', 'p2'],
+      team2Ids: ['p3', 'p4'],
+      completed: true,
+      score1: 16,
+      score2: 8,
+    }),
+  ]
+
+  it('shows the placing so far during the night', () => {
+    registrations = fourRegistered()
+    matches = roundOne()
+    mockPhase = 'live'
+
+    renderMyTournament({ format: 'mexicano', date: '2099-01-01', time: '19:00' })
+
+    expect(screen.getByText('Your placing so far')).not.toBeNull()
+    expect(screen.queryByText(/final placing/i)).toBeNull()
+  })
+
+  it('calls it final once the event is finished', () => {
+    registrations = fourRegistered()
+    matches = roundOne()
+    mockPhase = 'revealed'
+
+    renderMyTournament({ format: 'mexicano', date: '2026-01-10', time: '19:00' })
+
+    expect(screen.getByText('Your final placing this event')).not.toBeNull()
+  })
+
+  it('shows no placing during an Americano', () => {
+    registrations = fourRegistered()
+    matches = roundOne()
+    mockPhase = 'live'
+
+    renderMyTournament({ format: 'lobster_matching', date: '2099-01-01', time: '19:00' })
+
+    expect(screen.queryByText(/placing/i)).toBeNull()
+  })
+})

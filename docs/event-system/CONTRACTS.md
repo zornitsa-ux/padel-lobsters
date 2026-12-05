@@ -266,9 +266,9 @@ export function eventStandings({ tournamentId, matches, registrations }): Player
 `src/features/events/eventStandings.ts`. Seeds the registered players who
 aren't no-shows (`standingsSeedIds`, EV-D13), adds whoever is in the event's
 scored matches, and sorts by points, then wins, then head to head
-(`computeTournamentStandings`). Every event screen that ranks an event reads
-it: Scores, Past events, the Home winner and the You tab's placing
-(`placingIn`). The Lobster Review still ranks from the matches alone (#245).
+(`computeTournamentStandings`); a Mexicano by C-14. Every event screen that
+ranks an event reads it: Scores, Past events, the Home winner and the You
+tab's placing (`placingIn`, by the row's `place`, C-14). The Lobster Review still ranks from the matches alone (#245).
 
 ## C-9 The lock
 
@@ -364,6 +364,7 @@ export const recordsMatches // play is 'rounds_drawn_up_front' or 'drawn_each_ro
 export const drawsEachRound: ({ format }) => boolean // play === 'drawn_each_round'
 export const maxMatchTotal: ({ format }) => number | null // 24 for points_to_24, else null
 export const ranksByAverage: ({ format }) => boolean // scoring === 'points_to_24'
+export const addsMatchPointsToStats: ({ format }) => boolean // scoring === 'points_per_match'
 ```
 
 - `EventPreset` widens: `play` adds `'drawn_each_round'`, `scoring` adds
@@ -374,6 +375,9 @@ export const ranksByAverage: ({ format }) => boolean // scoring === 'points_to_2
 - `showsStandingsLive: ({ format }) => boolean` (`standingsShown === 'live'`)
   opens the Results tab from the first scored match (`anyResultsRevealed` /
   `visibleEventTabs`).
+- `addsMatchPointsToStats` says whether a match's points add up in player
+  stats (`playerStats.ts`, EV-D19). A match of an event not in the loaded
+  list adds no points, since it could be a Mexicano.
 - `FORMAT_OPTIONS` (`eventFormat.ts`) leaves Mexicano out until EV16 adds
   it: the preset exists before the draw does.
 - **Database:** `tournaments_format_check` allows `mexicano`;
@@ -470,6 +474,19 @@ gives the head-to-head balances it sorts by, which the draw reads too
 (C-11). `eventStandings` picks the function by preset (`ranksByAverage`), so every screen that shows the ranking
 (Scores, Past events, the Home winner, the You tab's placing) ranks a Mexicano
 the same way.
+
+- **Shown place** (EV-D21): every `eventStandings` row has `place`.
+  `sharedPlace({ standings, headToHead })` gives a Mexicano's
+  (`placedMexicanoStandings`): players still tied after head to head share
+  one (1, 1, 3), and a player with no scored match has none (null): last and
+  unnumbered. Head to head isn't transitive, so a row shares a place only
+  when it ties every row on it. An Americano numbers straight down.
+  `withPlayers` closes the places up behind a deleted account it leaves out. `placingIn` reads `place` (no place, no placing), the tables number
+  by it, the podium leaves an unplaced row off and gives a tie the same
+  medal, and the Home banner names everyone on first (`winnersOf`).
+- **Shown value:** `rankingColumn({ byAverage })` (`rankingColumn.ts`): "Avg"
+  and the average to one decimal for a Mexicano, else "Pts" and the total.
+  Scores and Past events read it, the podium too.
 
 ## C-15 Who took part (EV-D22, EV-D23)
 

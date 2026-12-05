@@ -15,7 +15,8 @@ import { groupOscarResultsByCategory } from '../oscars/oscarResults'
 import { useOscarResultsFor } from '../oscars/useOscarResultsFor'
 import { resultsWithheld } from '../events/resultsPhase'
 import { isKingOfTheCourt } from '../events/eventFormat'
-import { ranksEntries } from '../events/presets'
+import { drawsEachRound, ranksByAverage, ranksEntries } from '../events/presets'
+import { podiumPlaces, rankingColumn } from '../events/rankingColumn'
 import { useTeamResultsByEvent } from '../events/kingOfCourt/useTeamResultsByEvent'
 import { teamResultLabel } from '../events/kingOfCourt/kotcPlayer'
 import { toCourts } from '../events/kingOfCourt/kotcInputs'
@@ -130,10 +131,13 @@ export default function PastEventResults({ tournaments, onNavigate }: PastEventR
           }),
           players,
         })
-        const top3 = rankings.slice(0, 3)
+        const byAverage = ranksByAverage(t)
+        const column = rankingColumn({ byAverage })
 
-        // Derive category pill from gender mode + registered roster
+        // Derive category pill from gender mode + registered roster. A Mexicano
+        // draws each round by standings, not by gender, so it has none.
         const tCategory: 'mixed' | 'ladies' | 'mens' | 'same' | null = (() => {
+          if (drawsEachRound(t)) return null
           if (t.genderMode === 'mixed') return 'mixed'
           if (t.genderMode === 'same_gender') {
             const genders = new Set(
@@ -279,7 +283,11 @@ export default function PastEventResults({ tournaments, onNavigate }: PastEventR
                     {/* Podium */}
                     {!withheld && (
                       <Podium
-                        places={top3.map((s) => ({ name: dbDn(s.player.name), points: s.points }))}
+                        places={podiumPlaces({
+                          standings: rankings,
+                          byAverage,
+                          nameOf: ({ row }) => dbDn(row.player.name),
+                        })}
                       />
                     )}
 
@@ -310,14 +318,16 @@ export default function PastEventResults({ tournaments, onNavigate }: PastEventR
                               <th className="text-center pb-1.5">W</th>
                               <th className="text-center pb-1.5">L</th>
                               <th className="text-center pb-1.5">+/-</th>
-                              <th className="text-center pb-1.5 text-lob-slate font-bold">Pts</th>
+                              <th className="text-center pb-1.5 text-lob-slate font-bold">
+                                {column.column}
+                              </th>
                             </tr>
                           </thead>
                           <tbody>
-                            {rankings.map((s, i) => (
+                            {rankings.map((s) => (
                               <tr key={s.player.id} className="border-b border-lob-line">
                                 <td className="py-1.5 pl-1 text-lob-muted-light font-bold">
-                                  {i + 1}
+                                  {s.place}
                                 </td>
                                 <td className="py-1.5 font-medium text-sm">
                                   {dbDn(s.player.name)}
@@ -330,7 +340,7 @@ export default function PastEventResults({ tournaments, onNavigate }: PastEventR
                                   {s.pointsFor}-{s.pointsAgainst}
                                 </td>
                                 <td className="text-center py-1.5 font-bold text-lob-teal">
-                                  {s.points}
+                                  {column.value({ row: s })}
                                 </td>
                               </tr>
                             ))}

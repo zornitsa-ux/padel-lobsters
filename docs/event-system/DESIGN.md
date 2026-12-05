@@ -323,6 +323,11 @@ round changes only by Replace (§8). Nobody redraws.
 - **Standings are live** for everyone, from the first scored match: no
   reveal. They rank by average points per match, then win share (wins over
   matches played, a 12–12 draw counting half), then head to head (EV-D18).
+  Every screen shows the average ("Avg"), Past events included.
+- **The You tab** shows a player's placing during the night too, as "Your
+  placing so far", and "Your final placing this event" once finished.
+  Finished is the clock (EV-D1). **Limit:** a night that runs past its
+  scheduled end says "final" between rounds, before the last round is drawn.
 - **No player is lost between rounds.** A player who leaves keeps their
   matches and their place in the standings.
 - **Ratings are off.** A Mexicano is not a rated event, so it doesn't count
@@ -348,7 +353,7 @@ round changes only by Replace (§8). Nobody redraws.
 - **Run of show** (Oscars, raffle) from `live`, since a Mexicano is never
   `sealed`.
 - **Oscars and the raffle** as for an Americano. Gender mode isn't asked: the
-  draw doesn't read it.
+  draw doesn't read it, and Past events shows no gender pill for it.
 
 ### Gaps in the standings (Jon, 1 Dec: EV-D20, EV-D21)
 

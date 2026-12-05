@@ -2,7 +2,7 @@ import React from 'react'
 import { resultsWithheld } from '../events/resultsPhase'
 import { isKingOfTheCourt } from '../events/eventFormat'
 import { ranksEntries } from '../events/presets'
-import { eventStandings } from '../events/eventStandings'
+import { eventStandings, winnersOf, withPlayers } from '../events/eventStandings'
 import { eventClimbers, eventWinner, teamResultLabel } from '../events/kingOfCourt/kotcPlayer'
 import type { TeamResultsByEvent } from '../events/kingOfCourt/kotcPlayer'
 import BiggestClimberLine from '../events/kingOfCourt/BiggestClimberLine'
@@ -88,14 +88,19 @@ export default function RecentlyCompletedBanners<T extends CompletedTournament>(
         // players already saw their own match scores live, so only the final
         // "who won" line is withheld here.
         const withheld = resultsWithheld({ tournament: t, isAdmin })
-        const [first] = eventStandings({
-          tournamentId: t.id,
-          format: t.format,
-          matches: getTournamentMatches(t.id),
-          registrations: getTournamentRegistrations(t.id),
+        // A shared first place names everyone on it (C-14); a winner whose
+        // account is gone is left out rather than replaced by the runner-up.
+        const winners = withPlayers({
+          standings: winnersOf({
+            standings: eventStandings({
+              tournamentId: t.id,
+              format: t.format,
+              matches: getTournamentMatches(t.id),
+              registrations: getTournamentRegistrations(t.id),
+            }),
+          }),
+          players,
         })
-        // No winner line, rather than the runner-up, if the winner isn't in the list.
-        const winner = first && players.find((p) => String(p.id) === first.id)
 
         return (
           <CompletedBanner
@@ -104,9 +109,12 @@ export default function RecentlyCompletedBanners<T extends CompletedTournament>(
             line={
               withheld
                 ? 'Results pending — check back soon!'
-                : winner && (
+                : winners.length > 0 && (
                     <>
-                      🥇 Winner: <span className="font-bold">{winner.name}</span>
+                      🥇 {winners.length > 1 ? 'Winners' : 'Winner'}:{' '}
+                      <span className="font-bold">
+                        {winners.map((w) => w.player.name).join(' & ')}
+                      </span>
                     </>
                   )
             }

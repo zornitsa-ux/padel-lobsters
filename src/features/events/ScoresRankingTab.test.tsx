@@ -16,6 +16,7 @@ const standings = [
     pointsFor: 80,
     pointsAgainst: 60,
     points: 3,
+    place: 1,
   },
 ]
 const matches = [mkMatch({ id: 'm1', completed: true, score1: 21, score2: 15 })]
