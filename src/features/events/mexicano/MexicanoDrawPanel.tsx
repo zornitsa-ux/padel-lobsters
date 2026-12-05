@@ -13,11 +13,14 @@ import { drawRound, drawSeed, type MexicanoDraw } from './drawRound'
 import { nextDraw, type NextDraw } from './nextDraw'
 import { useMexicanoRuns } from './useMexicanoRounds'
 
+// Matches and registrations are undefined until loaded: the roster is seeded
+// once, so it waits for them (#255).
 type Props = {
   tournamentId: string
   numCourts: number
-  matches: readonly NormalisedMatch[]
-  registrations: readonly NormalisedRegistration[]
+  matches: readonly NormalisedMatch[] | undefined
+  registrations: readonly NormalisedRegistration[] | undefined
+  loadFailed: boolean
   players: readonly Player[]
   mmRatings: Record<string, MmRating> | undefined
   onDraw: (draw: MexicanoDraw) => void
@@ -28,21 +31,22 @@ export default function MexicanoDrawPanel(props: Props) {
   const { tournamentId, matches, registrations } = props
   const runs = useMexicanoRuns({ tournamentId, enabled: true })
   const next = useMemo(
-    () => (runs.data ? nextDraw({ runs: runs.data, matches, registrations }) : null),
+    () =>
+      runs.data && matches && registrations
+        ? nextDraw({ runs: runs.data, matches, registrations })
+        : null,
     [runs.data, matches, registrations],
   )
-  if (runs.isError) {
-    return (
-      <AlertBox variant="error">
-        Could not load the rounds drawn so far. Refresh and try again.
-      </AlertBox>
-    )
+  if (runs.isError || props.loadFailed) {
+    return <AlertBox variant="error">Could not load the draw. Refresh and try again.</AlertBox>
   }
   if (!next) return <Spinner size="inline" />
   // Matches and runs refetch apart after a save: the list starts again once
   // the last round's run is in.
   const lastRunIn = runs.data?.some((r) => r.round === next.round - 1) ?? false
-  return <DrawRoster key={`${next.round}:${lastRunIn}`} next={next} {...props} />
+  return (
+    <DrawRoster key={`${next.round}:${lastRunIn}`} {...props} next={next} matches={matches ?? []} />
+  )
 }
 
 function DrawRoster({
@@ -53,7 +57,10 @@ function DrawRoster({
   players,
   mmRatings,
   onDraw,
-}: Props & { next: NextDraw }) {
+}: Omit<Props, 'matches' | 'registrations' | 'loadFailed'> & {
+  next: NextDraw
+  matches: readonly NormalisedMatch[]
+}) {
   const [inIds, setInIds] = useState(() => new Set(next.defaultIn))
   const playerById = useMemo(() => new Map(players.map((p) => [String(p.id), p])), [players])
   const ticked = next.candidates.filter((id) => inIds.has(id))
