@@ -8,15 +8,7 @@ memoised per player by its hook.
 
 ```ts
 type EntryResult =
-  | {
-      kind: 'placed'
-      place: number
-      of: number
-      won: number
-      lost: number
-      draws: number
-      games: number | null
-    }
+  | { kind: 'placed'; place: number; of: number; won: number; lost: number; draws: number }
   | { kind: 'played'; won: number; lost: number; draws: number } // W–L 0–0 when no matches are recorded
 
 type EventEntry = {
@@ -26,7 +18,9 @@ type EventEntry = {
   name: string
   presetId: EventPreset['id']
   result: EntryResult
+  games: { for: number; against: number } | null // addsMatchPointsToStats presets only
   playedWith: { playerId: string; as: 'partner' | 'opponent'; matches: number }[]
+  tookPartWith: string[] // the other members who took part (C-3)
 }
 
 type LeagueEntry = {
@@ -62,22 +56,28 @@ type RecordTotals = {
 
 - An event counts when `isEventFinished` and the player is in
   `eventParticipantIds` (C-15).
+- The place is the one Scores shows (`withPlayers` over the whole roster): a
+  deleted account keeps its row, one no longer in the roster closes up.
 - `kind: 'placed'` only when the place is visible to members: standings
   revealed (`resultsSharedAt`) for `revealsStandings` presets, at once for
   live and on-save presets. `place` and `of` come from `placingIn` or the
   saved team placing.
 - `won`, `lost`, `draws` count the player's scored matches (`isMatchScored`)
-  in that event. `games` is the point difference, set only where
-  `addsMatchPointsToStats`.
-- `playedWith` leaves out guests and non-selectable players.
+  in that event (scores read as the standings read them). `games` (points for and against) is set wherever
+  `addsMatchPointsToStats`, whether or not the place shows, so totals can add
+  it up.
+- `playedWith` and `tookPartWith` leave out guests and non-selectable players.
 - `seasonSummary({ record, year })` filters `events` by date and recomputes
-  `RecordTotals`.
-- The league is read separately: `fetchLeagueTeamsForPlayer({ playerId })`
-  reads `league_teams` where `player1_id` or `player2_id` is the player, for
-  leagues past `draft`, then those leagues' matches.
-  `playerLeagueRecord({ teams, matches, playerId })` returns `LeagueEntry[]`.
-  W–L counts every played stage; `getTeamRecord` (group stage only) isn't
-  used for it.
+  `RecordTotals` (`recordTotals`).
+- The league lives in `leagueRecord.ts` and is read separately:
+  `fetchLeagueTeamsForPlayer({ playerId })` (`leagueRecordQueries.ts`) reads
+  `league_teams` where `player1_id` or `player2_id` is the player, for
+  leagues past `draft`, then those leagues' rows, every team and every match
+  (the group place needs the whole group): `{ leagues, teams, matches }`.
+  `playerLeagueRecord({ leagues, teams, matches, playerId })` returns
+  `LeagueEntry[]`, newest season first. W–L counts every played stage, not a
+  bye; `getTeamRecord` (group stage only) isn't used for it. `groupPlace` is
+  null until a group match is played.
 
 ## C-2 What other members see
 
@@ -108,7 +108,7 @@ type PublicEntry = {
 ## C-3 You and them
 
 ```ts
-export function sharedWith({ viewerId, otherId, record, upcoming, leagues }): {
+export function sharedWith({ otherId, record, upcoming, leagues }): {
   events: number
   asPartner: number // matches
   asOpponent: number // matches
@@ -118,8 +118,12 @@ export function sharedWith({ viewerId, otherId, record, upcoming, leagues }): {
 } | null // null when nothing is shared
 ```
 
-Built from the viewer's own record (C-1), their upcoming registrations and
-their league entries. `played together` counts on Community use `events`.
+Built from the viewer's own record (C-1), their upcoming events
+(`registeredUpcoming({ playerId, tournaments, registrations, now })`: not
+finished, the viewer registered, with who else is registered) and their
+league entries. `events` counts events both took part in (`tookPartWith`),
+whether or not they shared a match. `played together` counts on Community use
+`events`.
 
 ## C-4 Partner and opponent records
 
@@ -132,6 +136,8 @@ export function partnerRecords({ stats, players }): {
 
 - Built on `buildPlayerStats` (`partners`, `h2h`): no second tally.
   `buildPlayerStats` counts `isMatchScored` matches (PLAN, PF3 notes).
+  The caller passes it only the matches of finished events, so the lists add
+  up to the event entries (C-1) during a live event too.
 - Sorted by matches, then won. Non-selectable players left out.
 - Rendered only on `/account/profile`.
 

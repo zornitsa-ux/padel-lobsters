@@ -64,7 +64,8 @@ export function computeTournamentStandings(
     })
 }
 
-const scoreOf = (v: string | number | null | undefined) => parseInt(String(v)) || 0
+/** A stored score as the standings read it: text allowed, anything unreadable is 0. */
+export const scoreOf = (v: string | number | null | undefined) => parseInt(String(v)) || 0
 
 const scoredIn = ({
   tournamentId,
