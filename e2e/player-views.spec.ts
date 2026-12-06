@@ -119,11 +119,19 @@ test.describe('player', () => {
     await expect(page.getByRole('heading', { name: /^Players \(\d+\)$/ })).toBeVisible()
     await expect(page.getByText(ADMIN.name.split(' ')[0], { exact: true })).toBeVisible()
 
+    // Your own id goes to your profile.
     await page.goto(`/community/${PLAYER.id}`)
+    await expect(page).toHaveURL(/\/account\/profile$/)
+    await expect(page.getByRole('heading', { name: 'Your profile' })).toBeVisible()
     await expect(page.getByText(PLAYER.name)).toBeVisible()
     // The run-of-show spec adds a finished event for this player, so no counts.
-    await expect(page.getByText(/\d+ played · \d+W \d+L/)).toBeVisible()
-    await expect(page.getByRole('button', { name: opener.name })).toBeVisible()
+    await expect(page.getByText(opener.name).first()).toBeVisible()
+
+    // Someone else's profile: a recent record, no partner or opponent lists.
+    await page.goto(`/community/${SEED_PLAYERS.lena.id}`)
+    await expect(page.getByText(SEED_PLAYERS.lena.name)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Last 3 months' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Partners' })).toBeHidden()
   })
 
   test('Shop lists the items', async ({ page }) => {

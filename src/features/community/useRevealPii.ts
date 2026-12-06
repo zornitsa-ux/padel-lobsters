@@ -4,7 +4,7 @@ import type { PlayerPii } from '../players/playerQueries'
 import type { CommunityPlayer } from './playersSelectors'
 
 // Shared state machine behind every "reveal this player's contact details"
-// control (PlayerProfile today).
+// control (PlayerAdminSection today).
 // Nothing is fetched until `reveal()` is called — mounting a component that
 // uses this hook costs zero PII reads. Each surface owns its own markup
 // (a block, an inline chip, a per-row icon); this only owns

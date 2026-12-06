@@ -1,20 +1,15 @@
 import { useMemo, useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import { User, UserX } from 'lucide-react'
 import { useApp } from '../../context/useApp'
 import { usePlayers, usePlayerActions } from '../players/usePlayers'
-import { useTournaments } from '../events/useTournaments'
-import { useAllMatches } from '../events/useMatches'
-import { useAllRegistrations } from '../events/useRegistrations'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { AlertBox } from '../../components/ui/AlertBox'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Spinner } from '../../components/ui/Spinner'
-import Avatar from '../../components/ui/Avatar'
-import { FlagImg } from '../../components/ui/CountryPicker'
-import PlayerProfile from './PlayerProfile'
+import PlayerAdminSection from './PlayerAdminSection'
 import PlayerForm from './PlayerForm'
 import InviteSentModal from './InviteSentModal'
-import { LevelBadge } from '../../components/ui/LevelBadge'
 import { usePlayerEditor } from './usePlayerEditor'
 import { useResendInvite } from './useResendInvite'
 import { buildFirstNameCount, getDisplayName } from './playersSelectors'
@@ -22,37 +17,21 @@ import { isGuestPlayer, isSelectablePlayer } from '../players/playerSelectors'
 import type { CommunityPlayer } from './playersSelectors'
 import type { InviteSent } from './InviteSentModal'
 import { describeInviteError } from '../players/inviteErrors'
-import type { EventNavigate } from '../events/eventHelpers'
-import { hasLevel } from '../../lib/level'
 import { firstName } from '../../lib/playerName'
 import AdminDeleteAccount from '../account-deletion/AdminDeleteAccount'
+import { ProfileHeader } from '../profile/ProfileHeader'
+import { OthersRecord, YouAndThem } from '../profile/OthersProfileSections'
+import { OWN_PROFILE_PATH } from '../profile/profilePath'
+import { usePlayerLeagues, usePlayerRecord, useRecordInputs } from '../profile/useProfileRecord'
+import { publicRecord, sharedWith } from '../profile/playerRecord'
 
 const BACK_LINK = { to: '/community', label: 'Community' }
 
+const eventsCount = ({ events }: { events: number }) =>
+  events === 0 ? null : `${events} ${events === 1 ? 'event' : 'events'}`
+
 interface PlayerDetailPageProps {
   playerId: string
-  onNavigate?: EventNavigate
-}
-
-function PlayerHero({ player }: { player: CommunityPlayer }) {
-  return (
-    <div className="card">
-      <div className="flex items-center gap-3">
-        <Avatar player={player} size="xl" />
-        <div className="flex-1 min-w-0">
-          <p className="font-semibold text-lob-dark flex items-center gap-1.5">
-            {player.country && <FlagImg code={player.country} />}
-            <span className="truncate">{player.name}</span>
-          </p>
-          {hasLevel({ level: player.playtomicLevel }) && (
-            <div className="mt-1">
-              <LevelBadge level={player.playtomicLevel} />
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  )
 }
 
 // Not a member: a deleted account under its anonymised name (account-deletion
@@ -68,13 +47,16 @@ function NoProfilePage({ name, title }: { name: string; title: string }) {
   )
 }
 
-export default function PlayerDetailPage({ playerId, onNavigate }: PlayerDetailPageProps) {
+/** Someone else's profile (profile-revamp DESIGN §3). Your own id goes to your profile. */
+export default function PlayerDetailPage({ playerId }: PlayerDetailPageProps) {
   const { session, role, isAdmin } = useApp()
   const { resendInvite } = usePlayerActions({ session, role })
   const { data: players = [], isLoading } = usePlayers()
-  const { data: tournaments = [] } = useTournaments()
-  const { data: matches = [] } = useAllMatches()
-  const { data: registrations = [] } = useAllRegistrations()
+  const ownId = session?.user?.id ?? null
+  const inputs = useRecordInputs()
+  const viewer = usePlayerRecord({ inputs, playerId: ownId })
+  const { leagues, isPending: leaguesPending } = usePlayerLeagues({ playerId: ownId })
+  const { record } = usePlayerRecord({ inputs, playerId })
   const editor = usePlayerEditor({ isAdmin })
   const confirmAndResend = useResendInvite({ resendInvite })
   const [inviteSent, setInviteSent] = useState<InviteSent | null>(null)
@@ -86,12 +68,29 @@ export default function PlayerDetailPage({ playerId, onNavigate }: PlayerDetailP
     [players],
   )
 
-  if (isLoading || !player) {
+  const shared = useMemo(
+    () =>
+      viewer.record
+        ? sharedWith({
+            otherId: playerId,
+            record: viewer.record,
+            upcoming: viewer.upcoming,
+            leagues,
+          })
+        : null,
+    [playerId, viewer, leagues],
+  )
+  const recent = useMemo(() => (record ? publicRecord({ record }) : null), [record])
+
+  if (playerId === ownId) return <Navigate to={OWN_PROFILE_PATH} replace />
+  // Wait for the record too, so the numbers don't change a moment later.
+  const loading = isLoading || inputs.isPending || leaguesPending
+  if (loading || !player) {
     return (
       <div className="-mx-4">
         <PageHeader title="Player" backLink={BACK_LINK} />
         <div className="px-4 pt-4">
-          {isLoading ? (
+          {loading ? (
             <Spinner />
           ) : (
             <EmptyState icon={<User />} title="This player could not be found." />
@@ -138,22 +137,22 @@ export default function PlayerDetailPage({ playerId, onNavigate }: PlayerDetailP
             {visibleError}
           </AlertBox>
         )}
-        <PlayerHero player={player} />
-        <div className="card">
-          <PlayerProfile
-            player={player}
-            matches={matches}
-            tournaments={tournaments}
-            registrations={registrations}
-            isAdmin={isAdmin}
-            onNavigate={onNavigate}
-            onEdit={editor.openEdit}
-            onResendInvite={handleResendInvite}
-          />
-        </div>
-        {isAdmin && player.id !== session?.user?.id && (
-          <AdminDeleteAccount player={{ id: player.id, name: player.name }} />
+        <ProfileHeader
+          player={player}
+          extra={eventsCount({ events: record?.events.length ?? 0 })}
+        />
+        {shared && <YouAndThem shared={shared} />}
+        {recent && <OthersRecord record={recent} />}
+        {isAdmin && (
+          <div className="card">
+            <PlayerAdminSection
+              player={player}
+              onEdit={editor.openEdit}
+              onResendInvite={handleResendInvite}
+            />
+          </div>
         )}
+        {isAdmin && <AdminDeleteAccount player={{ id: player.id, name: player.name }} />}
       </div>
       <InviteSentModal inviteSent={inviteSent} onClose={() => setInviteSent(null)} />
       <PlayerForm {...editor.formProps} />
