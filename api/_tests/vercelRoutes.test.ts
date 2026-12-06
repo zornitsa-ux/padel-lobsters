@@ -4,48 +4,53 @@ import { describe, expect, it } from 'vitest'
 interface Rewrite {
   source: string
   destination: string
-  has?: { type: string; key: string; value: string }[]
+  has?: unknown
+  missing?: unknown
 }
 
-const { rewrites } = JSON.parse(
+const { rewrites, functions } = JSON.parse(
   readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'),
-) as { rewrites: Rewrite[] }
-const crawlerRules = rewrites.filter((r) => r.has?.some((h) => h.key === 'user-agent'))
-const crawlerUa = new RegExp(crawlerRules[0].has![0].value)
+) as { rewrites: Rewrite[]; functions: Record<string, { includeFiles?: string }> }
 
-describe('vercel.json crawler routes', () => {
-  it('covers the event index and info paths, before the app catch-all', () => {
-    expect(crawlerRules.map((r) => r.source)).toEqual(['/events/:id/:tab(info)?'])
-    expect(rewrites.at(-1)?.source).toBe('/((?!api/).*)')
-    expect(rewrites.at(-1)?.destination).toBe('/app.html')
+// The sources as regular expressions, in vercel.json's order (CONTRACTS C-1).
+// Kept by hand: a new source needs its pattern here.
+const PATTERNS: Record<string, RegExp> = {
+  '/events/:id/:tab(info)?': /^\/events\/[^/]+(\/info)?$/,
+  '/((?!api/).*)': /^\/((?!api\/).*)$/,
+}
+
+const destinationFor = (path: string): string | undefined =>
+  rewrites.find((r) => PATTERNS[r.source].test(path))?.destination.split('?')[0]
+
+describe('vercel.json routes', () => {
+  it('has a pattern here for every source', () => {
+    expect(rewrites.map((r) => r.source)).toEqual(Object.keys(PATTERNS))
   })
 
-  it('tells the preview which tab was opened', () => {
-    expect(crawlerRules[0].destination).toBe('/api/event-preview?id=:id&tab=:tab')
+  it('serves the event page to every visitor, not only to crawlers (D-3)', () => {
+    const [event] = rewrites
+    expect(event.destination).toBe('/api/event-preview?id=:id&tab=:tab')
+    expect(event.has).toBeUndefined()
+    expect(event.missing).toBeUndefined()
   })
 
-  it('leaves out search crawlers, which should index the app', () => {
-    expect(
-      crawlerUa.test('Mozilla/5.0 (compatible; Applebot/0.1; +http://www.apple.com/go/applebot)'),
-    ).toBe(false)
+  it.each(['/events/abc', '/events/abc/info'])('sends %s to the event page', (path) => {
+    expect(destinationFor(path)).toBe('/api/event-preview')
   })
 
-  it.each([
-    'WhatsApp/2.23.20.0 A',
-    'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
-    'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)',
-    'TelegramBot (like TwitterBot)',
-    'Twitterbot/1.0',
-  ])('matches the link-preview crawler %s', (ua) => {
-    expect(crawlerUa.test(ua)).toBe(true)
+  it.each(['/home', '/events', '/events/abc/schedule', '/events/abc/join', '/account'])(
+    'sends the app path %s to the app shell',
+    (path) => {
+      expect(destinationFor(path)).toBe('/app.html')
+    },
+  )
+
+  it('leaves /api paths to the functions', () => {
+    expect(destinationFor('/api/event-image')).toBeUndefined()
   })
 
-  it.each([
-    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300.0.0.0',
-    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/440.0]',
-    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',
-  ])('leaves people in in-app and normal browsers on the app: %s', (ua) => {
-    expect(crawlerUa.test(ua)).toBe(false)
+  it('ships the app shell with the event page function', () => {
+    expect(functions['api/event-preview.ts'].includeFiles).toBe('dist/app.html')
   })
 })
 

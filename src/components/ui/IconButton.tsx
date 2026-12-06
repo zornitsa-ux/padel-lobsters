@@ -1,5 +1,5 @@
 import React from 'react'
-import { renderAction, type ActionProps } from './action'
+import { renderAction, type ActionProps } from './action.js'
 
 /**
  * Filled variants sit on a tinted square. `ghost` is a bare muted icon for close, back,

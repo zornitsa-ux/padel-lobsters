@@ -1,5 +1,5 @@
 import React from 'react'
-import { renderAction, type ActionProps } from './action'
+import { renderAction, type ActionProps } from './action.js'
 
 /**
  * `danger` is for the confirming action of a destructive flow (the confirm dialog).
