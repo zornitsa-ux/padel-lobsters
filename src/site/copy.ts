@@ -182,7 +182,7 @@ export const ABOUT: AboutCopy = {
         name: 'Jon',
         country: 'us',
         countryName: 'United States',
-        note: 'tech wizard and everyone’s favorite know-it-all',
+        note: 'tech wizard',
       },
     ],
     contactLead: 'If we can help or be of service, we’d love to hear from you at',
