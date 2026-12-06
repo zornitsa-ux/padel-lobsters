@@ -46,6 +46,16 @@ describe('SignInModal', () => {
     expect(view.container.innerHTML).toBe('')
   })
 
+  it('is a named dialog that takes focus and closes on Escape', () => {
+    const onClose = vi.fn()
+    renderModal({ onClose })
+
+    const dialog = screen.getByRole('dialog', { name: 'Sign in' })
+    expect(dialog.contains(document.activeElement)).toBe(true)
+    fireEvent.keyDown(document.activeElement ?? dialog, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalled()
+  })
+
   it('closes itself once the session has a role', () => {
     mockUseApp.mockReturnValue({ role: 'player' })
     const onClose = vi.fn()
