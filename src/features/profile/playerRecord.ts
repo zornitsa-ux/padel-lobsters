@@ -116,25 +116,30 @@ const gamesOf = ({ sides }: { sides: readonly MatchSide[] }) => ({
   against: sides.reduce((sum, s) => sum + s.theirScore, 0),
 })
 
+// `teamPartners`: a saved team's partners, who count with 0 matches when the
+// format records none (King of the Court).
 const playedWithOf = ({
   sides,
+  teamPartners,
   playerId,
   isMember,
 }: {
   sides: readonly MatchSide[]
+  teamPartners: readonly string[]
   playerId: string
   isMember: (id: string) => boolean
 }): PlayedWith[] => {
   const counts = new Map<string, PlayedWith>()
-  const add = (id: string, as: PlayedWith['as']) => {
+  const add = (id: string, as: PlayedWith['as'], matches: number) => {
     if (id === playerId || !isMember(id)) return
     const key = `${as}:${id}`
     const row = counts.get(key) ?? { playerId: id, as, matches: 0 }
-    counts.set(key, { ...row, matches: row.matches + 1 })
+    counts.set(key, { ...row, matches: row.matches + matches })
   }
+  teamPartners.forEach((id) => add(id, 'partner', 0))
   sides.forEach((s) => {
-    s.mine.forEach((id) => add(id, 'partner'))
-    s.theirs.forEach((id) => add(id, 'opponent'))
+    s.mine.forEach((id) => add(id, 'partner', 1))
+    s.theirs.forEach((id) => add(id, 'opponent', 1))
   })
   return [...counts.values()].sort((a, b) => b.matches - a.matches)
 }
@@ -268,7 +273,14 @@ export function buildPlayerRecord({
         presetId: presetFor(tournament).id,
         result: place ? { kind: 'placed', ...place, ...winLoss } : { kind: 'played', ...winLoss },
         games: addsMatchPointsToStats(tournament) ? gamesOf({ sides }) : null,
-        playedWith: playedWithOf({ sides, playerId, isMember }),
+        playedWith: playedWithOf({
+          sides,
+          teamPartners:
+            teamResults.get(tournament.id)?.find((r) => r.playerIds.includes(playerId))
+              ?.playerIds ?? [],
+          playerId,
+          isMember,
+        }),
         tookPartWith: tookPart.filter((id) => id !== playerId && isMember(id)),
       },
     ]
@@ -290,6 +302,22 @@ export function seasonSummary({
 }): PlayerRecord {
   const events = record.events.filter((e) => e.date.startsWith(`${year}-`))
   return { events, totals: recordTotals({ events }) }
+}
+
+/** The matches of finished events, for `buildPlayerStats` under `partnerRecords` (C-4). */
+export function finishedEventMatches<M extends { tournamentId: string | number }>({
+  tournaments,
+  matches,
+  now = new Date(),
+}: {
+  tournaments: readonly RecordTournament[]
+  matches: readonly M[]
+  now?: Date
+}): M[] {
+  const finished = new Set(
+    tournaments.filter((tournament) => isEventFinished({ tournament, now })).map((t) => t.id),
+  )
+  return matches.filter((m) => finished.has(String(m.tournamentId)))
 }
 
 // ── C-2 ──────────────────────────────────────────────────────────────────────

@@ -27,11 +27,13 @@ type LeagueEntry = {
   source: 'league'
   leagueId: string
   name: string
+  date: string // the season's start (starts_at, else created_at), ISO date
+  status: LeagueStatus // "current or latest season"
   partnerId: string
   division: string
   group: string | null
   groupPlace: number | null
-  furthest: 'group' | 'gold_semi' | 'silver_semi' | 'gold_final' | 'silver_final' | 'champion'
+  furthest: 'group' | 'gold_semi' | 'silver_semi' | 'gold_final' | 'silver_final' | 'champion' // a won silver final stays 'silver_final'
   won: number // every played stage
   lost: number
 }
@@ -67,6 +69,8 @@ type RecordTotals = {
   `addsMatchPointsToStats`, whether or not the place shows, so totals can add
   it up.
 - `playedWith` and `tookPartWith` leave out guests and non-selectable players.
+  A King of the Court partner (the saved team) is in `playedWith` as a
+  partner with 0 matches.
 - `seasonSummary({ record, year })` filters `events` by date and recomputes
   `RecordTotals` (`recordTotals`).
 - The league lives in `leagueRecord.ts` and is read separately:
@@ -136,8 +140,9 @@ export function partnerRecords({ stats, players }): {
 
 - Built on `buildPlayerStats` (`partners`, `h2h`): no second tally.
   `buildPlayerStats` counts `isMatchScored` matches (PLAN, PF3 notes).
-  The caller passes it only the matches of finished events, so the lists add
-  up to the event entries (C-1) during a live event too.
+  The caller passes it only the matches of finished events
+  (`finishedEventMatches`), so the lists add up to the event entries (C-1)
+  during a live event too.
 - Sorted by matches, then won. Non-selectable players left out.
 - Rendered only on `/account/profile`.
 

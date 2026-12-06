@@ -30,6 +30,7 @@ describe('roster level badges read the Playtomic level', () => {
         <PlayersList
           orderedForRender={[{ p: player, idx: 0, isSelf: false }]}
           displayName={(p) => p.name || ''}
+          ownId={null}
         />
       </MemoryRouter>,
     )

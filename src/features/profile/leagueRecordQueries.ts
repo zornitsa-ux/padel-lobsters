@@ -32,7 +32,7 @@ export async function fetchLeagueTeamsForPlayer({
   if (leagueIds.length === 0) return NONE
 
   const [leagues, teams, matches] = await Promise.all([
-    supabase.from('leagues').select('id, name, status, created_at').in('id', leagueIds),
+    supabase.from('leagues').select('id, name, status, created_at, starts_at').in('id', leagueIds),
     supabase.from('league_teams').select('*').in('league_id', leagueIds),
     supabase.from('league_matches').select('*').in('league_id', leagueIds),
   ])

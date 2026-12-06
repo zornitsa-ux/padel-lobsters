@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, type ChangeEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { LogOut, Settings as SettingsIcon, Shield } from 'lucide-react'
 import { useApp } from '../../context/useApp'
 import { useMyProfile, usePlayerActions, useAvatarUpload } from '../players/usePlayers'
@@ -11,7 +12,6 @@ import { GROUP_SETTINGS_PATH, playtomicCheckKey, type ProfileForm } from './sett
 import AccountSection from './AccountSection'
 import SignInSecuritySection from './SignInSecuritySection'
 import ProfileSection from './ProfileSection'
-import AccountStatsSection from './AccountStatsSection'
 import AccountOrdersSection from './AccountOrdersSection'
 import DeleteAccountSection from '../account-deletion/DeleteAccountSection'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -37,7 +37,11 @@ export default function Settings() {
   // silently stuck on "Loading" forever.
   const { data: myPlayer, hasPii, piiUnavailable: profileLoadFailed } = useMyProfile(claimedId)
 
-  const [profileExpanded, setProfileExpanded] = useState(false)
+  // Your profile's Edit opens the editor here (`?edit=profile`).
+  const [searchParams] = useSearchParams()
+  const [profileExpanded, setProfileExpanded] = useState(
+    () => searchParams.get('edit') === 'profile',
+  )
   const [profileForm, setProfileForm] = useState<ProfileForm>({
     name: '',
     country: '',
@@ -244,7 +248,6 @@ export default function Settings() {
               showPlaytomicPrompt={showPlaytomicPrompt}
               dismissPlaytomicPrompt={dismissPlaytomicPrompt}
             />
-            <AccountStatsSection claimedId={claimedId} />
             <AccountOrdersSection myPlayer={myPlayer} />
             <SignInSecuritySection />
             {isAdmin && <AdminLinks />}
