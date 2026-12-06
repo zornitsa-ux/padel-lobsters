@@ -9,6 +9,11 @@
 - Refactor as you work. If you spot repeated code, create a task to de-duplicate it with a clean extraction rather than leaving it.
 - Older bugs found while working or in review, outside the PR's scope: open a GitHub issue (labels `bug`, `found-in-review`) and link it from the PR, rather than noting it only in the PR or a PLAN log. Issues are public: no player names, emails or IDs.
 
+## Tests
+
+- Call data hooks in the page or container and pass the result down as props. Shared list, row and card components take props only: a hook added inside one breaks every screen test that renders it.
+- Screen tests mock data hooks with the shared stand-ins in `src/test/` (`vi.mock('<path>/useX', () => import('<path>/test/xMock'))`). A new data hook used on a screen gets a stand-in there, rather than a mock in each test.
+
 ## Plans in docs/
 
 - `docs/<project>/` holds how the work is designed and broken down: PLAN (tasks, how to do them), DESIGN, CONTRACTS, DECISIONS.
