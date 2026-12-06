@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   confirmAndResend: vi.fn(),
   confirm: vi.fn(),
   isAdmin: false,
+  leaguesPending: false,
   tournaments: [] as unknown[],
   registrations: [] as unknown[],
   matches: [] as unknown[],
@@ -61,8 +62,9 @@ vi.mock('../events/useRegistrations', () => ({
 vi.mock('../events/kingOfCourt/useTeamResultsByEvent', () => ({
   useTeamResultsByEvent: () => ({ byEvent: new Map(), isPending: false }),
 }))
-vi.mock('../profile/leagueRecordQueries', () => ({
-  fetchLeagueTeamsForPlayer: async () => ({ leagues: [], teams: [], matches: [] }),
+vi.mock('../profile/useProfileRecord', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../profile/useProfileRecord')>()),
+  usePlayerLeagues: () => ({ leagues: [], isPending: h.leaguesPending }),
 }))
 vi.mock('../../lib/confirmBus', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/confirmBus')>()),
@@ -86,6 +88,7 @@ function renderAt(id: string) {
 beforeEach(() => {
   vi.clearAllMocks()
   h.isAdmin = false
+  h.leaguesPending = false
   h.tournaments = []
   h.registrations = []
   h.matches = []
@@ -106,6 +109,12 @@ describe('PlayerDetailPage', () => {
     renderAt('p1')
     expect(screen.queryByText(/delete account of/)).toBeNull()
     expect(screen.queryByRole('button', { name: 'resend' })).toBeNull()
+  })
+
+  it('waits for the record before showing any numbers', () => {
+    h.leaguesPending = true
+    renderAt('p1')
+    expect(screen.queryByText('Last 3 months')).toBeNull()
   })
 
   it('sends your own id to your profile', () => {

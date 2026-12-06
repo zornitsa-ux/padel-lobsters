@@ -55,7 +55,7 @@ export default function PlayerDetailPage({ playerId }: PlayerDetailPageProps) {
   const ownId = session?.user?.id ?? null
   const inputs = useRecordInputs()
   const viewer = usePlayerRecord({ inputs, playerId: ownId })
-  const { leagues } = usePlayerLeagues({ playerId: ownId })
+  const { leagues, isPending: leaguesPending } = usePlayerLeagues({ playerId: ownId })
   const { record } = usePlayerRecord({ inputs, playerId })
   const editor = usePlayerEditor({ isAdmin })
   const confirmAndResend = useResendInvite({ resendInvite })
@@ -83,12 +83,14 @@ export default function PlayerDetailPage({ playerId }: PlayerDetailPageProps) {
   const recent = useMemo(() => (record ? publicRecord({ record }) : null), [record])
 
   if (playerId === ownId) return <Navigate to={OWN_PROFILE_PATH} replace />
-  if (isLoading || !player) {
+  // Wait for the record too, so the numbers don't change a moment later.
+  const loading = isLoading || inputs.isPending || leaguesPending
+  if (loading || !player) {
     return (
       <div className="-mx-4">
         <PageHeader title="Player" backLink={BACK_LINK} />
         <div className="px-4 pt-4">
-          {isLoading ? (
+          {loading ? (
             <Spinner />
           ) : (
             <EmptyState icon={<User />} title="This player could not be found." />
