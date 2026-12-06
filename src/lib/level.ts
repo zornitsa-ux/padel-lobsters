@@ -1,4 +1,4 @@
-import { errorCode, errorMessage } from './errors.js'
+import { errorCode, errorMessage } from './errors'
 
 // No level is null (signup revamp S9). 0 isn't a level either (D-5, D-14).
 export const knownLevel = ({ level }: { level: number | null | undefined }): number | null =>

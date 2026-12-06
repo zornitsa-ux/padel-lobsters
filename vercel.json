@@ -1,14 +1,22 @@
 {
   "regions": ["fra1"],
   "buildCommand": "npm run build",
-  "functions": {
-    "api/event-preview.ts": {
-      "includeFiles": "dist/app.html"
-    }
-  },
   "rewrites": [
     {
       "source": "/events/:id/:tab(info)?",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|WhatsApp|Twitterbot|Slackbot|TelegramBot|Discordbot|LinkedInBot|Pinterest|SkypeUriPreview|redditbot|Iframely|Embedly|vkShare).*"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "app"
+        }
+      ],
       "destination": "/api/event-preview?id=:id&tab=:tab"
     },
     {

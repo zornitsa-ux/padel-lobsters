@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Building2, Calendar } from 'lucide-react'
-import DateTile from '../../components/ui/DateTile.js'
-import { formatDate } from './eventHelpers.js'
+import DateTile from '../../components/ui/DateTile'
+import { formatDate } from './eventHelpers'
 
 interface HeadingEvent {
   name: string

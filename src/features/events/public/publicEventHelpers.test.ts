@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normaliseTournaments } from '../../../lib/normalise'
-import type { PublicEvent } from './publicEventHelpers'
+import type { PublicEvent } from './publicEventQueries'
 import {
   isFull,
   isOpenToJoin,

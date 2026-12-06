@@ -16,7 +16,7 @@
    D-029 requires the results reveal to stay independent of everything else.
    ════════════════════════════════════════════════════════════════════════════ */
 
-import { isEventDayReached, localDateString } from '../../lib/tournamentDate.js'
+import { isEventDayReached, localDateString } from '../../lib/tournamentDate'
 import {
   drawsEachRound,
   hasSchedule,
@@ -26,14 +26,9 @@ import {
   runsOscars,
   savesPlacings,
   showsStandingsLive,
-} from './presets.js'
-import { isMatchScored } from '../../lib/matchScored.js'
-import {
-  eventEndMs,
-  isEventFinished,
-  ratingsApplied,
-  type OverTournament,
-} from './eventFinished.js'
+} from './presets'
+import { isMatchScored } from '../../lib/matchScored'
+import { eventEndMs, isEventFinished, ratingsApplied, type OverTournament } from './eventFinished'
 import type { OscarsPhase } from '../oscars/oscarsPhase'
 
 /**
@@ -91,7 +86,7 @@ export type PhaseTournament = {
   duration?: number | null
 }
 
-export { holdsResult, isMatchScored } from '../../lib/matchScored.js'
+export { holdsResult, isMatchScored } from '../../lib/matchScored'
 
 /** Empty is not "all scored" — an event with no schedule has nothing to seal. */
 export function allMatchesScored(matches: readonly PhaseMatch[]): boolean {
@@ -178,7 +173,7 @@ export {
   isEventLocked,
   isRosterHidden,
   type OverTournament,
-} from './eventFinished.js'
+} from './eventFinished'
 
 const OVERRUN_MS = 3 * 60 * 60_000
 

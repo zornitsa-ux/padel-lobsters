@@ -1,5 +1,5 @@
-import { typedLevel } from '../../../../lib/level.js'
-import { isLevelGiven } from '../levelHelpers.js'
+import { typedLevel } from '../../../../lib/level'
+import { isLevelGiven } from '../levelHelpers'
 import type { Player } from '../../../../lib/normalise'
 import type { NormalisedRegistration } from '../../registrationQueries'
 import type { EventTeam, NewPartnerInput, PartnerChoice, TeamEntry } from '../../teams/teamTypes'
@@ -8,7 +8,7 @@ import {
   isActiveRegistration,
   type DisplayName,
   type GetPlayer,
-} from '../utils.js'
+} from '../utils'
 
 export const PARTNER_CONSENT_LABEL =
   "I have my partner's permission to register them for this event and to create a Padel Lobsters account for them with this email."

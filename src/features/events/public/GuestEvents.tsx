@@ -7,7 +7,7 @@ import { Spinner } from '../../../components/ui/Spinner'
 import { loadFailed } from '../../../lib/queryState'
 import { usePublicEvents } from './usePublicEvents'
 import { upcomingPublicEvents } from './publicEventHelpers'
-import { EventSummary } from '../../../site/EventCard'
+import { GuestEventSummary } from './GuestEventSummary'
 
 // The signed-out Events page: upcoming events only, no past events or results.
 export default function GuestEvents() {
@@ -31,7 +31,7 @@ export default function GuestEvents() {
         )}
         {upcoming.map((event) => (
           <CardLink key={event.id} to={`/events/${event.id}/info`}>
-            <EventSummary event={event} />
+            <GuestEventSummary event={event} />
           </CardLink>
         ))}
       </div>

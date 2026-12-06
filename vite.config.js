@@ -12,7 +12,7 @@ const analyze = process.env.ANALYZE === 'true'
 
 const meta = (attr, key, content) => ({ tag: 'meta', attrs: { [attr]: key, content } })
 
-// Site-wide link preview tags. api/event-preview swaps them for the event's own.
+// Site-wide link preview tags, from the text api/event-preview falls back to.
 const siteMetaTags = () => ({
   name: 'site-meta-tags',
   transformIndexHtml: () => [

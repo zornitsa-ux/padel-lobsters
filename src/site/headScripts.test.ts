@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { hasStoredSession } from '../lib/storedSession'
-import {
-  analyticsScript,
-  groupLinkScript,
-  MEMBER_STYLE,
-  memberClassScript,
-  memberRedirectScript,
-} from './headScripts'
+import { analyticsScript, groupLinkScript, memberRedirectScript } from './headScripts'
 
 const memoryStorage = (keys: string[]) => ({
   length: keys.length,
@@ -81,41 +75,6 @@ describe('memberRedirectScript', () => {
 
   it('leaves a visitor on the page when storage is blocked', () => {
     expect(runRedirect({ storage: 'throws' })).toBeNull()
-  })
-})
-
-describe('memberClassScript', () => {
-  const classAfter = (localStorage: unknown): string => {
-    const document = { documentElement: { className: 'x' } }
-    new Function('localStorage', 'document', memberClassScript())(localStorage, document)
-    return document.documentElement.className
-  }
-
-  it.each([
-    [['sb-abc-auth-token'], 'x member'],
-    [['theme', 'sb-abc-auth-token'], 'x member'],
-    [['theme'], 'x'],
-    [[], 'x'],
-  ])('agrees with hasStoredSession for %j', (keys, expected) => {
-    const storage = memoryStorage(keys)
-    expect(classAfter(storage)).toBe(expected)
-    expect(hasStoredSession({ storage })).toBe(expected !== 'x')
-  })
-
-  it('leaves the server card showing when storage is blocked', () => {
-    const blocked = new Proxy(
-      {},
-      {
-        get: () => {
-          throw new Error('blocked')
-        },
-      },
-    )
-    expect(classAfter(blocked)).toBe('x')
-  })
-
-  it('hides what the server drew from a member', () => {
-    expect(MEMBER_STYLE).toBe('html.member #site-ssr{display:none}')
   })
 })
 

@@ -1,5 +1,5 @@
-import { BADGE_TONE_CLASSES } from './badgeTones.js'
-import { LABEL_SHELL } from './labelShell.js'
+import { BADGE_TONE_CLASSES } from './badgeTones'
+import { LABEL_SHELL } from './labelShell'
 
 export const BADGE_TONES = [
   'success',

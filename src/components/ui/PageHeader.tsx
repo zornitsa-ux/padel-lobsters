@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { renderAction } from './action.js'
+import { renderAction } from './action'
 
 /** A route tab (`to`), or an in-page tab (`onClick`) such as a division or a jump link. */
 export type PageHeaderTab = { label: string } & (
