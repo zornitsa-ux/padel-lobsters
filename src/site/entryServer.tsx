@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { SITE_DESCRIPTION } from '../../siteMeta.js'
+import { HOME } from './copy.js'
 import { renderDocument, type PageHead } from './document.js'
 import { groupLinkScript, memberRedirectScript } from './headScripts.js'
 import { SiteLayout } from './SiteLayout.js'
@@ -21,7 +21,12 @@ interface PageDef {
 const PAGES: readonly PageDef[] = [
   {
     file: 'index.html',
-    head: { description: SITE_DESCRIPTION, path: '/', earlyScript: memberRedirectScript() },
+    head: {
+      title: HOME.title,
+      description: HOME.description,
+      path: '/',
+      earlyScript: memberRedirectScript(),
+    },
     content: <HomePage />,
   },
 ]
