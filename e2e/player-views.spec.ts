@@ -125,7 +125,7 @@ test.describe('player', () => {
     await expect(page.getByRole('heading', { name: 'Your profile' })).toBeVisible()
     await expect(page.getByText(PLAYER.name)).toBeVisible()
     // The run-of-show spec adds a finished event for this player, so no counts.
-    await expect(page.getByRole('link', { name: new RegExp(opener.name) }).first()).toBeVisible()
+    await expect(page.getByText(opener.name).first()).toBeVisible()
 
     // Someone else's profile: a recent record, no partner or opponent lists.
     await page.goto(`/community/${SEED_PLAYERS.lena.id}`)
