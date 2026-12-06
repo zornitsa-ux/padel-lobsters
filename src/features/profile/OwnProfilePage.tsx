@@ -15,6 +15,7 @@ import { StatTile } from '../../components/ui/StatTile'
 import Avatar from '../../components/ui/Avatar'
 import { buildPlayerStats } from '../../lib/playerStats'
 import { DIVISION_LABELS } from '../league/domain/types'
+import { isSelectablePlayer } from '../players/playerSelectors'
 import { upcomingEvents } from '../home/homeHelpers'
 import { PRESETS, addsMatchPointsToStats, type EventPreset } from '../events/presets'
 import {
@@ -339,7 +340,9 @@ function LeagueCard({
 }) {
   const season = leagues.find((l) => l.status !== 'completed') ?? leagues[0]
   if (!season) return null
-  const partner = playersById.get(season.partnerId)
+  const found = playersById.get(season.partnerId)
+  // A deleted partner stays off the card, as in every list (DESIGN §7).
+  const partner = found && isSelectablePlayer(found) ? found : undefined
   const where = [
     DIVISION_LABELS[season.division as keyof typeof DIVISION_LABELS] ?? season.division,
     season.group
