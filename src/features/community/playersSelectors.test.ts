@@ -60,12 +60,13 @@ describe('Community filters', () => {
 })
 
 describe('sortPlayersNewestFirst', () => {
-  it('puts the newest member first and one with no join date last', () => {
+  it('puts the newest member first and one with no readable join date last', () => {
     const players = [
       { id: 'a', name: 'Old', created_at: '2025-01-01T00:00:00Z' },
       { id: 'b', name: 'None', created_at: null },
+      { id: 'd', name: 'Bad', created_at: 'not a date' },
       { id: 'c', name: 'New', created_at: '2026-11-01T00:00:00Z' },
     ]
-    expect(sortPlayersNewestFirst(players).map((p) => p.id)).toEqual(['c', 'a', 'b'])
+    expect(sortPlayersNewestFirst(players).map((p) => p.id)).toEqual(['c', 'a', 'b', 'd'])
   })
 })
