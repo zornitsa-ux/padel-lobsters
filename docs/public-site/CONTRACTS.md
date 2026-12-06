@@ -12,7 +12,7 @@ In this order, after the filesystem (static pages, `robots.txt`, assets):
 | Source                    | Destination                          |
 | ------------------------- | ------------------------------------ |
 | `/events/:id/:tab(info)?` | `/api/event-preview?id=:id&tab=:tab` |
-| `/whats-on`               | `/api/site?page=whats-on`            |
+| `/calendar`               | `/api/site?page=calendar`            |
 | `/blog`                   | `/api/site?page=blog`                |
 | `/blog/rss.xml`           | `/api/site?page=rss`                 |
 | `/blog/:slug`             | `/api/site?page=post&slug=:slug`     |
@@ -140,7 +140,7 @@ Google's Rich Results Test before release.
 
 ## C-9. Sitemap and robots
 
-- `sitemap.xml`: `/`, `/how-it-works`, `/faq`, `/whats-on`, `/blog`, every
+- `sitemap.xml`: `/`, `/how-it-works`, `/faq`, `/about`, `/calendar`, `/blog`, every
   event's `/events/:id/info` from the last 12 months and upcoming, and every
   published post, with `lastmod`.
 - `robots.txt` (static, `public/`): `Allow: /`; `Disallow:` every app-only

@@ -3,7 +3,7 @@ import { CONTACT_EMAIL, SITE_NAME } from '../../siteMeta.js'
 
 const NAV = [
   { href: '/', label: 'Home' },
-  { href: '/events', label: "What's on" },
+  { href: '/events', label: 'Events' },
 ] as const
 
 /** Header and footer for the public site pages. Props only: it is rendered on the server. */

@@ -6,7 +6,7 @@ to do it. Design in [`DESIGN.md`](./DESIGN.md), interfaces in
 Growth task G11 ([`../growth/PLAN.md`](../growth/PLAN.md)).
 
 **Goal.** Players in Amsterdam who search for padel find us, and a stranger
-who lands on any page sees who we are, what's on and how to join. The owner
+who lands on any page sees who we are, what's coming up and how to join. The owner
 and the other admins can write blog posts that search engines index.
 
 **Constraints**
@@ -26,15 +26,15 @@ and the other admins can write blog posts that search engines index.
 
 ### Release 1: public pages
 
-| #   | Task                    | What ships                                                                                                                                                                                                                                                                                                                                           |
-| --- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PS0 | Plan                    | These docs. No code.                                                                                                                                                                                                                                                                                                                                 |
-| PS1 | Site foundation         | `src/site/` layout (header, footer), `scripts/build-site.ts`, app shell moved to `app.html`, `vercel.json` (C-1), the saved-session script on `/` (C-7), `robots.txt` (C-9), Vercel Analytics on site pages, and a first Home with signed-off copy. Starts with a spike that confirms filesystem-before-rewrite and settles C-3 on a Vercel preview. |
-| PS2 | Event pages for all     | `api/event-preview` serves the event's HTML with the app shell to everyone (D-3): content, preview tags, canonical, `SportsEvent` (C-8). The public event card moves to `src/site/` and the app's guest view uses it (D-4). The crawler-only rule and `?app=1` go.                                                                                   |
-| PS3 | How it works, FAQ       | The two fixed pages, the contact address in the footer and the FAQ, `Organization` on Home.                                                                                                                                                                                                                                                          |
-| PS4 | What's on               | `/whats-on` from `api/site`: upcoming events, then past ones (C-2), each linking to its event page. How Home shows the next event is settled here (PS4 notes).                                                                                                                                                                                       |
-| PS5 | Sitemap, Search Console | `sitemap.xml` (C-9). After merge (owner): verify the domain in Google Search Console (a DNS TXT record at TransIP) and submit the sitemap.                                                                                                                                                                                                           |
-| PS6 | App tie-in              | Guests on `/home` go to `/` (`GuestHome` retired). "Sign in" on the site opens the app's sign-in. Members' Account gets "About us" and "Blog" links. G5b funnel paths gain the site pages.                                                                                                                                                           |
+| #   | Task                        | What ships                                                                                                                                                                                                                                                                                                                                           |
+| --- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PS0 | Plan                        | These docs. No code.                                                                                                                                                                                                                                                                                                                                 |
+| PS1 | Site foundation             | `src/site/` layout (header, footer), `scripts/build-site.ts`, app shell moved to `app.html`, `vercel.json` (C-1), the saved-session script on `/` (C-7), `robots.txt` (C-9), Vercel Analytics on site pages, and a first Home with signed-off copy. Starts with a spike that confirms filesystem-before-rewrite and settles C-3 on a Vercel preview. |
+| PS2 | Event pages for all         | `api/event-preview` serves the event's HTML with the app shell to everyone (D-3): content, preview tags, canonical, `SportsEvent` (C-8). The public event card moves to `src/site/` and the app's guest view uses it (D-4). The crawler-only rule and `?app=1` go.                                                                                   |
+| PS3 | How it works, FAQ, About us | The fixed pages: how it works, FAQ, and About us (each organizer with a short bio and their country's flag from `public/flags/`). The footer names the organizers and gives the contact address. `Organization` on Home.                                                                                                                             |
+| PS4 | Events calendar             | `/calendar` from `api/site`: upcoming events, then past ones (C-2), each linking to its event page. How Home shows the next event is settled here (PS4 notes).                                                                                                                                                                                       |
+| PS5 | Sitemap, Search Console     | `sitemap.xml` (C-9). After merge (owner): verify the domain in Google Search Console (a DNS TXT record at TransIP) and submit the sitemap.                                                                                                                                                                                                           |
+| PS6 | App tie-in                  | Guests on `/home` go to `/` (`GuestHome` retired). "Sign in" on the site opens the app's sign-in. Members' Account gets "About us" and "Blog" links. G5b funnel paths gain the site pages.                                                                                                                                                           |
 
 Order: PS1 → PS2 → PS3 → PS4 → PS5 → PS6. PS2 reaches the most people:
 event links are what's shared today. PS5 can go any time after PS2.
@@ -79,7 +79,7 @@ nothing is public until BL3.
 ### PS4 notes
 
 - Home is built at deploy time, so it can't list live events. It shows a
-  "What's on" link and the next event is loaded by a small script from the
+  "Events" link and the next event is loaded by a small script from the
   public events query, or Home becomes a function page too. Decide in PS4
   with the spike's numbers (function time against static). BL3's latest
   post uses the same answer.
@@ -90,3 +90,4 @@ nothing is public until BL3.
 2. Blog byline: "Padel Lobsters", or the author's first name (an admin's
    name on a public page, D-6).
 3. The first posts, to have two ready when BL3 ships.
+4. The organizers' bios and countries, for About us (PS3).
