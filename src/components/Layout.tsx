@@ -6,6 +6,7 @@ import { useSignInDeepLink } from '../features/auth/useSignInDeepLink'
 import { SignInModal } from './ui/AuthGate'
 import { IconButton } from './ui/IconButton'
 import { LayoutDashboard, Users, Trophy, Medal, CircleUser, Shield, Info } from 'lucide-react'
+import { INSTAGRAM_URL } from '../../siteMeta.js'
 
 // Bottom nav — five tabs, each a NavLink so the active state tracks the URL.
 // `end={false}` for /events and /community so the tab stays highlighted on
@@ -65,7 +66,7 @@ export default function Layout({ children }: { children?: React.ReactNode }) {
                 <Info />
               </IconButton>
               <IconButton
-                href="https://www.instagram.com/padelobsters?utm_source=qr&igsh=MTVwcHdod3pkanQxaQ=="
+                href={INSTAGRAM_URL}
                 external
                 aria-label="Padel Lobsters on Instagram"
                 variant="on-dark"

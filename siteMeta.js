@@ -6,3 +6,4 @@ export const SITE_DESCRIPTION =
 export const SITE_URL = 'https://padelobsters.nl'
 export const SITE_IMAGE_PATH = '/logo-hd.png'
 export const CONTACT_EMAIL = 'hello@padelobsters.nl'
+export const INSTAGRAM_URL = 'https://www.instagram.com/padelobsters'

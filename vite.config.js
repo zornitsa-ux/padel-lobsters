@@ -64,9 +64,12 @@ const appShellFallback = () => ({
     const outDir = server.config.build.outDir
     server.middlewares.use((req, _res, next) => {
       const [path, query = ''] = (req.url ?? '/').split('?')
-      const isFile = /\.[a-z0-9]+$/i.test(path) || existsSync(`${outDir}${path}/index.html`)
-      if (!path.startsWith('/api/') && !isFile && existsSync(`${outDir}/app.html`))
-        req.url = `/app.html${query && `?${query}`}`
+      const suffix = query && `?${query}`
+      const isPage = path !== '/' && existsSync(`${outDir}${path}/index.html`)
+      const isFile = /\.[a-z0-9]+$/i.test(path) || path === '/'
+      if (isPage) req.url = `${path.replace(/\/$/, '')}/index.html${suffix}`
+      else if (!path.startsWith('/api/') && !isFile && existsSync(`${outDir}/app.html`))
+        req.url = `/app.html${suffix}`
       next()
     })
   },

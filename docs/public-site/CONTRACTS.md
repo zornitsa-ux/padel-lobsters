@@ -42,8 +42,9 @@ Release 2 adds `public_posts` (C-4). Functions use the public key only
 ## C-3. Site build output
 
 - `dist/app.html`: the app shell (was `dist/index.html`).
-- `dist/index.html`, `dist/how-it-works/index.html`, `dist/faq/index.html`:
-  rendered pages.
+- `dist/index.html`, `dist/how-it-works/index.html`, `dist/faq/index.html`,
+  `dist/about/index.html`: rendered pages. Vercel serves each folder's
+  `index.html` at the folder's path, before the rewrites.
 - The event page function needs the app shell. It reads `dist/app.html`,
   shipped with the function by `functions.includeFiles` in `vercel.json`, once
   per instance (`api/_lib/appShell.ts`). If the file isn't there it fetches
@@ -147,7 +148,8 @@ Google's Rich Results Test before release.
 
 ## C-9. Sitemap and robots
 
-- `sitemap.xml`: `/`, `/how-it-works`, `/faq`, `/about`, `/calendar`, `/blog`, every
+- `sitemap.xml`: `/`, `/how-it-works`, `/faq`, `/about` (once it is built,
+  D-6a), `/calendar`, `/blog`, every
   event's `/events/:id/info` from the last 12 months and upcoming, and every
   published post, with `lastmod`.
 - `robots.txt` (static, `public/`): `Allow: /`; `Disallow:` every app-only

@@ -1,10 +1,14 @@
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { HOME } from './copy.js'
+import { ABOUT, ABOUT_READY, FAQ, HOME, HOW_IT_WORKS } from './copy.js'
 import { renderDocument, type PageHead } from './document.js'
 import { groupLinkScript, memberRedirectScript } from './headScripts.js'
 import { SiteLayout } from './SiteLayout.js'
 import { HomePage } from './HomePage.js'
+import { HowItWorksPage } from './HowItWorksPage.js'
+import { FaqPage } from './FaqPage.js'
+import { AboutPage } from './AboutPage.js'
+import { organizationJsonLd } from './organizationJsonLd.js'
 
 export interface StaticPage {
   /** Output file inside `dist/`. */
@@ -26,9 +30,33 @@ const PAGES: readonly PageDef[] = [
       description: HOME.description,
       path: '/',
       earlyScript: memberRedirectScript(),
+      jsonLd: organizationJsonLd(),
     },
     content: <HomePage />,
   },
+  {
+    file: 'how-it-works/index.html',
+    head: {
+      title: HOW_IT_WORKS.title,
+      description: HOW_IT_WORKS.description,
+      path: '/how-it-works',
+    },
+    content: <HowItWorksPage />,
+  },
+  {
+    file: 'faq/index.html',
+    head: { title: FAQ.title, description: FAQ.description, path: '/faq' },
+    content: <FaqPage />,
+  },
+  ...(ABOUT_READY
+    ? [
+        {
+          file: 'about/index.html',
+          head: { title: ABOUT.title, description: ABOUT.description, path: '/about' },
+          content: <AboutPage />,
+        },
+      ]
+    : []),
 ]
 
 /** The site pages built at deploy time (DESIGN § How a request is served). */

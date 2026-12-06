@@ -1,6 +1,5 @@
 import { HOME } from './copy.js'
-
-const linkClass = 'font-semibold text-lob-teal underline underline-offset-4'
+import { EventsButton, linkClass } from './pageParts.js'
 
 export function HomePage() {
   const { steps } = HOME
@@ -10,9 +9,7 @@ export function HomePage() {
         <h1 className="text-3xl font-bold leading-tight">{HOME.heading}</h1>
         <p className="text-lg leading-relaxed">{HOME.intro}</p>
         <p className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <a href="/events" className="rounded-full bg-lob-teal text-white font-semibold px-5 py-3">
-            {HOME.eventsCta}
-          </a>
+          <EventsButton label={HOME.eventsCta} />
           <a href="/home" className={linkClass}>
             {HOME.signIn}
           </a>
