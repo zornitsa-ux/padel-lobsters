@@ -4,6 +4,7 @@ import { normalisePlayers, type Player } from '../../lib/normalise'
 import { fetchMyProfile as fetchMyProfileRpc } from '../../api/auth'
 import type { Json } from '../../lib/database.types'
 import { typedLevel, withLevelMessage } from '../../lib/level'
+import { describeInviteError } from './inviteErrors'
 import { playerPublicRowSchema, myProfileRowSchema, playerPiiRowSchema } from './playerSchemas'
 
 export type { Player }
@@ -200,6 +201,9 @@ export async function updatePlayer(id: string, data: PlayerInput, role: string) 
     })
     if (error) {
       console.error('admin_update_player error:', error)
+      if (error.message === 'invalid email') {
+        throw new Error(describeInviteError({ error: error.message, fallback: error.message }))
+      }
       throw withLevelMessage({ error })
     }
     // False: no player with this id, so nothing was saved.

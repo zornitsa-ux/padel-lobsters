@@ -103,3 +103,12 @@ describe('player write level refusals (C-8)', () => {
     await expect(updatePlayer('p1', profile, 'admin')).rejects.toThrow(/at most 2 decimals/)
   })
 })
+
+describe('admin email refusal (#265)', () => {
+  it('shows invalid email in words on an admin edit', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { code: '22023', message: 'invalid email' } })
+    await expect(updatePlayer('p1', profile, 'admin')).rejects.toThrow(
+      'That doesn’t look like a valid email address.',
+    )
+  })
+})

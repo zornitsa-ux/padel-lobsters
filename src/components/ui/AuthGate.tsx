@@ -1,13 +1,11 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { createPortal } from 'react-dom'
 import type { Session } from '@supabase/supabase-js'
 import { useApp } from '../../context/useApp'
-import { X, Mail } from 'lucide-react'
 import SignInForm from '../../features/auth/SignInForm'
 import { sessionRole } from '../../features/auth/sessionClaims'
 import { TextButton } from './TextButton'
-import { IconButton } from './IconButton'
 import { AlertBox } from './AlertBox'
+import { Modal } from './Modal'
 
 // The sign-in modal and the hook that gates an action behind it. A signed-out
 // stand-in for content is `SignInPrompt`.
@@ -54,8 +52,6 @@ export function SignInModal({
     if (open && roleSatisfies({ required: role, role: appRole })) onClose?.()
   }, [open, role, appRole, onClose])
 
-  if (!open) return null
-
   const handleSignedIn = (signedInSession: Session) => {
     const signedInRole = sessionRole({ session: signedInSession })
     // A role-less session runs nothing: the session check takes over.
@@ -76,36 +72,14 @@ export function SignInModal({
     onNavigate?.('settings')
   }
 
-  const isAdminAsk = role === 'admin'
-  const accentBg = isAdminAsk ? 'bg-lob-warning-light' : 'bg-lob-cream'
-  const accentTxt = isAdminAsk ? 'text-lob-warning' : 'text-lob-teal'
-
-  // Portalled so a parent's `space-y` margin can't offset the fixed backdrop.
-  return createPortal(
-    <div
-      className="fixed inset-0 bg-black/50 z-[60] flex items-end sm:items-center justify-center"
-      onClick={onClose}
+  return (
+    <Modal
+      open={open}
+      onClose={() => onClose?.()}
+      title={title || 'Sign in'}
+      description={subtitle || "Sign in with your email. We'll send you a code."}
     >
-      <div
-        className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-5 space-y-4 max-h-[90vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className={`w-8 h-8 rounded-full ${accentBg} flex items-center justify-center`}>
-              <Mail size={15} className={accentTxt} />
-            </div>
-            <h3 className="font-bold text-lob-dark">{title || 'Sign in'}</h3>
-          </div>
-          <IconButton onClick={onClose} aria-label="Close" variant="ghost">
-            <X />
-          </IconButton>
-        </div>
-
-        <p className="text-sm text-lob-muted">
-          {subtitle || "Sign in with your email. We'll send you a code."}
-        </p>
-
+      <div className="space-y-4">
         {notice && (
           <AlertBox variant="error" size="sm">
             {notice}
@@ -122,8 +96,7 @@ export function SignInModal({
           </div>
         )}
       </div>
-    </div>,
-    document.body,
+    </Modal>
   )
 }
 
