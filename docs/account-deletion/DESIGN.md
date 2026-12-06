@@ -234,7 +234,7 @@ the list with a grep before changing anything.
   needs names). `useMembers` reads the same cache through `isSelectablePlayer`
   and leaves deleted players out. Lists that already show only `active`
   players (which also drops placeholders) keep that stricter filter.
-- **A deleted player's profile page** (`PlayerDetailPage`, `PlayerProfile`)
+- **A deleted player's profile page** (`PlayerDetailPage`, `PlayerAdminSection`)
   shows only the anonymised name and that the account was deleted: no stats,
   no badges, no admin actions.
 - **Names:** the one first-name helper from

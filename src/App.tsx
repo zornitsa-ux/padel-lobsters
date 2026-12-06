@@ -352,8 +352,7 @@ function EventManageRoute() {
 
 function PlayerDetailRoute() {
   const { id = '' } = useParams()
-  const onNavigate = useLegacyNavigate()
-  return <PlayerDetailPage key={id} playerId={id} onNavigate={onNavigate} />
+  return <PlayerDetailPage key={id} playerId={id} />
 }
 
 function MerchRoute() {

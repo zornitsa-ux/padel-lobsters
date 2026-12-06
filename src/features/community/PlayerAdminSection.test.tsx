@@ -9,23 +9,14 @@ vi.mock('../matchmaking/generateSchedule.service', () => ({ fetchMmRatings: vi.f
 vi.mock('../../supabase', () => mockSupabase({ rpc: mockRpc }))
 
 import { fetchMmRatings } from '../matchmaking/generateSchedule.service'
-import PlayerProfile from './PlayerProfile'
+import PlayerAdminSection from './PlayerAdminSection'
 
 const asMock = (fn: unknown) => fn as ReturnType<typeof vi.fn>
 
 const player = { id: 'p1', name: 'Ada Lovelace', playtomicLevel: 3.5 }
 
-const drawer = (isAdmin: boolean) => (
-  <PlayerProfile
-    player={player}
-    matches={[]}
-    tournaments={[]}
-    registrations={[]}
-    isAdmin={isAdmin}
-    onNavigate={() => {}}
-    onEdit={() => {}}
-    onResendInvite={() => {}}
-  />
+const drawer = () => (
+  <PlayerAdminSection player={player} onEdit={() => {}} onResendInvite={() => {}} />
 )
 
 beforeEach(() => {
@@ -37,40 +28,31 @@ beforeEach(() => {
   })
 })
 
-describe('PlayerProfile level rows', () => {
+describe('PlayerAdminSection level rows', () => {
   // `globals` is off in vite.config.js, so RTL's auto-cleanup never registers.
   afterEach(cleanup)
 
   it('shows the learned level and its gap to the Playtomic level for admins', async () => {
-    renderWithClient(drawer(true))
+    renderWithClient(drawer())
 
     await waitFor(() => expect(screen.getByText('3.90')).toBeTruthy())
     expect(screen.getByText(/\+0\.40 vs Playtomic/)).toBeTruthy()
     expect(screen.getByText('±0.45')).toBeTruthy()
-    expect(screen.getByText('3.5')).toBeTruthy()
-  })
-
-  it('never fetches learned ratings for non-admins', async () => {
-    renderWithClient(drawer(false))
-
-    await waitFor(() => expect(screen.getByText('3.5')).toBeTruthy())
-    expect(fetchMmRatings).not.toHaveBeenCalled()
-    expect(screen.queryByText(/vs Playtomic/)).toBeNull()
   })
 })
 
-describe('PlayerProfile — contact details reveal', () => {
+describe('PlayerAdminSection — contact details reveal', () => {
   afterEach(cleanup)
 
   it('fetches nothing until the admin taps "Show contact details"', async () => {
-    renderWithClient(drawer(true))
+    renderWithClient(drawer())
     await waitFor(() => expect(screen.getByText('3.90')).toBeTruthy()) // wait for mm ratings to settle
     expect(mockRpc).not.toHaveBeenCalled()
     expect(screen.queryByText(/ada@example\.com/)).toBeNull()
   })
 
   it('reveals email/phone after tapping the button, and Hide clears them', async () => {
-    renderWithClient(drawer(true))
+    renderWithClient(drawer())
     fireEvent.click(screen.getByRole('button', { name: /show contact details/i }))
 
     await waitFor(() => expect(screen.getByText(/ada@example\.com/)).toBeTruthy())
@@ -84,7 +66,7 @@ describe('PlayerProfile — contact details reveal', () => {
 
   it('shows a retryable error instead of blanks when the read fails', async () => {
     mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'boom' } })
-    renderWithClient(drawer(true))
+    renderWithClient(drawer())
     fireEvent.click(screen.getByRole('button', { name: /show contact details/i }))
 
     await waitFor(() => expect(screen.getByText(/couldn't load contact details/i)).toBeTruthy())
@@ -96,58 +78,5 @@ describe('PlayerProfile — contact details reveal', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: /try again/i }))
     await waitFor(() => expect(screen.getByText(/ada@example\.com/)).toBeTruthy())
-  })
-
-  it('never fetches contact details for non-admins', async () => {
-    renderWithClient(drawer(false))
-    await waitFor(() => expect(screen.getByText('3.5')).toBeTruthy())
-    expect(screen.queryByRole('button', { name: /show contact details/i })).toBeNull()
-    expect(mockRpc).not.toHaveBeenCalled()
-  })
-})
-
-describe('PlayerProfile — what others see of the record', () => {
-  afterEach(cleanup)
-
-  it('keeps the record but shows no partner or opponent records', async () => {
-    const match = { completed: true, tournamentId: 't1', team1Ids: ['p1', 'p2'], team2Ids: ['p3'] }
-    const matches = [
-      { ...match, score1: 3, score2: 6 },
-      { ...match, score1: 6, score2: 2 },
-    ]
-    renderWithClient(
-      <PlayerProfile
-        player={player}
-        matches={matches}
-        tournaments={[{ id: 't1', date: '2026-11-01' }]}
-        registrations={[]}
-        isAdmin={false}
-        onEdit={() => {}}
-        onResendInvite={() => {}}
-      />,
-    )
-
-    await waitFor(() => expect(screen.getByText(/2 played · 1W 1L/)).toBeTruthy())
-    for (const gone of [/Nemesis/, /Best partner/, /Jinx partner/, /Head to Head/i, /vs /]) {
-      expect(screen.queryByText(gone)).toBeNull()
-    }
-  })
-
-  it('shows no birthday, even on a player row that still carries one', () => {
-    const withBirthday = { ...player, birthday: '1990-03-14', birthday_month: 3, birthday_day: 14 }
-    renderWithClient(
-      <PlayerProfile
-        player={withBirthday}
-        matches={[]}
-        tournaments={[]}
-        registrations={[]}
-        isAdmin={false}
-        onEdit={() => {}}
-        onResendInvite={() => {}}
-      />,
-    )
-
-    expect(screen.queryByText(/🎂/)).toBeNull()
-    expect(screen.queryByText(/14 Mar/)).toBeNull()
   })
 })

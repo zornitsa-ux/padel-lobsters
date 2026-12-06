@@ -8,6 +8,9 @@ const h = vi.hoisted(() => ({
   confirmAndResend: vi.fn(),
   confirm: vi.fn(),
   isAdmin: false,
+  tournaments: [] as unknown[],
+  registrations: [] as unknown[],
+  matches: [] as unknown[],
   players: [
     { id: 'p1', name: 'Ada Lovelace', status: 'active', playtomicLevel: 3.5 },
     { id: 'p2', name: 'Ada Byron', status: 'active', playtomicLevel: 2 },
@@ -38,7 +41,7 @@ vi.mock('./usePlayerEditor', () => ({
 }))
 vi.mock('./useResendInvite', () => ({ useResendInvite: () => h.confirmAndResend }))
 vi.mock('./PlayerForm', () => ({ default: () => null }))
-vi.mock('./PlayerProfile', () => ({
+vi.mock('./PlayerAdminSection', () => ({
   default: ({
     player,
     onResendInvite,
@@ -50,9 +53,17 @@ vi.mock('./PlayerProfile', () => ({
 vi.mock('../account-deletion/AdminDeleteAccount', () => ({
   default: ({ player }: { player: { name: string } }) => <p>delete account of {player.name}</p>,
 }))
-vi.mock('../events/useTournaments', () => ({ useTournaments: () => ({ data: [] }) }))
-vi.mock('../events/useMatches', () => ({ useAllMatches: () => ({ data: [] }) }))
-vi.mock('../events/useRegistrations', () => ({ useAllRegistrations: () => ({ data: [] }) }))
+vi.mock('../events/useTournaments', () => ({ useTournaments: () => ({ data: h.tournaments }) }))
+vi.mock('../events/useMatches', () => ({ useAllMatches: () => ({ data: h.matches }) }))
+vi.mock('../events/useRegistrations', () => ({
+  useAllRegistrations: () => ({ data: h.registrations }),
+}))
+vi.mock('../events/kingOfCourt/useTeamResultsByEvent', () => ({
+  useTeamResultsByEvent: () => ({ byEvent: new Map(), isPending: false }),
+}))
+vi.mock('../profile/leagueRecordQueries', () => ({
+  fetchLeagueTeamsForPlayer: async () => ({ leagues: [], teams: [], matches: [] }),
+}))
 vi.mock('../../lib/confirmBus', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/confirmBus')>()),
   useConfirm: () => h.confirm,
@@ -66,6 +77,7 @@ function renderAt(id: string) {
       <Routes>
         <Route path="/community/:id" element={<PlayerDetailPage playerId={id} />} />
         <Route path="/community" element={<div>ROSTER</div>} />
+        <Route path="/account/profile" element={<div>OWN PROFILE</div>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -74,6 +86,9 @@ function renderAt(id: string) {
 beforeEach(() => {
   vi.clearAllMocks()
   h.isAdmin = false
+  h.tournaments = []
+  h.registrations = []
+  h.matches = []
   h.confirm.mockResolvedValue(true)
 })
 
@@ -87,14 +102,62 @@ describe('PlayerDetailPage', () => {
     expect(screen.getByText('delete account of Ada Lovelace')).toBeTruthy()
   })
 
-  it('offers no account deletion to a member, or to an admin on their own page', () => {
+  it('shows a member no admin section and no account deletion', () => {
     renderAt('p1')
     expect(screen.queryByText(/delete account of/)).toBeNull()
-    cleanup()
+    expect(screen.queryByRole('button', { name: 'resend' })).toBeNull()
+  })
 
+  it('sends your own id to your profile', () => {
     h.isAdmin = true
     renderAt('me')
-    expect(screen.queryByText(/delete account of/)).toBeNull()
+    expect(screen.getByText('OWN PROFILE')).toBeTruthy()
+  })
+
+  it('shows you and them, the last 3 months and recent events, with no lists or win %', () => {
+    const night = (id: string) => ({
+      id,
+      name: `Night ${id}`,
+      date: '2099-01-01',
+      time: '19:00',
+      duration: 120,
+      status: 'completed',
+      format: 'lobster_matching',
+      resultsSharedAt: '2026-01-01T00:00:00Z',
+    })
+    h.tournaments = [
+      { ...night('t1'), date: '2026-11-01' },
+      { ...night('t2'), status: 'upcoming' },
+    ]
+    h.registrations = ['me', 'p1', 'p2'].flatMap((playerId) =>
+      ['t1', 't2'].map((tournamentId) => ({
+        tournamentId,
+        playerId,
+        status: 'registered',
+        noShowAt: null,
+      })),
+    )
+    h.matches = [
+      {
+        tournamentId: 't1',
+        team1Ids: ['me', 'p1'],
+        team2Ids: ['p2'],
+        score1: 6,
+        score2: 2,
+        completed: true,
+      },
+    ]
+    renderAt('p1')
+    const shared = screen.getByRole('list', { name: 'You and them' })
+    expect(shared.textContent).toMatch(/1 event together/)
+    expect(shared.textContent).toMatch(/partners in 1 match/)
+    expect(shared.textContent).toMatch(/Next together: Night t2/)
+    expect(screen.getByText('Last 3 months')).toBeTruthy()
+    expect(screen.getByText('Wins and losses show from 10 matches.')).toBeTruthy()
+    expect(screen.getByRole('list', { name: 'Recent events' }).textContent).toMatch(/Night t1/)
+    for (const gone of [/Partners$/, /Opponents/, /Head to head/i, /%/, /Message/]) {
+      expect(screen.queryByText(gone)).toBeNull()
+    }
   })
 
   it('shows the player under the standard header with a way back', () => {
