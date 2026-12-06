@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
     { id: 'bob', name: 'Bob Sample', status: 'active', playtomicLevel: 3 },
     { id: 'cat', name: 'Cat Invented', status: 'active', playtomicLevel: 3 },
   ],
+  firstRows: [] as { player_id: string; tournament_id: string }[],
 }))
 
 vi.mock('../../context/useApp', () => ({ useApp: () => ({ session: { user: { id: 'me' } } }) }))
@@ -34,6 +35,13 @@ vi.mock('../events/useRegistrations', () => ({
 vi.mock('../events/kingOfCourt/useTeamResultsByEvent', () => ({
   useTeamResultsByEvent: () => ({ byEvent: new Map(), isPending: false }),
 }))
+vi.mock('./firstEventPlayers', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./firstEventPlayers')>()
+  return {
+    ...actual,
+    useFirstEventPlayers: () => actual.firstEventPlayers({ rows: h.firstRows }),
+  }
+})
 vi.mock('./leagueRecordQueries', () => ({
   fetchLeagueTeamsForPlayer: async () => ({ leagues: [], teams: [], matches: [] }),
 }))
@@ -76,12 +84,14 @@ describe('OwnProfilePage', () => {
     h.tournaments = []
     h.registrations = []
     h.matches = []
+    h.firstRows = []
   })
   afterEach(cleanup)
 
   it('welcomes a member before their first event, with its date and no tiles', () => {
     h.tournaments = [event('up', '2099-12-11', 'upcoming')]
     h.registrations = regs('up')
+    h.firstRows = [{ player_id: 'me', tournament_id: 'up' }]
     show()
     expect(
       screen.getByText(/Welcome to the Lobsters! Fri 11 Dec is your first event\./),
@@ -90,6 +100,21 @@ describe('OwnProfilePage', () => {
       '/events/up/info',
     )
     expect(screen.queryByText('Your matches')).toBeNull()
+  })
+
+  it('shows no welcome to a member booked in who is not new (a seed rating)', () => {
+    h.tournaments = [event('up', '2099-12-11', 'upcoming')]
+    h.registrations = regs('up')
+    show()
+    expect(screen.queryByText(/Welcome to the Lobsters!/)).toBeNull()
+    expect(screen.getByRole('link', { name: /Night up/ })).toBeTruthy()
+  })
+
+  it('asks a member with nothing booked to join an event', () => {
+    show()
+    expect(
+      screen.getByText('Welcome to the Lobsters! Join an event to start your record.'),
+    ).toBeTruthy()
   })
 
   it('shows the first event with who they played with, and no season tiles', () => {

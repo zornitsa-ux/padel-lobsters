@@ -23,6 +23,7 @@ const mockUseApp = vi.fn()
 const mockRegisterPlayer = vi.fn()
 let mockMatches: unknown[] = []
 vi.mock('./useTournamentSync', () => ({ useTournamentSync: vi.fn() }))
+vi.mock('../profile/firstEventPlayers', () => import('../../test/firstEventPlayersMock'))
 vi.mock('./useMatches', () => ({ useMatches: () => ({ data: mockMatches }) }))
 vi.mock('../levelling/useMyLevelling', () => import('../../test/levellingMock'))
 vi.mock('../levelling/useAdminLevelCheck', () => import('../../test/adminLevelMock'))

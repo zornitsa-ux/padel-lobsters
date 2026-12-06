@@ -1,3 +1,4 @@
+import { knownLevel } from '../../lib/level'
 import { firstName, isAnonymisedName, nameParts } from '../../lib/playerName'
 
 export type PlayerLike = {
@@ -98,21 +99,19 @@ export function playsSide(
   return side === 'left' ? left : right
 }
 
-export type LevelBand = { id: string; label: string; min: number; max: number }
+// Playtomic levels are rough, so no fixed bands: "near" is within half a level
+// of yours, either way (PF-D13). Compared in hundredths, as levels are written.
+const NEAR_LEVEL_HUNDREDTHS = 50
 
-// Playtomic levels, lower bound included.
-export const LEVEL_BANDS: readonly LevelBand[] = [
-  { id: 'under-2', label: 'Under 2', min: -Infinity, max: 2 },
-  { id: '2-3', label: '2–3', min: 2, max: 3 },
-  { id: '3-4', label: '3–4', min: 3, max: 4 },
-  { id: '4-plus', label: '4+', min: 4, max: Infinity },
-]
-
-export function inLevelBand(
-  player: Pick<CommunityPlayer, 'playtomicLevel'>,
-  bandId: string,
-): boolean {
-  const band = LEVEL_BANDS.find((b) => b.id === bandId)
-  const level = player.playtomicLevel
-  return band != null && level != null && level >= band.min && level < band.max
+/** False when either of you has no level. */
+export function nearLevel({
+  player,
+  level,
+}: {
+  player: Pick<CommunityPlayer, 'playtomicLevel'>
+  level: number | null
+}): boolean {
+  const theirs = knownLevel({ level: player.playtomicLevel })
+  if (theirs == null || level == null) return false
+  return Math.abs(Math.round(theirs * 100) - Math.round(level * 100)) <= NEAR_LEVEL_HUNDREDTHS
 }

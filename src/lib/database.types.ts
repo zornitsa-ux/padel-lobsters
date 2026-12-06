@@ -2171,6 +2171,13 @@ export type Database = {
           status: string
         }[]
       }
+      first_event_players: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          player_id: string
+          tournament_id: string
+        }[]
+      }
       get_group_link: { Args: Record<PropertyKey, never>; Returns: string }
       get_my_account_setup: {
         Args: Record<PropertyKey, never>

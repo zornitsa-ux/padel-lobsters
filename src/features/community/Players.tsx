@@ -12,10 +12,9 @@ import { eventCounts, sharedWith } from '../profile/playerRecord'
 import { eventDay, sideLabel } from '../profile/profileText'
 import PlayersList from './PlayersList'
 import {
-  LEVEL_BANDS,
   buildFirstNameCount,
   getDisplayName,
-  inLevelBand,
+  nearLevel,
   orderPlayersForRender,
   playsSide,
   sortPlayersChronological,
@@ -23,6 +22,8 @@ import {
 } from './playersSelectors'
 import type { CommunityPlayer } from './playersSelectors'
 import { loadFailed } from '../../lib/queryState'
+import { knownLevel } from '../../lib/level'
+import { useFirstEventPlayers } from '../profile/firstEventPlayers'
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
@@ -39,7 +40,9 @@ export default function Players() {
 
   const [search, setSearch] = useState('')
   const [side, setSide] = useState<SideFilter | null>(null)
-  const [band, setBand] = useState<string | null>(null)
+  const [near, setNear] = useState(false)
+  const { isFirstTimer } = useFirstEventPlayers()
+  const isNew = (p: CommunityPlayer) => isFirstTimer(String(p.id))
 
   const members = useMemo(
     () => players.filter((p) => (p.status || 'active') === 'active' && isSelectablePlayer(p)),
@@ -56,9 +59,12 @@ export default function Players() {
   const { record, upcoming } = usePlayerRecord({ inputs, playerId: claimedId })
   const next = upcoming[0] ?? null
 
+  const ownLevel = knownLevel({
+    level: members.find((p) => String(p.id) === claimedId)?.playtomicLevel,
+  })
   const matchesFilters = (p: CommunityPlayer) =>
-    (!side || playsSide(p, side)) && (!band || inLevelBand(p, band))
-  const filtering = Boolean(search.trim() || side || band)
+    (!side || playsSide(p, side)) && (!near || nearLevel({ player: p, level: ownLevel }))
+  const filtering = Boolean(search.trim() || side || near)
 
   const filtered = members.filter(
     (p) => p.name?.toLowerCase().includes(search.toLowerCase()) && matchesFilters(p),
@@ -79,6 +85,9 @@ export default function Players() {
       isSelf: false,
     }))
   }, [next, members, claimedId])
+
+  const newCount = nextPlayers.filter(({ p }) => isNew(p)).length
+  const newCountLine = newCount === 0 ? null : `${newCount} New Lobster${newCount === 1 ? '' : 's'}`
 
   const togetherLine = (p: CommunityPlayer) => {
     const events = record
@@ -109,28 +118,25 @@ export default function Players() {
               {s === 'left' ? 'Left side' : 'Right side'}
             </Chip>
           ))}
-          {LEVEL_BANDS.map((b) => (
-            <Chip
-              key={b.id}
-              selected={band === b.id}
-              onClick={() => setBand(band === b.id ? null : b.id)}
-            >
-              {`Level ${b.label}`}
+          {ownLevel != null && (
+            <Chip selected={near} onClick={() => setNear(!near)}>
+              Near your level
             </Chip>
-          ))}
+          )}
         </ChipGroup>
       </div>
 
       {next && nextPlayers.length > 0 && (
         <Section title="In your next event">
           <p className="text-sm text-lob-muted">
-            {[next.name, eventDay({ date: next.date })].filter(Boolean).join(' · ')}
+            {[next.name, eventDay({ date: next.date }), newCountLine].filter(Boolean).join(' · ')}
           </p>
           <PlayersList
             orderedForRender={nextPlayers}
             displayName={displayName}
             ownId={claimedId}
             subtitle={togetherLine}
+            isNew={isNew}
           />
         </Section>
       )}
@@ -146,6 +152,7 @@ export default function Players() {
             displayName={displayName}
             ownId={claimedId}
             subtitle={everyoneLine}
+            isNew={isNew}
             emptyTitle={filtering ? 'No players match your search.' : undefined}
           />
         )}

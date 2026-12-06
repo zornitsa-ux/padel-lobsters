@@ -24,6 +24,7 @@ import { OthersRecord, YouAndThem } from '../profile/OthersProfileSections'
 import { OWN_PROFILE_PATH } from '../profile/profilePath'
 import { usePlayerLeagues, usePlayerRecord, useRecordInputs } from '../profile/useProfileRecord'
 import { publicRecord, sharedWith } from '../profile/playerRecord'
+import { useFirstEventPlayers } from '../profile/firstEventPlayers'
 
 const BACK_LINK = { to: '/community', label: 'Community' }
 
@@ -50,6 +51,7 @@ function NoProfilePage({ name, title }: { name: string; title: string }) {
 /** Someone else's profile (profile-revamp DESIGN §3). Your own id goes to your profile. */
 export default function PlayerDetailPage({ playerId }: PlayerDetailPageProps) {
   const { session, role, isAdmin } = useApp()
+  const { isFirstTimer } = useFirstEventPlayers()
   const { resendInvite } = usePlayerActions({ session, role })
   const { data: players = [], isLoading } = usePlayers()
   const ownId = session?.user?.id ?? null
@@ -140,6 +142,7 @@ export default function PlayerDetailPage({ playerId }: PlayerDetailPageProps) {
         <ProfileHeader
           player={player}
           extra={eventsCount({ events: record?.events.length ?? 0 })}
+          isNew={isFirstTimer(player.id)}
         />
         {shared && <YouAndThem shared={shared} />}
         {recent && <OthersRecord record={recent} />}

@@ -32,6 +32,7 @@ import { PeopleList } from './PeopleList'
 import { usePlayersById, type PlayersById } from './useProfilePeople'
 import { usePlayerLeagues, usePlayerRecord, useRecordInputs } from './useProfileRecord'
 import { profilePath } from './profilePath'
+import { useFirstEventPlayers } from './firstEventPlayers'
 import {
   FORMAT_NAMES,
   eventDay,
@@ -62,6 +63,8 @@ export default function OwnProfilePage() {
   const { leagues } = usePlayerLeagues({ playerId: ownId })
   const playersById = usePlayersById({ players: inputs.players })
   const me = ownId ? playersById.get(ownId) : undefined
+  const { eventIds } = useFirstEventPlayers()
+  const firstEventIds = ownId ? eventIds(ownId) : []
 
   if (!ownId) return <Navigate to="/account" replace />
   if (inputs.isPending || !record) {
@@ -86,7 +89,7 @@ export default function OwnProfilePage() {
       />
       {events === 0 ? (
         <>
-          <Welcome upcoming={upcoming} />
+          <Welcome upcoming={upcoming} firstEventIds={firstEventIds} />
           <NextUp upcoming={upcoming} tournaments={inputs.tournaments} />
           <LeagueCard leagues={leagues} playersById={playersById} ownId={ownId} />
         </>
@@ -120,8 +123,19 @@ function Page({ children }: { children: React.ReactNode }) {
   )
 }
 
-function Welcome({ upcoming }: { upcoming: UpcomingEvent[] }) {
-  const first = upcoming[0]
+/**
+ * A first-timer (C-5) sees their first event's day. A member with nothing
+ * booked is asked to join; one booked but not new (a seed rating) sees no line.
+ */
+function Welcome({
+  upcoming,
+  firstEventIds,
+}: {
+  upcoming: UpcomingEvent[]
+  firstEventIds: string[]
+}) {
+  const first = upcoming.find((u) => firstEventIds.includes(u.eventId))
+  if (!first && upcoming.length > 0) return null
   return (
     <p className="text-sm text-lob-slate">
       {first

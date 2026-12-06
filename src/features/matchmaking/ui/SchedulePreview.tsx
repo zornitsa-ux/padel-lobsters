@@ -11,6 +11,7 @@ export type SchedulePreviewProps = {
   onSave: () => void
   saving: boolean
   onUndoSwap?: () => void // present only when a swap can be undone
+  newIds?: ReadonlySet<string> // players at their first event
 } & SwapHandlers
 
 function RunLabel({ run }: { run: ScheduleRun }) {
@@ -27,6 +28,7 @@ export default function SchedulePreview({
   onSave,
   saving,
   onUndoSwap,
+  newIds,
   ...handlers
 }: SchedulePreviewProps) {
   const busy = saving
@@ -43,7 +45,7 @@ export default function SchedulePreview({
         </Button>
       )}
 
-      <ScheduleRounds rounds={run.rounds} {...handlers} />
+      <ScheduleRounds rounds={run.rounds} newIds={newIds} {...handlers} />
 
       <ActionRow>
         <Button onClick={onCompare} disabled={busy} variant="secondary" icon={<Columns2 />}>

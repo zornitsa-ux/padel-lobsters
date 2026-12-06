@@ -14,6 +14,7 @@ import type { GenderMode, MatchConfig, ScheduleRun } from './domain/types'
 import { ActionRow } from '../../components/ui/ActionRow'
 import { Button } from '../../components/ui/Button'
 import { AlertBox } from '../../components/ui/AlertBox'
+import { useFirstEventPlayers } from '../profile/firstEventPlayers'
 
 type RosterRow = Parameters<typeof toPlayerInput>[0]
 
@@ -104,6 +105,14 @@ export default function MatchmakingContainer({
   const [undoRun, setUndoRun] = useState<ScheduleRun | null>(null)
 
   const commit = useCommitSchedule()
+  const { isNewAt } = useFirstEventPlayers()
+  const newIds = useMemo(
+    () =>
+      new Set(
+        roster.map((p) => p.playerId).filter((playerId) => isNewAt({ playerId, tournamentId })),
+      ),
+    [roster, isNewAt, tournamentId],
+  )
 
   const players = useMemo(() => roster.map(toPlayerInput), [roster])
 
@@ -347,6 +356,7 @@ export default function MatchmakingContainer({
             onFixUnevenCourt={handleFixUnevenCourt}
             onPickPlayer={handlePickPlayer}
             onUndoSwap={undoRun && !busy ? handleUndoSwap : undefined}
+            newIds={newIds}
           />
         </div>
       )}

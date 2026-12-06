@@ -9,11 +9,14 @@ import { TextButton } from '../../../../components/ui/TextButton'
 import { Button } from '../../../../components/ui/Button'
 import { ListRow } from '../../../../components/ui/ListCard'
 import { RankMarker } from '../../../../components/ui/RankMarker'
+import { NewLobsterBadge } from '../../../profile/NewLobsterBadge'
 
 interface TeamRowProps {
   entry: TeamEntry
   label: string
   partnerName: string
+  /** Team members at their first event (the New Lobster marker). */
+  newcomerNames: string[]
   /** 1-based place in its list (registered or waitlist). */
   rank: number
   tournamentId: string
@@ -32,6 +35,7 @@ export default function TeamRow({
   entry,
   label,
   partnerName,
+  newcomerNames,
   rank,
   tournamentId,
   candidates,
@@ -60,6 +64,12 @@ export default function TeamRow({
             {partnerLine}
           </p>
           {notSignedInHint && <p className="text-xs text-lob-warning">{notSignedInHint}</p>}
+          {newcomerNames.map((name) => (
+            <span key={name} className="flex items-center gap-1 min-w-0">
+              <span className="caption truncate">{name}</span>
+              <NewLobsterBadge />
+            </span>
+          ))}
         </div>
         <PaymentStatusBadge paymentStatus={entry.captain.paymentStatus} />
         {onConfirm && (
