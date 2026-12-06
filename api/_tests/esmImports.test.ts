@@ -14,7 +14,9 @@ import { describe, expect, it } from 'vitest'
 // a bundle instead (scripts/build-event-page.mjs).
 
 const API = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const RELATIVE_IMPORT = /(?:import|export)(?!\s+type\s)[^'"]*?from\s+['"](\.{1,2}\/[^'"]+)['"]/g
+// `import … from './x.js'`, `export … from`, `import './x.js'` and `import('./x.js')`.
+const RELATIVE_IMPORT =
+  /(?:(?:import|export)(?!\s+type\s)[^'"]*?from\s+|import\s*\(?\s*)['"](\.{1,2}\/[^'"]+)['"]/g
 
 const entries = () =>
   readdirSync(API)

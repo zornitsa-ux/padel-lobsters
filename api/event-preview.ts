@@ -33,7 +33,7 @@ function renderFound({
   shell: string
   event: PublicEvent
   origin: string
-}): string {
+}): { html: string; cache?: string } {
   const now = new Date()
   const path = `/events/${event.id}/info`
   const imageUrl = imageUrlFor({ origin, event })
@@ -51,11 +51,12 @@ function renderFound({
   ]
     .filter(Boolean)
     .join('\n')
-  // Without the bundle the page still carries its tags, and the app draws the card.
-  const body = loadEventPageRenderer()?.({ event, now }) ?? ''
-  const html = renderEventDocument({ shell, head, body })
+  // Without the bundle the page still carries its tags, and the app draws the
+  // card. That page isn't cached, so the next instance can serve the whole one.
+  const render = loadEventPageRenderer()
+  const html = renderEventDocument({ shell, head, body: render?.({ event, now }) ?? '' })
   if (!html) throw new Error('unexpected app shell')
-  return html
+  return render ? { html } : { html, cache: 'no-store' }
 }
 
 // The event page for everyone on /events/:id and /events/:id/info (see
@@ -85,7 +86,7 @@ async function handler(request: Request): Promise<Response> {
   if (lookup.status === 'missing') return page({ html: renderMissingPage({ shell }) })
 
   try {
-    return page({ html: renderFound({ shell, event: lookup.event, origin: url.origin }) })
+    return page(renderFound({ shell, event: lookup.event, origin: url.origin }))
   } catch (error) {
     // One event's page failing mustn't keep anyone out of the app.
     console.error('event-preview: render failed', error)

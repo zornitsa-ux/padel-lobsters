@@ -177,12 +177,15 @@ describe('event page handler', () => {
     expect(await res.text()).toBe(odd)
   })
 
-  it("still serves the event's tags, with no card, when the card bundle is missing", async () => {
+  it("still serves the event's tags, with no card and uncached, when the card bundle is missing", async () => {
     stubEnv()
     loadAppShell.mockResolvedValue(SHELL)
     bundleMissing.mockReturnValueOnce(true)
     mockReads({ events: [EVENT] })
-    const html = await (await handler.fetch(new Request(PAGE))).text()
+    const res = await handler.fetch(new Request(PAGE))
+    const html = await res.text()
+    // Not cached: another instance may have the bundle.
+    expect(res.headers.get('cache-control')).toBe('no-store')
     expect(html).toContain('<title>Sunday $&#38; mix · Padel Lobsters</title>')
     expect(html).toContain('"@type":"SportsEvent"')
     expect(html).toContain('<div id="root"><div id="site-ssr"></div></div>')
