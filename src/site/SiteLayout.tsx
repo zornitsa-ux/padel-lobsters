@@ -18,7 +18,10 @@ export function SiteLayout({ children }: { children: ReactNode }) {
           <img src="/logo-256.webp" alt="" width="40" height="40" className="rounded-full" />
           {SITE_NAME}
         </a>
-        <nav aria-label="Site" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold">
+        <nav
+          aria-label="Site"
+          className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold"
+        >
           {NAV.map(({ href, label }) => (
             <a key={href} href={href}>
               {label}

@@ -148,7 +148,8 @@ Google's Rich Results Test before release.
 
 ## C-9. Sitemap and robots
 
-- `sitemap.xml`: `/`, `/how-it-works`, `/faq`, `/about`, `/calendar`, `/blog`, every
+- `sitemap.xml`: `/`, `/how-it-works`, `/faq`, `/about` (once it is built,
+  D-6a), `/calendar`, `/blog`, every
   event's `/events/:id/info` from the last 12 months and upcoming, and every
   published post, with `lastmod`.
 - `robots.txt` (static, `public/`): `Allow: /`; `Disallow:` every app-only

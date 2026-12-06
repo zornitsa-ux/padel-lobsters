@@ -1,5 +1,6 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { ABOUT_READY } from './copy'
+import { ABOUT, ABOUT_READY } from './copy'
 import { renderStaticPages } from './entryServer'
 
 const pages = renderStaticPages({ stylesheets: ['/assets/app.css'] })
@@ -37,11 +38,20 @@ describe('renderStaticPages', () => {
     expect(page('index.html').includes('href="/about"')).toBe(ABOUT_READY)
   })
 
-  it('links every page it names in the header and footer', () => {
+  it('links only to pages it builds, or to the app', () => {
     const built = new Set(pages.map((p) => `/${p.file.replace(/\/?index\.html$/, '')}`))
-    for (const href of ['/how-it-works', '/faq']) {
-      expect(built.has(href)).toBe(true)
-      expect(page('index.html')).toContain(`href="${href}"`)
+    const appPaths = new Set(['/events', '/home'])
+    for (const { html } of pages) {
+      const links = [...html.matchAll(/<a\b[^>]*\bhref="(\/[^"]*)"/g)].map(([, href]) => href)
+      expect(links).toEqual(expect.arrayContaining(['/how-it-works', '/faq']))
+      expect(links.filter((href) => !built.has(href) && !appPaths.has(href))).toEqual([])
     }
+  })
+
+  it('has a flag file for every organizer', () => {
+    const missing = ABOUT.organizers.filter(
+      ({ country }) => !existsSync(new URL(`../../public/flags/${country}.svg`, import.meta.url)),
+    )
+    expect(missing).toEqual([])
   })
 })

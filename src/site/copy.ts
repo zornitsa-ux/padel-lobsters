@@ -33,7 +33,7 @@ export const HOW_IT_WORKS = {
       heading: 'Signing up',
       paragraphs: [
         'Every event has its own page with the date, the venue, the price and the spots left. Tap “Join to play” there.',
-        'The first time, you make an account with your email address and tell us your level. After that you only pick the event.',
+        'The first time, you make an account with your email address and answer a few questions about your padel. After that you only pick the event.',
         'When an event is full you can join the waitlist, and you get the next spot that opens.',
         'Can’t make it after all? You can transfer your spot to another player in the app, up to 12 hours before the start. After that, get in touch with us.',
       ],
@@ -41,8 +41,8 @@ export const HOW_IT_WORKS = {
     {
       heading: 'Levels',
       paragraphs: [
-        'We go by Playtomic levels, which run from 0 to 7. If you have one, you fill it in when you sign up.',
-        'No Playtomic level yet? Many new Lobsters don’t have one. We ask five short questions about your padel so far instead.',
+        'When you sign up we ask five short questions about your padel so far. If you have a Playtomic level (they run from 0 to 7), you add that too.',
+        'No Playtomic level yet? Many new Lobsters don’t have one, and the five questions are enough.',
         'We use levels to set up games that are fun for everyone on court.',
       ],
     },
@@ -85,7 +85,7 @@ export const FAQ = {
     {
       question: 'I don’t have a Playtomic level. Is that a problem?',
       answer:
-        'No, many new Lobsters don’t. When you sign up we ask five short questions about your padel so far instead.',
+        'No, many new Lobsters don’t. The five short questions you answer when you sign up are enough.',
     },
     {
       question: 'Do I need to bring a partner?',
@@ -112,8 +112,7 @@ export const FAQ = {
     },
     {
       question: 'Is everything in English?',
-      answer:
-        'Yes. We come from all over, so English is what we share, on court and in the app.',
+      answer: 'Yes. We come from all over, so English is what we share, on court and in the app.',
     },
   ],
   contactQuestion: 'How do I reach you?',
@@ -139,8 +138,7 @@ interface AboutCopy {
 
 export const ABOUT: AboutCopy = {
   title: 'About us',
-  description:
-    'Who runs Padel Lobsters, the international padel community in Amsterdam, and how it started.',
+  description: 'About Padel Lobsters, the international padel community in Amsterdam.',
   heading: 'About us',
   blurb: [],
   organizersHeading: 'The organizers',
