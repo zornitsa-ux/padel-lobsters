@@ -32,11 +32,17 @@ export type OrderedPlayer<T extends PlayerLike> = {
   isSelf: boolean
 }
 
-export function sortPlayersChronological<T extends PlayerLike>(players: T[]): T[] {
+const joinedAt = ({ created_at }: PlayerLike) => {
+  const t = created_at ? new Date(created_at).getTime() : 0
+  return Number.isNaN(t) ? 0 : t
+}
+
+/** A missing or unreadable join date sorts last. */
+export function sortPlayersNewestFirst<T extends PlayerLike>(players: T[]): T[] {
   return [...players].sort((a, b) => {
-    const ta = a.created_at ? new Date(a.created_at).getTime() : 0
-    const tb = b.created_at ? new Date(b.created_at).getTime() : 0
-    if (ta !== tb) return ta - tb
+    const ta = joinedAt(a)
+    const tb = joinedAt(b)
+    if (ta !== tb) return tb - ta
     return String(a.id).localeCompare(String(b.id))
   })
 }

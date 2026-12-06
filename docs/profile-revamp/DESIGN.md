@@ -93,10 +93,10 @@ numbers are admin-only (PF-D9). Your own id redirects to `/account/profile`.
    (PF-D13).
 2. **In your next event:** the players registered for your next event, each
    with level and how often you've played together, the marker on
-   first-timers, and a count of first-timers. Hidden when you aren't
-   registered for anything upcoming.
+   first-timers, and a count of first-timers, newest first by join date.
+   Hidden when you aren't registered for anything upcoming.
 3. **Everyone:** all members, each with side and events count, newest first
-   as today, you pinned to the top. The "new this month" filter isn't added:
+   by join date, you pinned to the top. The "new this month" filter isn't added:
    the marker replaces it.
 
 ## 5. The first-event marker
