@@ -73,9 +73,11 @@ export default function Players() {
   const nextPlayers = useMemo(() => {
     if (!next) return []
     const ids = new Set(next.playerIds.filter((id) => id !== claimedId))
-    return sortPlayersChronological(members.filter((p) => ids.has(String(p.id)))).map(
-      (p, idx) => ({ p, idx, isSelf: false }),
-    )
+    return sortPlayersChronological(members.filter((p) => ids.has(String(p.id)))).map((p, idx) => ({
+      p,
+      idx,
+      isSelf: false,
+    }))
   }, [next, members, claimedId])
 
   const togetherLine = (p: CommunityPlayer) => {
