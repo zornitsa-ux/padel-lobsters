@@ -116,8 +116,9 @@ test.describe('player', () => {
 
   test('Community: the roster and a player page', async ({ page }) => {
     await page.goto('/community')
-    await expect(page.getByRole('heading', { name: /^Players \(\d+\)$/ })).toBeVisible()
-    await expect(page.getByText(ADMIN.name.split(' ')[0], { exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /^Everyone \(\d+\)$/ })).toBeVisible()
+    // The admin can also show under "In your next event".
+    await expect(page.getByText(ADMIN.name.split(' ')[0], { exact: true }).first()).toBeVisible()
 
     // Your own id goes to your profile.
     await page.goto(`/community/${PLAYER.id}`)

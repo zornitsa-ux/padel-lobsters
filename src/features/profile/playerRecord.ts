@@ -292,6 +292,35 @@ export function buildPlayerRecord({
   return { events: newestFirst, totals: recordTotals({ events: newestFirst }) }
 }
 
+/** Finished events per member for the whole roster, in one pass (PF6's events count). */
+export function eventCounts({
+  tournaments,
+  registrations,
+  matches,
+  players,
+  now = new Date(),
+}: {
+  tournaments: readonly RecordTournament[]
+  registrations: readonly RecordRegistration[]
+  matches: readonly RecordMatch[]
+  players: readonly RecordPlayer[]
+  now?: Date
+}): Map<string, number> {
+  const regsByEvent = groupBy({ items: registrations, key: (r) => String(r.tournamentId) })
+  const matchesByEvent = groupBy({ items: matches, key: (m) => String(m.tournamentId) })
+  const counts = new Map<string, number>()
+  for (const tournament of tournaments) {
+    if (!isEventFinished({ tournament, now })) continue
+    const ids = eventParticipantIds({
+      registrations: regsByEvent.get(tournament.id) ?? [],
+      matches: matchesByEvent.get(tournament.id) ?? [],
+      players,
+    })
+    for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1)
+  }
+  return counts
+}
+
 /** The record within one calendar year (PF-D10). */
 export function seasonSummary({
   record,
