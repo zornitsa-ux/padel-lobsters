@@ -12,6 +12,11 @@ export interface PageHead {
   jsonLd?: object
 }
 
+export interface PageScripts {
+  /** Inline script at the end of `<body>`. */
+  bodyScript?: string
+}
+
 const escapeHtml = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 // `</script>` inside JSON would end the tag early.
@@ -21,11 +26,12 @@ export function renderDocument({
   head,
   body,
   stylesheets,
+  bodyScript,
 }: {
   head: PageHead
   body: string
   stylesheets: readonly string[]
-}): string {
+} & PageScripts): string {
   const title = head.title ? `${head.title} · ${SITE_NAME}` : SITE_NAME
   const url = `${SITE_URL}${head.path}`
   const meta = (attr: 'name' | 'property', key: string, value: string) =>
@@ -54,7 +60,7 @@ export function renderDocument({
     `<script>${analyticsScript()}</script>`,
     `<script defer src="${ANALYTICS_SRC}"></script>`,
     '</head>',
-    `<body>${body}</body>`,
+    `<body>${body}${bodyScript ? `<script>${bodyScript}</script>` : ''}</body>`,
     '</html>',
   ]
     .filter(Boolean)

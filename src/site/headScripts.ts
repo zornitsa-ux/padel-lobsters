@@ -19,3 +19,26 @@ export const analyticsScript = (): string =>
   `va('beforeSend',function(e){var u=new URL(e.url);return Object.assign({},e,{url:u.origin+u.pathname})})`
 
 export const ANALYTICS_SRC = '/_vercel/insights/script.js'
+
+/**
+ * Opens the WhatsApp group from a site page, the way `openGroupLink` does in the
+ * app: the link is fetched on tap, never shipped in the page (#150), and the tab
+ * opens inside the tap so popup blockers allow it. Without JavaScript, or when
+ * the fetch fails, the link's own `href` (the app) is the fallback.
+ */
+export const groupLinkScript = ({
+  supabaseUrl,
+  anonKey,
+}: {
+  supabaseUrl: string
+  anonKey: string
+}): string =>
+  `document.addEventListener('click',function(e){` +
+  `var a=e.target.closest&&e.target.closest('[data-group-link]');if(!a)return;e.preventDefault();` +
+  `var t=window.open('','_blank');` +
+  `fetch(${JSON.stringify(`${supabaseUrl}/rest/v1/rpc/get_group_link`)},{method:'POST',` +
+  `headers:{apikey:${JSON.stringify(anonKey)},Authorization:${JSON.stringify(`Bearer ${anonKey}`)},'Content-Type':'application/json'},body:'{}'})` +
+  `.then(function(r){return r.ok?r.json():null}).then(function(link){` +
+  `if(typeof link!=='string'||link.indexOf('https://')!==0)throw 0;` +
+  `if(!t){location.assign(link);return}t.opener=null;t.location.href=link})` +
+  `.catch(function(){if(t)t.close();location.assign(a.href)})})`

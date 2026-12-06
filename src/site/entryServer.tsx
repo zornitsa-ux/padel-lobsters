@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { SITE_DESCRIPTION } from '../../siteMeta.js'
 import { renderDocument, type PageHead } from './document.js'
-import { memberRedirectScript } from './headScripts.js'
+import { groupLinkScript, memberRedirectScript } from './headScripts.js'
 import { SiteLayout } from './SiteLayout.js'
 import { HomePage } from './HomePage.js'
 
@@ -32,11 +32,16 @@ export function renderStaticPages({
 }: {
   stylesheets: readonly string[]
 }): StaticPage[] {
+  const bodyScript = groupLinkScript({
+    supabaseUrl: import.meta.env.VITE_SUPABASE_URL ?? '',
+    anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY ?? '',
+  })
   return PAGES.map(({ file, head, content }) => ({
     file,
     html: renderDocument({
       head,
       stylesheets,
+      bodyScript,
       body: renderToStaticMarkup(<SiteLayout>{content}</SiteLayout>),
     }),
   }))

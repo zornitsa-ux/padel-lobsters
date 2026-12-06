@@ -5,3 +5,4 @@ export const SITE_DESCRIPTION =
   'The Amsterdam padel community. See upcoming events and join the next one.'
 export const SITE_URL = 'https://padelobsters.nl'
 export const SITE_IMAGE_PATH = '/logo-hd.png'
+export const CONTACT_EMAIL = 'hello@padelobsters.nl'
