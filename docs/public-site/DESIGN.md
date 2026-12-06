@@ -17,7 +17,7 @@ JavaScript later and less reliably; other crawlers don't run it.
 | `/`                | Home: who we are, the next event, how to join        | build    | no         |
 | `/how-it-works`    | Levels, formats, what a first event is like, joining | build    | no         |
 | `/faq`             | Common questions, contact address                    | build    | no         |
-| `/about`           | About us: the organizers, a short bio and flag each  | build    | no         |
+| `/about`           | About us: a short text about the group (D-6a)        | build    | no         |
 | `/calendar`        | Upcoming events, then past events (no names)         | function | no         |
 | `/events/:id/info` | One event: facts, spots, "Join to play"              | function | yes (D-3)  |
 | `/blog`            | Post list, newest first                              | function | no         |
@@ -40,7 +40,8 @@ Vercel checks the filesystem before `vercel.json` rewrites.
      catch-all rewrite now points there), so `/` can be a real page;
    - renders the fixed pages with the server entry (`src/site/server.tsx`,
      built with `vite build --ssr`) and writes `dist/index.html`,
-     `dist/how-it-works/index.html`, `dist/faq/index.html`;
+     `dist/how-it-works/index.html`, `dist/faq/index.html`,
+     `dist/about/index.html`;
    - writes the site's asset list (stylesheet URL) where the functions read
      it (C-3).
 2. **Functions** (`api/site.tsx`, one function for all server-built pages,
@@ -72,7 +73,7 @@ before it paints (C-7), so members never see a guest "Join to play". The user-ag
 
 Site pages use the app's stylesheet and design tokens (one CSS file, already
 cached for members), a site header (logo, Home, Events, How it works, About us,
-Blog, "Sign in" or "Open the app") and a footer (contact address, Instagram).
+Blog, "Sign in" or "Open the app") and a footer (contact address, FAQ, Instagram).
 Photos: the group photos with consent, served from the G10a bucket. The copy is signed off by the owner and lives in
 `src/site/copy.ts`; drafts are kept outside the repo.
 

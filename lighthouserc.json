@@ -3,7 +3,7 @@
     "collect": {
       "startServerCommand": "npm run preview -- --port 4173 --host 127.0.0.1",
       "startServerReadyPattern": "Local:",
-      "url": ["http://127.0.0.1:4173/home", "http://127.0.0.1:4173/"],
+      "url": ["http://127.0.0.1:4173/home", "http://127.0.0.1:4173/", "http://127.0.0.1:4173/how-it-works"],
       "numberOfRuns": 3,
       "settings": {
         "preset": "desktop"
