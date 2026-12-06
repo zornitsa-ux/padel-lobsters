@@ -49,8 +49,10 @@ describe('vercel.json routes', () => {
     expect(destinationFor('/api/event-image')).toBeUndefined()
   })
 
-  it('ships the app shell with the event page function', () => {
-    expect(functions['api/event-preview.ts'].includeFiles).toBe('dist/app.html')
+  it('ships the app shell and the event page bundle with the event page function', () => {
+    expect(functions['api/event-preview.ts'].includeFiles).toBe(
+      '{dist/app.html,dist-fn/eventPage.cjs}',
+    )
   })
 })
 

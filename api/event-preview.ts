@@ -1,4 +1,5 @@
 import { loadAppShell } from './_lib/appShell.js'
+import { loadEventPageRenderer } from './_lib/eventPageBundle.js'
 import { supabaseEnv } from './_lib/env.js'
 import {
   lookupPublicEvent,
@@ -10,7 +11,6 @@ import { imageUrlFor, isEventId, previewHeadTags, previewText } from './_lib/eve
 import type { PublicEvent } from '../src/features/events/public/publicEventHelpers.js'
 import { SITE_URL } from '../siteMeta.js'
 import { isOpenToJoin } from '../src/features/events/public/publicEventHelpers.js'
-import { renderEventPage } from '../src/site/EventPage.js'
 import { eventJsonLd } from '../src/site/eventJsonLd.js'
 
 // Event times are Amsterdam clock times; read them as the visitor's browser does.
@@ -51,7 +51,9 @@ function renderFound({
   ]
     .filter(Boolean)
     .join('\n')
-  const html = renderEventDocument({ shell, head, body: renderEventPage({ event, now }) })
+  // Without the bundle the page still carries its tags, and the app draws the card.
+  const body = loadEventPageRenderer()?.({ event, now }) ?? ''
+  const html = renderEventDocument({ shell, head, body })
   if (!html) throw new Error('unexpected app shell')
   return html
 }

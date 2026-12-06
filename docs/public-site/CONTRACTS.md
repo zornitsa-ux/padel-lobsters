@@ -48,8 +48,14 @@ Release 2 adds `public_posts` (C-4). Functions use the public key only
   shipped with the function by `functions.includeFiles` in `vercel.json`, once
   per instance (`api/_lib/appShell.ts`). If the file isn't there it fetches
   `${origin}/app.html` instead. With neither, it answers 503.
-- Functions import the site components straight from `src/site/`, so every
-  file they load names its imports with `.js` (`api/_tests/esmImports.test.ts`).
+- `dist-fn/eventPage.cjs`: the event page's components as one bundle
+  (`scripts/build-event-page.mjs`), shipped with the function the same way
+  and loaded by `api/_lib/eventPageBundle.ts`. Without it the page keeps its
+  tags and the app draws the card.
+- Functions import plain `.ts` from `src/`, naming each import with `.js`, and
+  never reach a `.tsx` file: Vercel's file tracer finds `x.ts` behind `./x.js`
+  but not `x.tsx`, so the file isn't deployed and the function fails to load
+  (`api/_tests/esmImports.test.ts`). Components reach a function as a bundle.
 
 ## C-4. Table `posts`
 

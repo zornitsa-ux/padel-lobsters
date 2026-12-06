@@ -3,7 +3,7 @@
   "buildCommand": "npm run build",
   "functions": {
     "api/event-preview.ts": {
-      "includeFiles": "dist/app.html"
+      "includeFiles": "{dist/app.html,dist-fn/eventPage.cjs}"
     }
   },
   "rewrites": [
