@@ -1,7 +1,7 @@
 import type { Player } from '../../../lib/normalise'
 import type { NormalisedRegistration } from '../registrationQueries'
 import type { NormalisedTransfer } from '../transferQueries'
-import { pricePerEntry } from '../eventHelpers'
+import { pricePerEntry } from '../eventHelpers.js'
 
 // Lookups the Registration container hands down to every section.
 export type GetPlayer = (id: string | null | undefined) => Player | undefined

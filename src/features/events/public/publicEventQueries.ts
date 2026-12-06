@@ -2,27 +2,7 @@ import { z } from 'zod'
 import { supabase } from '../../../supabase'
 import { normaliseTournaments, type NormalisedTournament } from '../../../lib/normalise'
 import { tournamentRowSchema } from '../tournamentSchemas'
-
-// Event facts a signed-out visitor may see. Kept explicit (never `*`) so guest
-// pages keep working once anon loses the other tournament columns.
-export const PUBLIC_EVENT_COLUMNS = [
-  'id',
-  'name',
-  'date',
-  'time',
-  'duration',
-  'location',
-  'format',
-  'status',
-  'notes',
-  'max_players',
-  'total_price',
-  'entry_mode',
-].join(',')
-
-export interface PublicEvent extends NormalisedTournament {
-  registeredCount: number
-}
+import { PUBLIC_EVENT_COLUMNS, type PublicEvent } from './publicEventHelpers'
 
 const countRowSchema = z.object({
   tournament_id: z.string().nullable(),

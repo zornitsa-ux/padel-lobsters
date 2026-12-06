@@ -1,5 +1,5 @@
-// Site-wide link preview, shared by index.html (injected by vite.config.js)
-// and the fallback card in api/event-preview.
+// Site-wide names and link preview, shared by index.html (injected by
+// vite.config.js), the site pages and the functions in api/.
 export const SITE_NAME = 'Padel Lobsters'
 export const SITE_DESCRIPTION =
   'The Amsterdam padel community. See upcoming events and join the next one.'

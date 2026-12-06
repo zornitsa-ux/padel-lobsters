@@ -1,4 +1,4 @@
-import { formatLevel, givenLevel, levelProblem } from '../../../lib/level'
+import { formatLevel, givenLevel, levelProblem } from '../../../lib/level.js'
 
 /** The hint when an admin gives the level of a player who has none (S6b). */
 export const noLevelHint = ({ name }: { name: string }) =>

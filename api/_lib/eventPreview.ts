@@ -67,22 +67,15 @@ export const formatPreviewDate = ({ date, time }: Pick<PreviewEvent, 'date' | 't
   return time ? `${day} · ${time}` : day
 }
 
-// Event dates are Amsterdam calendar dates.
-export const todayInAmsterdam = (now = new Date()): string =>
-  now.toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' })
-
-// Started, finished or past: the link no longer leads to a sign-up.
-export const isClosed = ({ event, today }: { event: PreviewEvent; today: string }): boolean =>
-  event.status !== 'upcoming' || (!!event.date && event.date < today)
-
-export function previewText({ event, today }: { event: PreviewEvent; today: string }): {
+/** `closed`: the link no longer leads to a sign-up. */
+export function previewText({ event, closed }: { event: PreviewEvent; closed: boolean }): {
   title: string
   description: string
 } {
   const when = formatPreviewDate(event)
   const what = event.format ? formatLabel(event.format) : ''
   const details = [when, event.location, what].filter(Boolean).join(' · ')
-  const ask = isClosed({ event, today })
+  const ask = closed
     ? `Sign-ups are closed. See what's coming up on ${SITE_NAME}.`
     : `See the details and join on ${SITE_NAME}.`
   return {
@@ -105,25 +98,21 @@ export const imageUrlFor = ({ origin, event }: { origin: string; event: PreviewE
 
 const escapeHtml = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
-export function renderPreviewHtml({
+/** The `<title>`, description and link-preview tags for an event page's `<head>`. */
+export function previewHeadTags({
   title,
   description,
   pageUrl,
   imageUrl,
-  appUrl,
 }: {
   title: string
   description: string
   pageUrl: string
   imageUrl: string
-  /** The link that was opened, plus `app=1`: where a person sent here by mistake goes. */
-  appUrl: string
 }): string {
   const meta = (attr: 'property' | 'name', key: string, value: string) =>
     `<meta ${attr}="${key}" content="${escapeHtml(value)}" />`
   return [
-    '<!doctype html>',
-    '<html lang="en"><head><meta charset="utf-8" />',
     `<title>${escapeHtml(title)} · ${SITE_NAME}</title>`,
     meta('name', 'description', description),
     meta('property', 'og:site_name', SITE_NAME),
@@ -135,30 +124,5 @@ export function renderPreviewHtml({
     meta('property', 'og:image:width', String(IMAGE_SIZE.width)),
     meta('property', 'og:image:height', String(IMAGE_SIZE.height)),
     meta('name', 'twitter:card', 'summary_large_image'),
-    // `app=1` makes vercel.json skip this route, so the app loads.
-    `<script>location.replace(${JSON.stringify(appUrl).replace(/</g, '\\u003c')})</script>`,
-    '</head><body>',
-    `<a href="${escapeHtml(appUrl)}">${escapeHtml(title)}</a>`,
-    '</body></html>',
   ].join('\n')
-}
-
-// The URL that was opened (path and query, e.g. `?src=wa`), with `app=1`, so a
-// person sent here by mistake lands where the link pointed.
-export function appUrlFor({
-  origin,
-  id,
-  tab,
-  search,
-}: {
-  origin: string
-  id: string
-  tab: string | null
-  search: URLSearchParams
-}): string {
-  const params = new URLSearchParams(search)
-  params.delete('id')
-  params.delete('tab')
-  params.set('app', '1')
-  return `${origin}/events/${id}${tab === 'info' ? '/info' : ''}?${params.toString()}`
 }

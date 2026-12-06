@@ -1,6 +1,6 @@
-import { ratingsOn } from './presets'
-import { tournamentStartMs } from '../../lib/tournamentStart'
-import { DEFAULT_EVENT_DURATION_MINUTES } from '../../lib/normalise'
+import { ratingsOn } from './presets.js'
+import { tournamentStartMs } from '../../lib/tournamentStart.js'
+import { DEFAULT_EVENT_DURATION_MINUTES } from '../../lib/normalise.js'
 
 /** Only the tournament fields the finished rule reads. */
 export type OverTournament = {
