@@ -69,3 +69,12 @@ private birthday gifts and for demographics. Country stays (Jon, 5 Dec
 it's empty.
 The admins' Upcoming birthdays card on Home goes too (Jon, 5 Dec 2026). How
 the birthday is used is disclosed on the privacy page once it has a purpose.
+
+**PF-D13 "Near your level", not level bands.** (Jon, 6 Dec 2026.) Playtomic
+levels are rough, and any fixed band edge splits players who are close (a
+2.8 and a 3.1). Community's level filter is one chip: members within 0.5 of
+your own level, either way. Checked against production (active members,
+counts only): a typical member sees about 66 others at 0.5, against 96 at
+0.75 and 50 at 0.4; 2 members see fewer than 10. The level badge keeps its
+colours; the league's Beginner, Intermediate and Advanced (KNLTB grades,
+picked by the team) stay as they are.

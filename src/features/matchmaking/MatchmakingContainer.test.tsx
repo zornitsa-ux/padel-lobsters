@@ -11,6 +11,7 @@ vi.mock('./useMatchmaking', () => ({
   useCommitSchedule: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 vi.mock('../../supabase', () => mockSupabase())
+vi.mock('../profile/firstEventPlayers', () => import('../../test/firstEventPlayersMock'))
 
 const roster = (count: number) =>
   Array.from({ length: count }, (_, i) => ({

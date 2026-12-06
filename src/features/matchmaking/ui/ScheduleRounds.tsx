@@ -49,11 +49,13 @@ function TeamNames({
   ids,
   players,
   showGender,
+  newIds,
   onPickPlayer,
 }: {
   ids: [string, string]
   players: Record<string, PlayerInput>
   showGender: boolean
+  newIds: ReadonlySet<string>
   onPickPlayer?: (playerId: string) => void
 }) {
   return (
@@ -82,6 +84,7 @@ function TeamNames({
               {showGender && player && <GenderMark gender={player.gender} />}
               {player?.isLeftHanded && <span title="Left-handed">🤚</span>}
               {player && isProvisional(player) && <span title="Level still being learned">📏</span>}
+              {newIds.has(id) && <span title="New Lobster: first event">🦞</span>}
             </span>
           </div>
         )
@@ -109,12 +112,14 @@ function CourtCard({
   onFixUnevenCourt,
   onPickPlayer,
   showGender,
+  newIds,
 }: SwapHandlers & {
   court: CourtReport
   index: number
   rematches: [string, string][]
   roundIndex: number
   showGender: boolean
+  newIds: ReadonlySet<string>
 }) {
   const pickPlayer = onPickPlayer && ((playerId: string) => onPickPlayer({ roundIndex, playerId }))
   const canEvenOut = onFixUnevenCourt && court.flags.includes(GENDER_UNEVEN_AVOIDABLE_FLAG)
@@ -146,6 +151,7 @@ function CourtCard({
             ids={team1}
             players={players}
             showGender={showGender}
+            newIds={newIds}
             onPickPlayer={pickPlayer}
           />
           <p className="caption mt-0.5">{sum1.toFixed(1)}</p>
@@ -156,6 +162,7 @@ function CourtCard({
             ids={team2}
             players={players}
             showGender={showGender}
+            newIds={newIds}
             onPickPlayer={pickPlayer}
           />
           <p className="caption mt-0.5">{sum2.toFixed(1)}</p>
@@ -196,12 +203,14 @@ function RoundSection({
   index,
   rematches,
   showGender,
+  newIds,
   ...handlers
 }: SwapHandlers & {
   round: RoundReport
   index: number
   rematches: [string, string][][]
   showGender: boolean
+  newIds: ReadonlySet<string>
 }) {
   return (
     <div className="space-y-2">
@@ -215,6 +224,7 @@ function RoundSection({
             rematches={rematches[courtIndex]}
             roundIndex={index}
             showGender={showGender}
+            newIds={newIds}
             {...handlers}
           />
         ))}
@@ -229,12 +239,21 @@ function RoundSection({
 }
 
 // Only list markers that actually appear, so the key stays honest to the schedule.
-function Legend({ rounds, showGender }: { rounds: ScheduleRun['rounds']; showGender: boolean }) {
+function Legend({
+  rounds,
+  showGender,
+  newIds,
+}: {
+  rounds: ScheduleRun['rounds']
+  showGender: boolean
+  newIds: ReadonlySet<string>
+}) {
   const courtPlayers = rounds.flatMap((round) => round.courts.flatMap((court) => court.players))
   const hasLefty = courtPlayers.some((player) => player.isLeftHanded)
   const hasProvisional = courtPlayers.some(isProvisional)
+  const hasNew = courtPlayers.some((player) => newIds.has(player.playerId))
 
-  if (!hasLefty && !hasProvisional && !showGender) return null
+  if (!hasLefty && !hasProvisional && !hasNew && !showGender) return null
 
   return (
     <div className="flex flex-col gap-x-4 gap-y-1 caption">
@@ -250,15 +269,25 @@ function Legend({ rounds, showGender }: { rounds: ScheduleRun['rounds']; showGen
           <span aria-hidden>📏</span> Level still being learned — balance is less certain
         </span>
       )}
+      {hasNew && (
+        <span className="flex items-center gap-1">
+          <span aria-hidden>🦞</span> New Lobster: first event
+        </span>
+      )}
     </div>
   )
 }
 
+const NONE: ReadonlySet<string> = new Set()
+
 export default function ScheduleRounds({
   rounds,
+  newIds = NONE,
   ...handlers
 }: SwapHandlers & {
   rounds: ScheduleRun['rounds']
+  /** Players at their first event: the New Lobster marker. */
+  newIds?: ReadonlySet<string>
 }) {
   const rematches = useMemo(() => rematchesByCourt(rounds), [rounds])
   const showGender = useMemo(
@@ -267,7 +296,7 @@ export default function ScheduleRounds({
   )
   return (
     <div className="space-y-4">
-      <Legend rounds={rounds} showGender={showGender} />
+      <Legend rounds={rounds} showGender={showGender} newIds={newIds} />
       {rounds.map((round, index) => (
         <RoundSection
           key={index}
@@ -275,6 +304,7 @@ export default function ScheduleRounds({
           index={index}
           rematches={rematches[index]}
           showGender={showGender}
+          newIds={newIds}
           {...handlers}
         />
       ))}

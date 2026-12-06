@@ -87,7 +87,10 @@ numbers are admin-only (PF-D9). Your own id redirects to `/account/profile`.
 
 ## 4. Community (Members tab)
 
-1. Search and filter chips: side (left, right), level bands.
+1. Search and filter chips: side (left, right) and "Near your level"
+   (within 0.5 of your Playtomic level either way; not offered when you have
+   no level, and a member with none never matches). No fixed level bands
+   (PF-D13).
 2. **In your next event:** the players registered for your next event, each
    with level and how often you've played together, the marker on
    first-timers, and a count of first-timers. Hidden when you aren't

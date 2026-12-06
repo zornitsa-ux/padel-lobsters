@@ -60,6 +60,11 @@ begin
     raise exception 'anon holds write privileges: %', v_writes;
   end if;
 
+  -- Who is new to the Lobsters is for signed-in members (profile-revamp PF7).
+  if has_function_privilege('anon', 'public.first_event_players()', 'EXECUTE') then
+    raise exception 'anon can call first_event_players';
+  end if;
+
   raise notice 'ok: anon reads only the guest-page columns and writes nothing';
 end$$;
 

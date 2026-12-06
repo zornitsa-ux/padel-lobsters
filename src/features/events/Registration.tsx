@@ -76,6 +76,7 @@ import type {
 import { Button } from '../../components/ui/Button'
 import { isStaleTransferStatus, respondFailureMessage } from './transferStatus'
 import { firstName } from '../../lib/playerName'
+import { useFirstEventPlayers } from '../profile/firstEventPlayers'
 
 export default function Registration({
   tournament,
@@ -167,6 +168,8 @@ export default function Registration({
   }
 
   const tournamentId = tournament?.id
+  const { isNewAt } = useFirstEventPlayers()
+  const isNew = (playerId: string) => isNewAt({ playerId: String(playerId), tournamentId })
 
   const regs = regsData
   const { registered, waitlisted, cancelled } = useMemo(
@@ -642,6 +645,7 @@ export default function Registration({
         <>
           {isTeamEvent ? (
             <TeamLists
+              isNew={isNew}
               tournament={tournament}
               isAdmin={isAdmin}
               players={players}
@@ -653,6 +657,7 @@ export default function Registration({
           ) : (
             <>
               <RegisteredSection
+                isNew={isNew}
                 replace={replace}
                 locked={locked}
                 getPlayer={getPlayer}

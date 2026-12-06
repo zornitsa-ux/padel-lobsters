@@ -30,6 +30,8 @@ interface TeamListsProps {
   entries: TeamEntry[]
   getPlayer: GetPlayer
   displayName: DisplayName
+  /** At their first event: the New Lobster marker. */
+  isNew?: (playerId: string) => boolean
 }
 
 export default function TeamLists({
@@ -40,6 +42,7 @@ export default function TeamLists({
   entries,
   getPlayer,
   displayName,
+  isNew = () => false,
 }: TeamListsProps) {
   const tournamentId = tournament.id
   const confirm = useConfirm()
@@ -75,12 +78,20 @@ export default function TeamLists({
     }
   }
 
+  const newcomerNames = (entry: TeamEntry) =>
+    [entry.captain.playerId, entry.partner.playerId]
+      .filter((playerId) => isNew(playerId))
+      .map((playerId) => getPlayer(playerId))
+      .filter((p): p is Player => Boolean(p))
+      .map((p) => displayName(p))
+
   const renderRow = (entry: TeamEntry, rank: number) => (
     <TeamRow
       key={entry.team.id}
       entry={entry}
       label={labelOf(entry)}
       partnerName={partnerNameOf({ entry, getPlayer, displayName })}
+      newcomerNames={newcomerNames(entry)}
       rank={rank}
       tournamentId={tournamentId}
       candidates={candidates}

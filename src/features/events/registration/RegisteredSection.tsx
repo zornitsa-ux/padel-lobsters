@@ -20,6 +20,7 @@ import { Section } from '../../../components/ui/Section'
 import { RankMarker } from '../../../components/ui/RankMarker'
 import { levelText } from '../../../lib/level'
 import { firstName } from '../../../lib/playerName'
+import { NewLobsterBadge } from '../../profile/NewLobsterBadge'
 
 /** Replace from the lock, for an event that records matches (EV14). */
 export interface ReplaceOptions {
@@ -32,6 +33,8 @@ export interface ReplaceOptions {
 }
 
 interface RegisteredSectionProps {
+  /** At their first event: the New Lobster marker. */
+  isNew?: (playerId: string) => boolean
   replace?: ReplaceOptions
   /** From the lock the list is frozen: no cancel or transfer (EV-D12). */
   locked: boolean
@@ -54,6 +57,7 @@ interface RegisteredSectionProps {
 }
 
 export default function RegisteredSection({
+  isNew = () => false,
   replace,
   locked,
   getPlayer,
@@ -92,6 +96,7 @@ export default function RegisteredSection({
                   subtitle={levelText({ level: p.playtomicLevel, prefix: 'Level' })}
                   trailing={
                     <>
+                      {isNew(reg.playerId) && <NewLobsterBadge />}
                       {reg.noShowAt && <Badge tone="warning" label="No-show" />}
                       <PaymentStatusBadge paymentStatus={reg.paymentStatus} />
                       {!locked && (
@@ -146,8 +151,11 @@ export default function RegisteredSection({
                 className="bg-white border border-lob-line-strong rounded-xl px-2 py-1.5 flex items-center gap-2 min-w-0"
               >
                 <Avatar player={p} size="sm" />
-                <span className="text-xs font-semibold text-lob-dark truncate flex-1">
-                  {displayName(p)}
+                <span className="flex-1 min-w-0 space-y-0.5">
+                  <span className="block text-xs font-semibold text-lob-dark truncate">
+                    {displayName(p)}
+                  </span>
+                  {isNew(reg.playerId) && <NewLobsterBadge />}
                 </span>
               </div>
             )

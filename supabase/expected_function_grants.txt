@@ -48,6 +48,7 @@ public.check_new_partner_email(input_email text) authenticated
 public.complete_levelling(input_answers jsonb) authenticated
 public.create_transfer(input_to_player_id uuid, input_tournament_id uuid, input_from_player_id uuid) authenticated
 public.delete_my_account() authenticated
+public.first_event_players() authenticated
 public.get_group_link() anon
 public.get_group_link() authenticated
 public.get_my_account_setup() authenticated

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildFirstNameCount, getDisplayName, inLevelBand, playsSide } from './playersSelectors'
+import { buildFirstNameCount, getDisplayName, nearLevel, playsSide } from './playersSelectors'
 
 const roster = [
   { id: '1', name: 'Sam Lee' },
@@ -39,10 +39,16 @@ describe('Community filters', () => {
     expect(playsSide({ preferredPosition: '' }, 'left')).toBe(false)
   })
 
-  it('level bands include the lower bound and skip players with no level', () => {
-    expect(inLevelBand({ playtomicLevel: 3 }, '3-4')).toBe(true)
-    expect(inLevelBand({ playtomicLevel: 3 }, '2-3')).toBe(false)
-    expect(inLevelBand({ playtomicLevel: 1.2 }, 'under-2')).toBe(true)
-    expect(inLevelBand({ playtomicLevel: null }, 'under-2')).toBe(false)
+  it('near your level is within half a level either way, edges included', () => {
+    expect(nearLevel({ player: { playtomicLevel: 3 }, level: 2.5 })).toBe(true)
+    expect(nearLevel({ player: { playtomicLevel: 2.3 }, level: 2.8 })).toBe(true)
+    expect(nearLevel({ player: { playtomicLevel: 3.31 }, level: 2.8 })).toBe(false)
+    expect(nearLevel({ player: { playtomicLevel: 2.29 }, level: 2.8 })).toBe(false)
+  })
+
+  it('nobody is near when either level is missing', () => {
+    expect(nearLevel({ player: { playtomicLevel: null }, level: 2.5 })).toBe(false)
+    expect(nearLevel({ player: { playtomicLevel: 0 }, level: 0.4 })).toBe(false)
+    expect(nearLevel({ player: { playtomicLevel: 2.5 }, level: null })).toBe(false)
   })
 })
