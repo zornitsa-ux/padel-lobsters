@@ -33,9 +33,7 @@ them and how the code carries them out.
   consent. The WhatsApp group link stays out of the HTML (owner, #150:
   crawlers shouldn't find it); the site links to the app's join flow and the
   contact address.
-- **D-7. English only; Amsterdam on every page** (owner). Titles and headings
-  aim at three kinds of search: international and English-speaking players,
-  beginners and newcomers, events and tournaments (owner).
+- **D-7. English only** (owner).
 - **D-8. Server pages are cached at the edge for 5 minutes**
   (`s-maxage=300, stale-while-revalidate`). A published or edited post, or a
   new event, shows within minutes, with no redeploy. A failed database read
@@ -57,6 +55,3 @@ them and how the code carries them out.
 - **D-14. Images are public files with unguessable names.** Post images go to
   a public storage bucket under the post's id and a random name. An image in
   an unpublished draft is reachable only by someone who has its URL.
-- **D-15. No Google Business Profile.** Google excludes ongoing classes or
-  meetings at a venue you don't own or represent. Local reach comes from
-  event results (D-9), links from venues and Instagram, and the blog.

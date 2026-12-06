@@ -25,8 +25,9 @@ JavaScript later and less reliably; other crawlers don't run it.
 | `/sitemap.xml`     | Site pages, event pages, published posts             | function | n/a        |
 | `/robots.txt`      | Allow all; disallow app-only paths and `/api/`       | static   | n/a        |
 
-`/events` (the app's upcoming list) and `/home` stay app pages. Guests who
-open `/home` are sent to `/`, which replaces `GuestHome` (G10c folds in).
+`/events` (the app's upcoming list) and `/home` stay app pages. Guests with no
+saved session who open `/home` are sent to `/`, which replaces `GuestHome`
+(G10c folds in; C-7).
 
 ## How a request is served
 
@@ -51,8 +52,9 @@ Vercel checks the filesystem before `vercel.json` rewrites.
 ### Members on `/`
 
 `dist/index.html` carries a script in `<head>`: if localStorage holds a saved
-session (the same test as `hasStoredSession`, from one shared source) it
-calls `location.replace('/home')` before the page paints. A member who
+session (the same test as `hasStoredSession`, from one shared source), or the
+URL carries sign-in tokens, it calls `location.replace('/home')` before the
+page paints (C-7). A member who
 taps "Padel Lobsters" on their home screen loses one fast redirect.
 
 ### Event pages for everyone
@@ -61,7 +63,8 @@ taps "Padel Lobsters" on their home screen loses one fast redirect.
 event's content inside `#root`, the link preview tags (G2's, unchanged), a
 canonical URL (`/events/:id/info`) and `SportsEvent` data. The app mounts
 over it with `createRoot` as now, so members see their tabs and guests see
-the same card the server drew (D-4). The user-agent condition in
+the same card the server drew (D-4). A member's browser hides the server card
+before it paints (C-7), so members never see a guest "Join to play". The user-agent condition in
 `vercel.json` goes; `?app=1` and the `location.replace` script go with it.
 
 ## Look
@@ -95,7 +98,7 @@ only). Admins read and write everything through RPCs (C-5).
   characters); cover image with alt text; body in Markdown with Write and
   Preview tabs. Preview uses the site's `BlogPost` component, so it looks
   like the live page.
-- **Images:** "Add image" picks a file, resizes it in the browser to WebP
+- **Images:** "Add image" (which first saves a new post as a draft) picks a file, resizes it in the browser to WebP
   (longest side 1600 px, the G10a helper), uploads it (C-6) and inserts
   `![alt](url)` at the cursor. Alt text is asked for at insert.
 - **Saving:** autosave of drafts a few seconds after typing stops, and on

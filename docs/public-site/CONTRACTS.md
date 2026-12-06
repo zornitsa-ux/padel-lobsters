@@ -31,8 +31,10 @@ Release 1 needs no new database access:
 - events: `tournaments` with `PUBLIC_EVENT_COLUMNS` (anon column grant, all
   rows), upcoming and past;
 - player count: `public_tournament_registration_counts`;
-- past events listed: status not `upcoming` or date before today
-  (Amsterdam), newest first, at most 24.
+- upcoming list: status `upcoming` or `active` and date today or later
+  (Amsterdam), soonest first. A running event (`active`, today) is upcoming;
+- past list: status `completed`, or date before today, newest first, at
+  most 24.
 
 Release 2 adds `public_posts` (C-4). Functions use the public key only
 (`api/_lib/env.ts`), never the service role.
@@ -81,16 +83,17 @@ other column is readable.
 - `admin_get_post(input_id uuid) returns posts`
 - `admin_save_post(input_id uuid null, input_expected_updated_at timestamptz null, input_title, input_slug, input_description, input_body, input_cover_path, input_cover_alt) returns jsonb`
   → `{status: 'saved', id, updated_at}`, or `stale`, `slug_taken`,
-  `slug_locked` (a published post's slug changed), `invalid` (a limit).
+  `slug_locked` (the slug changed after `published_at` was set, even if the post is now unpublished; D-12), `invalid` (a limit).
   A null id creates a draft.
 - `admin_publish_post(input_id, input_expected_updated_at) returns jsonb`
-  → `published`, `stale`, `incomplete` (title, slug, description or body
-  empty).
+  → `{status: 'published', updated_at}`, or `stale`, `incomplete` (title,
+  slug, description or body empty).
 - `admin_unpublish_post(input_id, input_expected_updated_at) returns jsonb`
-  → `unpublished`, `stale`.
-- `admin_delete_post(input_id) returns jsonb` → `deleted`. Drafts only;
-  a published post is unpublished first (`published_once`). Its images are
-  left in storage.
+  → `{status: 'unpublished', updated_at}`, or `stale`. The editor carries
+  the returned `updated_at` into its next save.
+- `admin_delete_post(input_id) returns jsonb` → `deleted` for a draft, including an
+  unpublished one (`status = 'draft'`); `published` for a live post, which is
+  unpublished first. Its images are left in storage.
 
 Non-admins get `raise` (misuse). Database tests cover each status.
 
@@ -99,12 +102,24 @@ Non-admins get `raise` (misuse). Database tests cover each status.
 Public read, admin write (insert, delete) by policy on `storage.objects`.
 Shared with G10a's site photos. Paths: `posts/<post id>/<uuid>.webp`,
 `site/<slot>.webp` (G10a). WebP only, ≤ 2 MB, resized in the browser.
+A new post is saved as a draft before its first upload, so it has an id.
 
 ## C-7. Saved-session test
 
 `src/lib/storedSession.ts` exports the key pattern. The build inlines the
-same pattern into `/`'s `<head>` script, so the two can't drift. A unit test
-checks the inlined script against `hasStoredSession` on the same storage.
+same pattern into two `<head>` scripts, so they can't drift:
+
+- on `/`: a saved session, or sign-in tokens in the URL, send the visitor on
+  to `/home` (with the query and hash);
+- on server pages the app mounts over (event pages): a saved session adds
+  `member` to `<html>`, and CSS hides the server-drawn content
+  (`html.member #site-ssr { display: none }`), so a member never sees the
+  guest card or its "Join to play" before the app draws their view.
+
+The app sends a guest on `/home` to `/` only when no saved session exists
+(`hasStoredSession` false). A stale key therefore stays on `/home` and gets
+the sign-in form, which can't loop with the `/` script. Unit tests run the
+inlined scripts against `hasStoredSession` on the same storage.
 
 ## C-8. Structured data (JSON-LD)
 
@@ -128,6 +143,10 @@ Google's Rich Results Test before release.
 - `sitemap.xml`: `/`, `/how-it-works`, `/faq`, `/whats-on`, `/blog`, every
   event's `/events/:id/info` from the last 12 months and upcoming, and every
   published post, with `lastmod`.
-- `robots.txt` (static, `public/`): `Allow: /`; `Disallow:` `/api/`,
-  `/account`, `/community`, `/merch`, `/history`, `/league`, `/transfer`,
-  `/settings`, `/auth`, `/m`; `Sitemap: https://padelobsters.nl/sitemap.xml`.
+- `robots.txt` (static, `public/`): `Allow: /`; `Disallow:` every app-only
+  path: `/api/`, `/home`, `/account`, `/admin`, `/community`, `/merch`,
+  `/history`, `/league`, `/transfer`, `/settings`, `/auth`, `/m`,
+  `/finish-account`, `/team-invites`, `/levelling`, `/lobster-way`, and the
+  event tabs (`Disallow: /events/*/` with `Allow: /events/*/info`; the
+  longer rule wins). `Sitemap: https://padelobsters.nl/sitemap.xml`. A test
+  checks the list against the router's top-level paths.
