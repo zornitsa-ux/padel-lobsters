@@ -1,0 +1,133 @@
+# Public site and blog: contracts
+
+Interfaces for [`DESIGN.md`](./DESIGN.md). RPCs follow the house style:
+`security definer`, `search_path` pinned, `statement_timeout`, a status
+string in the result for expected refusals, and `raise` only for misuse.
+Grants go in the grants files in the same PR.
+
+## C-1. Routes (`vercel.json`)
+
+In this order, after the filesystem (static pages, `robots.txt`, assets):
+
+| Source                    | Destination                          |
+| ------------------------- | ------------------------------------ |
+| `/events/:id/:tab(info)?` | `/api/event-preview?id=:id&tab=:tab` |
+| `/whats-on`               | `/api/site?page=whats-on`            |
+| `/blog`                   | `/api/site?page=blog`                |
+| `/blog/rss.xml`           | `/api/site?page=rss`                 |
+| `/blog/:slug`             | `/api/site?page=post&slug=:slug`     |
+| `/sitemap.xml`            | `/api/site?page=sitemap`             |
+| `/((?!api/).*)`           | `/app.html`                          |
+
+The event rule loses its `has` (user agent) and `missing` (`app`) conditions
+(D-3). `api/_tests/vercelRoutes.test.ts` covers each row, and that app paths
+(`/home`, `/events`, `/events/:id/schedule`, `/account`) still reach
+`/app.html`.
+
+## C-2. Public reads
+
+Release 1 needs no new database access:
+
+- events: `tournaments` with `PUBLIC_EVENT_COLUMNS` (anon column grant, all
+  rows), upcoming and past;
+- player count: `public_tournament_registration_counts`;
+- past events listed: status not `upcoming` or date before today
+  (Amsterdam), newest first, at most 24.
+
+Release 2 adds `public_posts` (C-4). Functions use the public key only
+(`api/_lib/env.ts`), never the service role.
+
+## C-3. Site build output
+
+- `dist/app.html`: the app shell (was `dist/index.html`).
+- `dist/index.html`, `dist/how-it-works/index.html`, `dist/faq/index.html`:
+  rendered pages.
+- The functions need the hashed stylesheet URL and the app shell. The PS1
+  spike picks one of: a generated module `api/_generated/siteAssets.ts`
+  written before Vercel bundles the functions, or reading
+  `${origin}/app.html` once per instance and taking the links from it. The
+  choice is recorded here.
+
+## C-4. Table `posts`
+
+| Column         | Type        | Notes                                                  |
+| -------------- | ----------- | ------------------------------------------------------ |
+| `id`           | uuid pk     | `gen_random_uuid()`                                    |
+| `slug`         | text unique | `^[a-z0-9]+(-[a-z0-9]+)*$`, ≤ 80; fixed once published |
+| `title`        | text        | ≤ 120                                                  |
+| `description`  | text        | ≤ 200, used for search results and link previews       |
+| `body`         | text        | Markdown, ≤ 100,000                                    |
+| `cover_path`   | text null   | storage path in `site-images`                          |
+| `cover_alt`    | text null   | required when `cover_path` is set                      |
+| `status`       | text        | `draft` or `published`                                 |
+| `published_at` | timestamptz | set on first publish, kept on unpublish and republish  |
+| `created_by`   | uuid        | `players.id`                                           |
+| `updated_by`   | uuid        | `players.id`                                           |
+| `created_at`   | timestamptz |                                                        |
+| `updated_at`   | timestamptz | the version a save starts from (D-11)                  |
+
+RLS on, no direct grants to `anon` or `authenticated`. Admins read through
+`admin_list_posts` and `admin_get_post`.
+
+`public.public_posts` (view, `security_invoker = false`, owned by postgres):
+`slug, title, description, body, cover_path, cover_alt, published_at,
+updated_at` where `status = 'published' and published_at <= now()`. Granted
+to `anon` and `authenticated`. Database test: drafts never appear, and no
+other column is readable.
+
+## C-5. RPCs (admin only, `private.caller_is_admin()`)
+
+- `admin_list_posts() returns table(id, slug, title, status, published_at, updated_at)`
+- `admin_get_post(input_id uuid) returns posts`
+- `admin_save_post(input_id uuid null, input_expected_updated_at timestamptz null, input_title, input_slug, input_description, input_body, input_cover_path, input_cover_alt) returns jsonb`
+  → `{status: 'saved', id, updated_at}`, or `stale`, `slug_taken`,
+  `slug_locked` (a published post's slug changed), `invalid` (a limit).
+  A null id creates a draft.
+- `admin_publish_post(input_id, input_expected_updated_at) returns jsonb`
+  → `published`, `stale`, `incomplete` (title, slug, description or body
+  empty).
+- `admin_unpublish_post(input_id, input_expected_updated_at) returns jsonb`
+  → `unpublished`, `stale`.
+- `admin_delete_post(input_id) returns jsonb` → `deleted`. Drafts only;
+  a published post is unpublished first (`published_once`). Its images are
+  left in storage.
+
+Non-admins get `raise` (misuse). Database tests cover each status.
+
+## C-6. Storage bucket `site-images`
+
+Public read, admin write (insert, delete) by policy on `storage.objects`.
+Shared with G10a's site photos. Paths: `posts/<post id>/<uuid>.webp`,
+`site/<slot>.webp` (G10a). WebP only, ≤ 2 MB, resized in the browser.
+
+## C-7. Saved-session test
+
+`src/lib/storedSession.ts` exports the key pattern. The build inlines the
+same pattern into `/`'s `<head>` script, so the two can't drift. A unit test
+checks the inlined script against `hasStoredSession` on the same storage.
+
+## C-8. Structured data (JSON-LD)
+
+- **Home:** `Organization` (name, url, logo, `sameAs` Instagram, `areaServed`
+  Amsterdam).
+- **Event page:** `SportsEvent`: `name`, `startDate` (Amsterdam offset),
+  `endDate` (start plus `duration`), `eventStatus`,
+  `eventAttendanceMode` offline, `location` (Place, venue name and address),
+  `organizer` (Organization), `offers` (price in EUR, `availability`
+  InStock / SoldOut from spots, `url` the event page), `image` (the G2
+  image). Past events keep their markup; Google drops them by date.
+- **Post:** `BlogPosting`: `headline`, `description`, `datePublished`,
+  `dateModified`, `image`, `author` and `publisher` (Organization),
+  `mainEntityOfPage`.
+
+Each is checked by a unit test against a fixture and once by hand in
+Google's Rich Results Test before release.
+
+## C-9. Sitemap and robots
+
+- `sitemap.xml`: `/`, `/how-it-works`, `/faq`, `/whats-on`, `/blog`, every
+  event's `/events/:id/info` from the last 12 months and upcoming, and every
+  published post, with `lastmod`.
+- `robots.txt` (static, `public/`): `Allow: /`; `Disallow:` `/api/`,
+  `/account`, `/community`, `/merch`, `/history`, `/league`, `/transfer`,
+  `/settings`, `/auth`, `/m`; `Sitemap: https://padelobsters.nl/sitemap.xml`.
