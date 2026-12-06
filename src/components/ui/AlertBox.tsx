@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { IconButton } from './IconButton'
+import { IconButton } from './IconButton.js'
 
 type Variant = 'info' | 'warning' | 'success' | 'error'
 /** `md` (default) for page and section notices; `sm` for notices inside a card, row or form. */

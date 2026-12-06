@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  appUrlFor,
   formatPreviewDate,
   isClosed,
   imageVersion,
   isEventId,
+  previewHeadTags,
   previewText,
-  renderPreviewHtml,
   todayInAmsterdam,
   type PreviewEvent,
 } from '../_lib/eventPreview'
@@ -61,39 +60,22 @@ describe('event preview', () => {
     ).toMatch(/Sign-ups are closed\. See what's coming up on Padel Lobsters\.$/)
   })
 
-  it('sends a person back to the link they opened, keeping its query', () => {
-    const search = new URLSearchParams({ id: EVENT.id, tab: 'info', src: 'wa' })
-    expect(
-      appUrlFor({ origin: 'https://padelobsters.nl', id: EVENT.id, tab: 'info', search }),
-    ).toBe(`https://padelobsters.nl/events/${EVENT.id}/info?src=wa&app=1`)
-    expect(
-      appUrlFor({
-        origin: 'https://padelobsters.nl',
-        id: EVENT.id,
-        tab: null,
-        search: new URLSearchParams(),
-      }),
-    ).toBe(`https://padelobsters.nl/events/${EVENT.id}?app=1`)
-  })
-
   it('changes the image version when a shown fact changes', () => {
     const v = imageVersion({ event: EVENT })
     expect(imageVersion({ event: { ...EVENT } })).toBe(v)
     expect(imageVersion({ event: { ...EVENT, time: '11:00' } })).not.toBe(v)
   })
 
-  it('escapes event text in the HTML', () => {
-    const html = renderPreviewHtml({
+  it('escapes event text in the tags', () => {
+    const html = previewHeadTags({
       title: 'Fun <script>alert(1)</script> & "games"',
       description: 'd',
       pageUrl: 'https://padelobsters.nl/events/x/info',
       imageUrl: 'https://padelobsters.nl/i.png',
-      appUrl: 'https://padelobsters.nl/events/x/info?app=1',
     })
     expect(html).not.toContain('<script>alert')
-    expect(html).toContain('&#60;script&#62;')
+    expect(html).toContain('<title>Fun &#60;script&#62;')
     expect(html).toContain('<meta property="og:image" content="https://padelobsters.nl/i.png" />')
-    expect(html).toContain('location.replace("https://padelobsters.nl/events/x/info?app=1")')
   })
 
   it("takes today from Amsterdam's calendar, not UTC", () => {

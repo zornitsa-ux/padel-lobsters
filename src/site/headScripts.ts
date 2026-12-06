@@ -14,6 +14,19 @@ export const memberRedirectScript = (): string =>
   `if(go){window.__toApp=true;l.replace('/home'+l.search+l.hash)}})()`
 
 /**
+ * Inline script for server pages the app mounts over (event pages): a saved
+ * session marks `<html>` as `member`, and `MEMBER_STYLE` hides what the server
+ * drew, so a member never sees the guest card before the app draws their view
+ * (CONTRACTS C-7).
+ */
+export const memberClassScript = (): string =>
+  `(function(){try{var k=${SESSION_KEY};for(var i=0;i<localStorage.length;i++)` +
+  `if(k.test(localStorage.key(i)||'')){document.documentElement.className+=' member';break}}catch(e){}})()`
+
+export const SERVER_CONTENT_ID = 'site-ssr'
+export const MEMBER_STYLE = `html.member #${SERVER_CONTENT_ID}{display:none}`
+
+/**
  * Vercel Web Analytics without the app bundle. Query strings and hashes are dropped
  * (G5b), and a member on their way to the app isn't counted as a visitor.
  */

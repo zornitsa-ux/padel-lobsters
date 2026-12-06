@@ -1,6 +1,27 @@
-import { isEventLocked, type OverTournament } from '../eventPhase'
-import { teamCount } from '../registration/team/teamHelpers'
-import type { PublicEvent } from './publicEventQueries'
+import { isEventLocked, type OverTournament } from '../eventPhase.js'
+import { teamCount } from '../registration/team/teamHelpers.js'
+import type { NormalisedTournament } from '../../../lib/normalise.js'
+
+// Event facts a signed-out visitor may see. Kept explicit (never `*`) so guest
+// pages keep working once anon loses the other tournament columns.
+export const PUBLIC_EVENT_COLUMNS = [
+  'id',
+  'name',
+  'date',
+  'time',
+  'duration',
+  'location',
+  'format',
+  'status',
+  'notes',
+  'max_players',
+  'total_price',
+  'entry_mode',
+].join(',')
+
+export interface PublicEvent extends NormalisedTournament {
+  registeredCount: number
+}
 
 type CountedEvent = Pick<PublicEvent, 'maxPlayers' | 'registeredCount' | 'entryMode'>
 

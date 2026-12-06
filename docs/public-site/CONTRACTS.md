@@ -44,11 +44,12 @@ Release 2 adds `public_posts` (C-4). Functions use the public key only
 - `dist/app.html`: the app shell (was `dist/index.html`).
 - `dist/index.html`, `dist/how-it-works/index.html`, `dist/faq/index.html`:
   rendered pages.
-- The functions need the hashed stylesheet URL and the app shell. The PS1
-  spike picks one of: a generated module `api/_generated/siteAssets.ts`
-  written before Vercel bundles the functions, or reading
-  `${origin}/app.html` once per instance and taking the links from it. The
-  choice is recorded here.
+- The event page function needs the app shell. It reads `dist/app.html`,
+  shipped with the function by `functions.includeFiles` in `vercel.json`, once
+  per instance (`api/_lib/appShell.ts`). If the file isn't there it fetches
+  `${origin}/app.html` instead. With neither, it answers 503.
+- Functions import the site components straight from `src/site/`, so every
+  file they load names its imports with `.js` (`api/_tests/esmImports.test.ts`).
 
 ## C-4. Table `posts`
 
