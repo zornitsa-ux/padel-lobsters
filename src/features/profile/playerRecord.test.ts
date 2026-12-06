@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildPlayerRecord,
+  eventCounts,
   finishedEventMatches,
   partnerRecords,
   publicRecord,
@@ -497,5 +498,39 @@ describe('partnerRecords', () => {
   it('leaves out deleted members', () => {
     expect(opponents.map((o) => o.playerId)).toEqual(['cat', 'ann', 'dan', 'bob'])
     expect(opponents[1]).toEqual({ playerId: 'ann', matches: 2, won: 0, lost: 2, draws: 0 })
+  })
+})
+
+describe('eventCounts', () => {
+  it('counts finished events per member, matching each record, in one pass', () => {
+    const tournaments = [
+      event({ id: 'e1', date: '2026-10-01' }),
+      event({ id: 'e2', date: '2026-11-01' }),
+      event({ id: 'e3', date: '2099-01-01' }), // upcoming: not counted
+    ]
+    const registrations = [
+      ...four('e1'),
+      reg('e2', 'me'),
+      reg('e2', 'ann'),
+      reg('e2', 'dan', { status: 'waitlist' }),
+      reg('e3', 'bob'),
+    ]
+    const matches = [match('e2', ['me'], ['ann'], 6, 3)]
+    const counts = eventCounts({ tournaments, registrations, matches, players: PLAYERS, now: NOW })
+    expect(counts.get('me')).toBe(2)
+    expect(counts.get('bob')).toBe(1)
+    expect(counts.get('dan')).toBeUndefined()
+    for (const playerId of ['me', 'ann', 'bob', 'cat']) {
+      const { totals } = buildPlayerRecord({
+        playerId,
+        tournaments,
+        registrations,
+        matches,
+        teamResults: NO_TEAMS,
+        players: PLAYERS,
+        now: NOW,
+      })
+      expect(counts.get(playerId) ?? 0).toBe(totals.events)
+    }
   })
 })

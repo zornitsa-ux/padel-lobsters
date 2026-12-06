@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { User } from 'lucide-react'
 import Avatar from '../../components/ui/Avatar'
 import { FlagImg } from '../../components/ui/CountryPicker'
@@ -14,6 +15,8 @@ interface PlayersListProps {
   /** The viewer's id: their own row links to their profile. */
   ownId: string | null
   emptyTitle?: string
+  /** A line under the name, e.g. side and events count. */
+  subtitle?: (player: CommunityPlayer) => ReactNode
 }
 
 function PlayerName({
@@ -40,6 +43,7 @@ export default function PlayersList({
   displayName,
   ownId,
   emptyTitle = 'No players yet. Be the first to join!',
+  subtitle,
 }: PlayersListProps) {
   if (orderedForRender.length === 0) {
     return <EmptyState icon={<User />} title={emptyTitle} />
@@ -53,6 +57,7 @@ export default function PlayersList({
           highlighted={isSelf}
           leading={<Avatar player={p} size="md" />}
           title={<PlayerName player={p} name={displayName(p)} isSelf={isSelf} />}
+          subtitle={subtitle?.(p)}
           trailing={<LevelBadge level={p.playtomicLevel} />}
         />
       ))}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildFirstNameCount, getDisplayName } from './playersSelectors'
+import { buildFirstNameCount, getDisplayName, inLevelBand, playsSide } from './playersSelectors'
 
 const roster = [
   { id: '1', name: 'Sam Lee' },
@@ -28,5 +28,21 @@ describe('getDisplayName', () => {
 
   it('shows ? for a missing name', () => {
     expect(getDisplayName('', counts)).toBe('?')
+  })
+})
+
+describe('Community filters', () => {
+  it('a both-sides player shows under either side; no side under neither', () => {
+    expect(playsSide({ preferredPosition: 'drive' }, 'left')).toBe(true)
+    expect(playsSide({ preferredPosition: 'drive' }, 'right')).toBe(false)
+    expect(playsSide({ preferredPosition: 'both' }, 'right')).toBe(true)
+    expect(playsSide({ preferredPosition: '' }, 'left')).toBe(false)
+  })
+
+  it('level bands include the lower bound and skip players with no level', () => {
+    expect(inLevelBand({ playtomicLevel: 3 }, '3-4')).toBe(true)
+    expect(inLevelBand({ playtomicLevel: 3 }, '2-3')).toBe(false)
+    expect(inLevelBand({ playtomicLevel: 1.2 }, 'under-2')).toBe(true)
+    expect(inLevelBand({ playtomicLevel: null }, 'under-2')).toBe(false)
   })
 })
