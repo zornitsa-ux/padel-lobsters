@@ -393,6 +393,12 @@ within 3 days of a tournament (see Constraints).
    or "delete your account yourself": there is no self-service deletion, so
    requests go to the admins.
 
+## Findable: public site and blog (G11)
+
+| #   | Task                 | What ships                                                                                                                                                                                                                                              |
+| --- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| G11 | Public site and blog | Crawlable pages on padelobsters.nl (home, how it works, FAQ, what's on, event pages for everyone, sitemap) and an admin-written blog. Planned in [`docs/public-site/`](../public-site/PLAN.md) (PS1–PS6, BL1–BL3). Replaces the signed-out `GuestHome`. |
+
 ## Phase 2: activation and referral (later)
 
 | #   | Task                | What ships                                                                                                                                                                                       |
