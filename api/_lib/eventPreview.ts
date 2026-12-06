@@ -67,22 +67,15 @@ export const formatPreviewDate = ({ date, time }: Pick<PreviewEvent, 'date' | 't
   return time ? `${day} · ${time}` : day
 }
 
-// Event dates are Amsterdam calendar dates.
-export const todayInAmsterdam = (now = new Date()): string =>
-  now.toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' })
-
-// Started, finished or past: the link no longer leads to a sign-up.
-export const isClosed = ({ event, today }: { event: PreviewEvent; today: string }): boolean =>
-  event.status !== 'upcoming' || (!!event.date && event.date < today)
-
-export function previewText({ event, today }: { event: PreviewEvent; today: string }): {
+/** `closed`: the link no longer leads to a sign-up. */
+export function previewText({ event, closed }: { event: PreviewEvent; closed: boolean }): {
   title: string
   description: string
 } {
   const when = formatPreviewDate(event)
   const what = event.format ? formatLabel(event.format) : ''
   const details = [when, event.location, what].filter(Boolean).join(' · ')
-  const ask = isClosed({ event, today })
+  const ask = closed
     ? `Sign-ups are closed. See what's coming up on ${SITE_NAME}.`
     : `See the details and join on ${SITE_NAME}.`
   return {

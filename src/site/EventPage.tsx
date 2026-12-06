@@ -1,5 +1,6 @@
 import { StaticRouter } from 'react-router-dom/server.js'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { PageHeader } from '../components/ui/PageHeader.js'
 import { SITE_NAME } from '../../siteMeta.js'
 import type { PublicEvent } from '../features/events/public/publicEventHelpers.js'
 import { EventCard } from './EventCard.js'
@@ -21,12 +22,7 @@ function EventPage({ event, now }: { event: PublicEvent; now: Date }) {
           </p>
         </div>
       </header>
-      <div className="bg-white px-4 pt-3 pb-3 border-b border-lob-line-strong">
-        <a href="/events" className="block text-lob-teal text-xs font-semibold mb-1.5">
-          Events
-        </a>
-        <h1 className="text-xl font-semibold text-lob-dark leading-snug">{event.name}</h1>
-      </div>
+      <PageHeader title={event.name} backLink={{ to: '/events', label: 'Events' }} />
       <main className="px-4 pt-4">
         <EventCard event={event} now={now} />
       </main>

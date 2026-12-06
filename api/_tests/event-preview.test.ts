@@ -3,6 +3,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 const loadAppShell = vi.fn()
 vi.mock('../_lib/appShell.js', () => ({ loadAppShell: () => loadAppShell() }))
 
+const jsonLdFails = vi.fn(() => false)
+vi.mock('../../src/site/eventJsonLd.js', async (original) => {
+  const actual = await original<typeof import('../../src/site/eventJsonLd')>()
+  const eventJsonLd: typeof actual.eventJsonLd = (args) => {
+    if (jsonLdFails()) throw new Error('boom')
+    return actual.eventJsonLd(args)
+  }
+  return { eventJsonLd }
+})
+
 const { default: handler } = await import('../event-preview')
 
 const ID = '00000000-0000-4000-b000-000000000101'
@@ -90,7 +100,7 @@ describe('event page handler', () => {
     expect(html).not.toContain('app=1')
 
     const card = html.slice(html.indexOf('<div id="root"><div id="site-ssr">'))
-    expect(card).toContain('Sunday $&amp; mix</h1>')
+    expect(card).toMatch(/<h1[^>]*>Sunday \$&amp; mix<\/h1>/)
     expect(card).toContain('3 spots left')
     expect(card).toContain(`href="/events/${ID}/join?signup=1"`)
     expect(card).toContain('Join to play')
@@ -154,7 +164,20 @@ describe('event page handler', () => {
     const odd = SHELL.replace('<div id="root"></div>', '<div id="root">x</div>')
     loadAppShell.mockResolvedValue(odd)
     mockReads({ events: [EVENT] })
-    expect(await (await handler.fetch(new Request(PAGE))).text()).toBe(odd)
+    const res = await handler.fetch(new Request(PAGE))
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    expect(await res.text()).toBe(odd)
+  })
+
+  it('serves the plain app, uncached, when the page fails to render', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    stubEnv()
+    loadAppShell.mockResolvedValue(SHELL)
+    jsonLdFails.mockReturnValueOnce(true)
+    mockReads({ events: [EVENT] })
+    const res = await handler.fetch(new Request(PAGE))
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    expect(await res.text()).toBe(SHELL)
   })
 
   it('answers 503, uncached, when the app shell is missing', async () => {

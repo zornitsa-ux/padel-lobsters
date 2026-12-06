@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   formatPreviewDate,
-  isClosed,
   imageVersion,
   isEventId,
   previewHeadTags,
   previewText,
-  todayInAmsterdam,
   type PreviewEvent,
 } from '../_lib/eventPreview'
 
@@ -19,7 +17,6 @@ const EVENT: PreviewEvent = {
   format: 'king_of_court',
   status: 'upcoming',
 }
-const TODAY = '2026-11-04'
 
 describe('event preview', () => {
   it('accepts only uuids as event ids', () => {
@@ -36,7 +33,7 @@ describe('event preview', () => {
   })
 
   it('writes the title and description from event facts only', () => {
-    expect(previewText({ event: EVENT, today: TODAY })).toEqual({
+    expect(previewText({ event: EVENT, closed: false })).toEqual({
       title: 'King of the Court',
       description:
         'Sunday 15 November · 10:00 · Padel Club Amsterdam · King of the Court. See the details and join on Padel Lobsters.',
@@ -45,19 +42,15 @@ describe('event preview', () => {
 
   it('leaves the format out for a signup-only event (EV-D9)', () => {
     const event = { ...EVENT, name: 'Friday session', format: 'signup_only' }
-    expect(previewText({ event, today: TODAY }).description).toBe(
+    expect(previewText({ event, closed: false }).description).toBe(
       'Sunday 15 November · 10:00 · Padel Club Amsterdam. See the details and join on Padel Lobsters.',
     )
   })
 
-  it('says sign-ups are closed once an event has started, finished or passed', () => {
-    expect(isClosed({ event: EVENT, today: TODAY })).toBe(false)
-    expect(isClosed({ event: { ...EVENT, status: 'active' }, today: TODAY })).toBe(true)
-    expect(isClosed({ event: { ...EVENT, status: 'completed' }, today: TODAY })).toBe(true)
-    expect(isClosed({ event: EVENT, today: '2026-11-16' })).toBe(true)
-    expect(
-      previewText({ event: { ...EVENT, status: 'completed' }, today: TODAY }).description,
-    ).toMatch(/Sign-ups are closed\. See what's coming up on Padel Lobsters\.$/)
+  it('says sign-ups are closed when they are', () => {
+    expect(previewText({ event: EVENT, closed: true }).description).toMatch(
+      /Sign-ups are closed\. See what's coming up on Padel Lobsters\.$/,
+    )
   })
 
   it('changes the image version when a shown fact changes', () => {
@@ -76,11 +69,5 @@ describe('event preview', () => {
     expect(html).not.toContain('<script>alert')
     expect(html).toContain('<title>Fun &#60;script&#62;')
     expect(html).toContain('<meta property="og:image" content="https://padelobsters.nl/i.png" />')
-  })
-
-  it("takes today from Amsterdam's calendar, not UTC", () => {
-    // 23:30 UTC on 14 Nov is 00:30 on 15 Nov in Amsterdam.
-    expect(todayInAmsterdam(new Date('2026-11-14T23:30:00Z'))).toBe('2026-11-15')
-    expect(todayInAmsterdam(new Date('2026-11-14T12:00:00Z'))).toBe('2026-11-14')
   })
 })

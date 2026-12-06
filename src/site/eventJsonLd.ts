@@ -5,7 +5,7 @@ import {
   isOpenToJoin,
   type PublicEvent,
 } from '../features/events/public/publicEventHelpers.js'
-import { tournamentStartMs } from '../lib/tournamentStart.js'
+import { hasStartTime, tournamentStartMs } from '../lib/tournamentStart.js'
 
 const SCHEMA = 'https://schema.org'
 const pad = (n: number): string => String(n).padStart(2, '0')
@@ -46,8 +46,13 @@ export function eventJsonLd({
     '@context': SCHEMA,
     '@type': 'SportsEvent',
     name: event.name,
-    startDate: amsterdamIso(start),
-    endDate: amsterdamIso(start + event.duration * 60_000),
+    // Without a clock time the day is all the page states.
+    ...(hasStartTime(event)
+      ? {
+          startDate: amsterdamIso(start),
+          endDate: amsterdamIso(start + event.duration * 60_000),
+        }
+      : { startDate: event.date }),
     eventStatus: `${SCHEMA}/EventScheduled`,
     eventAttendanceMode: `${SCHEMA}/OfflineEventAttendanceMode`,
     ...(event.location && {

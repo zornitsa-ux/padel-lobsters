@@ -24,6 +24,7 @@ const event = (raw: Record<string, unknown> = {}, registeredCount = 4): PublicEv
 const NOW = new Date('2099-11-01T12:00:00')
 interface EventData {
   startDate: string
+  endDate?: string
   location?: object
   offers: { price: string; availability: string }
 }
@@ -52,6 +53,12 @@ describe('eventJsonLd', () => {
 
   it('uses the summer offset in summer', () => {
     expect(jsonLd(event({ date: '2099-07-12' })).startDate).toBe('2099-07-12T10:00:00+02:00')
+  })
+
+  it('gives only the day when the event has no clock time', () => {
+    const data = jsonLd(event({ time: 'TBD' }))
+    expect(data.startDate).toBe('2099-11-15')
+    expect(data.endDate).toBeUndefined()
   })
 
   it('is sold out when full or when sign-ups are closed', () => {

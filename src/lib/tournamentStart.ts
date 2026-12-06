@@ -16,6 +16,10 @@ const DEFAULT_HOUR = 19
 // (event-system EV-D4; cases in supabase/tests/event_finished_cases.json).
 const TIME = /^([01]?[0-9]|2[0-3])[:.]([0-5][0-9])$/
 
+/** Whether the event has a clock time, rather than the 19:00 assumed without one. */
+export const hasStartTime = (tournament: CountdownTournament | null | undefined): boolean =>
+  TIME.test((tournament?.time || '').trim())
+
 // Parses the tournament's local start instant: "YYYY-MM-DD" plus the time
 // above. Local, not UTC, so the countdown matches the player's own clock.
 export function tournamentStartMs(
