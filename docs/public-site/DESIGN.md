@@ -14,10 +14,11 @@ JavaScript later and less reliably; other crawlers don't run it.
 
 | Path               | What it is                                           | Built    | App bundle |
 | ------------------ | ---------------------------------------------------- | -------- | ---------- |
-| `/`                | Home: who we are, what's on next, how to join        | build    | no         |
+| `/`                | Home: who we are, the next event, how to join        | build    | no         |
 | `/how-it-works`    | Levels, formats, what a first event is like, joining | build    | no         |
 | `/faq`             | Common questions, contact address                    | build    | no         |
-| `/whats-on`        | Upcoming events, then past events (no names)         | function | no         |
+| `/about`           | About us: the organizers, a short bio and flag each  | build    | no         |
+| `/calendar`        | Upcoming events, then past events (no names)         | function | no         |
 | `/events/:id/info` | One event: facts, spots, "Join to play"              | function | yes (D-3)  |
 | `/blog`            | Post list, newest first                              | function | no         |
 | `/blog/:slug`      | One post                                             | function | no         |
@@ -70,7 +71,7 @@ before it paints (C-7), so members never see a guest "Join to play". The user-ag
 ## Look
 
 Site pages use the app's stylesheet and design tokens (one CSS file, already
-cached for members), a site header (logo, Home, How it works, What's on,
+cached for members), a site header (logo, Home, Events, How it works, About us,
 Blog, "Sign in" or "Open the app") and a footer (contact address, Instagram).
 Photos: the group photos with consent, served from the G10a bucket. The copy is signed off by the owner and lives in
 `src/site/copy.ts`; drafts are kept outside the repo.
@@ -78,7 +79,7 @@ Photos: the group photos with consent, served from the G10a bucket. The copy is 
 ## Analytics
 
 Vercel Web Analytics on site pages through its plain script tag. The G5b
-funnel gains the site paths (`/`, `/how-it-works`, `/faq`, `/whats-on`,
+funnel gains the site paths (`/`, `/how-it-works`, `/faq`, `/about`, `/calendar`,
 `/blog`, `/blog/*`). Query strings are dropped as before. Members' views on
 site pages are not split out: the site has no member state.
 
@@ -117,7 +118,7 @@ area; members' bundle doesn't change.
 
 `/blog` lists posts (title, description, date, cover). `/blog/:slug` shows
 the post with `BlogPosting` data, a canonical URL, the cover as the link
-preview image, and a footer pointing to what's on and how to join. An
+preview image, and a footer pointing to upcoming events and how to join. An
 unknown or unpublished slug returns 404 with links back. Byline: "Padel
 Lobsters" for now (open question in PLAN).
 

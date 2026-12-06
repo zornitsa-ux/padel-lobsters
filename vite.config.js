@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import process from 'node:process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -55,9 +56,26 @@ const supabasePreconnect = () => {
   }
 }
 
-export default defineConfig({
+// `vite preview` mirrors vercel.json: real files (the site pages) first, then
+// the app shell, which the build moves to dist/app.html.
+const appShellFallback = () => ({
+  name: 'app-shell-fallback',
+  configurePreviewServer: (server) => {
+    const outDir = server.config.build.outDir
+    server.middlewares.use((req, _res, next) => {
+      const [path, query = ''] = (req.url ?? '/').split('?')
+      const isFile = /\.[a-z0-9]+$/i.test(path) || existsSync(`${outDir}${path}/index.html`)
+      if (!path.startsWith('/api/') && !isFile && existsSync(`${outDir}/app.html`))
+        req.url = `/app.html${query && `?${query}`}`
+      next()
+    })
+  },
+})
+
+export default defineConfig(({ isSsrBuild }) => ({
   plugins: [
     react(),
+    appShellFallback(),
     supabasePreconnect(),
     siteMetaTags(),
     analyze &&
@@ -84,20 +102,22 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
   },
-  build: {
-    rollupOptions: {
-      output: {
-        // Split the slow-moving libraries into their own vendor chunk so app
-        // code changes don't bust their long-term cache. React + router are
-        // needed for first paint; supabase/query are still entry-critical
-        // (AppContext boots data on mount) so they ride along here too.
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          'data-vendor': ['@supabase/supabase-js', '@tanstack/react-query'],
+  build: isSsrBuild
+    ? {}
+    : {
+        rollupOptions: {
+          output: {
+            // Split the slow-moving libraries into their own vendor chunk so app
+            // code changes don't bust their long-term cache. React + router are
+            // needed for first paint; supabase/query are still entry-critical
+            // (AppContext boots data on mount) so they ride along here too.
+            manualChunks: {
+              'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+              'data-vendor': ['@supabase/supabase-js', '@tanstack/react-query'],
+            },
+          },
         },
       },
-    },
-  },
   test: {
     environment: 'node',
     include: [
@@ -107,4 +127,4 @@ export default defineConfig({
       'scripts/release/*.test.ts',
     ],
   },
-})
+}))

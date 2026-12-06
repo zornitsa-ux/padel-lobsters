@@ -8,7 +8,7 @@ them and how the code carries them out.
   out and break every shared `/events/…` link, and a subdomain ranks apart
   from the main domain. The app keeps all its paths.
 - **D-2. Site pages are plain server HTML without the app bundle.** Home, how
-  it works, FAQ, what's on and the blog are rendered to HTML at build time
+  it works, FAQ, about us, the events calendar and the blog are rendered to HTML at build time
   (fixed pages) or by a function (pages built from data). Links between them
   are ordinary page loads. Crawlers get the full text without running
   JavaScript, and the pages stay small and fast.
@@ -33,6 +33,9 @@ them and how the code carries them out.
   consent. The WhatsApp group link stays out of the HTML (owner, #150:
   crawlers shouldn't find it); the site links to the app's join flow and the
   contact address.
+- **D-6a. The organizers are named on About us only,** with a short bio and
+  their country's flag each, written and agreed by them (owner). The footer
+  gives the contact address, not names. Members stay unnamed.
 - **D-7. English only** (owner).
 - **D-8. Server pages are cached at the edge for 5 minutes**
   (`s-maxage=300, stale-while-revalidate`). A published or edited post, or a
