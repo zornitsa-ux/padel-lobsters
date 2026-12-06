@@ -17,7 +17,7 @@ describe('renderDocument', () => {
     expect(html).toContain('<link rel="stylesheet" href="/assets/app.css" />')
   })
 
-  it('uses the site name alone on Home', () => {
+  it('uses the site name alone when a page has no title', () => {
     expect(render({ description: 'd', path: '/' })).toContain('<title>Padel Lobsters</title>')
   })
 

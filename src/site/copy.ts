@@ -1,6 +1,6 @@
 // Site copy, signed off by the organizers. Change it here, not in the pages.
 
-export const ORGANIZERS = 'Jon, Uziel and Zornitsa'
+export const CONTACT_LEAD = 'Questions? Want to connect?'
 
 export const HOME = {
   title: "Amsterdam's international padel community",

@@ -65,7 +65,8 @@ const appShellFallback = () => ({
     server.middlewares.use((req, _res, next) => {
       const [path, query = ''] = (req.url ?? '/').split('?')
       const isFile = /\.[a-z0-9]+$/i.test(path) || existsSync(`${outDir}${path}/index.html`)
-      if (!path.startsWith('/api/') && !isFile) req.url = `/app.html${query && `?${query}`}`
+      if (!path.startsWith('/api/') && !isFile && existsSync(`${outDir}/app.html`))
+        req.url = `/app.html${query && `?${query}`}`
       next()
     })
   },

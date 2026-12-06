@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { hasStoredSession } from '../lib/storedSession'
-import { groupLinkScript, memberRedirectScript } from './headScripts'
+import { analyticsScript, groupLinkScript, memberRedirectScript } from './headScripts'
 
 const memoryStorage = (keys: string[]) => ({
   length: keys.length,
@@ -29,7 +29,13 @@ function runRedirect({
           },
         )
       : storage
-  new Function('location', 'localStorage', memberRedirectScript())(location, localStorage)
+  const window: { __toApp?: boolean } = {}
+  new Function('location', 'localStorage', 'window', memberRedirectScript())(
+    location,
+    localStorage,
+    window,
+  )
+  if (target) expect(window.__toApp).toBe(true)
   return target
 }
 
@@ -59,7 +65,12 @@ describe('memberRedirectScript', () => {
   )
 
   it('sends the code from a sign-in link on', () => {
-    expect(runRedirect({ search: '?code=abc', storage: memoryStorage([]) })).toBe('/home?code=abc')
+    const search = '?code=0b5c6f1e-2a3d-4e5f-8a9b-0c1d2e3f4a5b'
+    expect(runRedirect({ search, storage: memoryStorage([]) })).toBe(`/home${search}`)
+  })
+
+  it('leaves other codes, such as a promo code, on the page', () => {
+    expect(runRedirect({ search: '?code=SUMMER', storage: memoryStorage([]) })).toBeNull()
   })
 
   it('leaves a visitor on the page when storage is blocked', () => {
@@ -115,4 +126,23 @@ describe('groupLinkScript', () => {
       expect(assigned).toEqual(['/home'])
     },
   )
+})
+
+describe('analyticsScript', () => {
+  const beforeSendFor = (window: { __toApp?: boolean }) => {
+    const calls: unknown[][] = []
+    const win = Object.assign(window, { va: (...args: unknown[]) => calls.push(args) })
+    new Function('window', 'va', analyticsScript())(win, win.va)
+    return calls[0][1] as (e: { url: string }) => { url: string } | null
+  }
+
+  it('drops the query string and hash', () => {
+    expect(beforeSendFor({})({ url: 'https://padelobsters.nl/?email=a#b' })).toEqual({
+      url: 'https://padelobsters.nl/',
+    })
+  })
+
+  it("doesn't count a member on their way to the app", () => {
+    expect(beforeSendFor({ __toApp: true })({ url: 'https://padelobsters.nl/' })).toBeNull()
+  })
 })

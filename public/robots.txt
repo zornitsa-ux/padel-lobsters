@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Allow: /api/event-image
+Allow: /events/*/info
 Disallow: /api/
 Disallow: /home
 Disallow: /account
@@ -17,4 +19,3 @@ Disallow: /team-invites
 Disallow: /levelling
 Disallow: /lobster-way
 Disallow: /events/*/
-Allow: /events/*/info

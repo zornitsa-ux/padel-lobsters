@@ -79,7 +79,7 @@ Photos: the group photos with consent, served from the G10a bucket. The copy is 
 ## Analytics
 
 Vercel Web Analytics on site pages through its plain script tag. The G5b
-funnel gains the site paths (`/`, `/how-it-works`, `/faq`, `/calendar`,
+funnel gains the site paths (`/`, `/how-it-works`, `/faq`, `/about`, `/calendar`,
 `/blog`, `/blog/*`). Query strings are dropped as before. Members' views on
 site pages are not split out: the site has no member state.
 

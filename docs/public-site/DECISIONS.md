@@ -33,9 +33,9 @@ them and how the code carries them out.
   consent. The WhatsApp group link stays out of the HTML (owner, #150:
   crawlers shouldn't find it); the site links to the app's join flow and the
   contact address.
-- **D-6a. The organizers are named.** About us and the footer name the
-  organizers, with a short bio and their country's flag each, written and
-  agreed by them (owner). Members stay unnamed.
+- **D-6a. The organizers are named on About us only,** with a short bio and
+  their country's flag each, written and agreed by them (owner). The footer
+  gives the contact address, not names. Members stay unnamed.
 - **D-7. English only** (owner).
 - **D-8. Server pages are cached at the edge for 5 minutes**
   (`s-maxage=300, stale-while-revalidate`). A published or edited post, or a

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { CONTACT_EMAIL, SITE_NAME } from '../../siteMeta.js'
-import { ORGANIZERS } from './copy.js'
+import { CONTACT_LEAD } from './copy.js'
 
 const NAV = [
   { href: '/', label: 'Home' },
@@ -29,7 +29,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
       </header>
       <main className="flex-1 px-4 py-8 max-w-3xl w-full mx-auto">{children}</main>
       <footer className="px-4 py-6 max-w-3xl w-full mx-auto caption">
-        Run by {ORGANIZERS} ·{' '}
+        {CONTACT_LEAD}{' '}
         <a href={`mailto:${CONTACT_EMAIL}`} className="underline">
           {CONTACT_EMAIL}
         </a>
