@@ -15,8 +15,8 @@ export const HOME = {
   steps: {
     event: { lead: 'Sign up for an event.', rest: 'Most of us met each other on court.' },
     group: {
-      lead: 'Join our WhatsApp group.',
-      rest: "It's where we chat, find games and post new events.",
+      lead: 'Join our WhatsApp community',
+      rest: 'to chat, share games, and hear about new events first.',
     },
     friend: { lead: 'Bring a friend.', rest: "Padel's better with four anyway." },
   },
