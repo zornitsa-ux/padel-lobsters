@@ -1,25 +1,47 @@
+import { Fragment } from 'react'
+import { CONTACT_EMAIL } from '../../siteMeta.js'
 import { ABOUT } from './copy.js'
-import { PageIntro, PageSection, Paragraphs } from './pageParts.js'
+import { PageIntro, PageSection, Paragraphs, linkClass } from './pageParts.js'
+
+const separator = ({ index, count }: { index: number; count: number }): string => {
+  if (index === count - 1) return '.'
+  return index === count - 2 ? ', and ' : ', '
+}
 
 export function AboutPage() {
-  const { organizers } = ABOUT
+  const { who, why } = ABOUT
   return (
     <div className="space-y-10">
       <PageIntro heading={ABOUT.heading}>
-        <Paragraphs paragraphs={ABOUT.blurb} />
+        <Paragraphs paragraphs={ABOUT.story} />
+        <p className="font-semibold">{ABOUT.signOff}</p>
       </PageIntro>
-      {organizers.length > 0 && (
-        <PageSection heading={ABOUT.organizersHeading}>
-          <ul className="flex flex-wrap gap-x-6 gap-y-3">
-            {organizers.map(({ name, country }) => (
-              <li key={name} className="flex items-center gap-2 font-semibold">
-                <img src={`/flags/${country}.svg`} alt="" width="24" height="18" />
-                {name}
-              </li>
-            ))}
-          </ul>
-        </PageSection>
-      )}
+      <PageSection heading={who.heading}>
+        <Paragraphs paragraphs={who.paragraphs} />
+        <p className="leading-relaxed">
+          {who.organizersLead}{' '}
+          {who.organizers.map(({ name, country, countryName, note }, index) => (
+            <Fragment key={name}>
+              {name}{' '}
+              <img
+                src={`/flags/${country}.svg`}
+                alt={countryName}
+                width="20"
+                height="15"
+                className="inline align-baseline"
+              />{' '}
+              ({note}){separator({ index, count: who.organizers.length })}
+            </Fragment>
+          ))}{' '}
+          {who.contactLead}{' '}
+          <a href={`mailto:${CONTACT_EMAIL}`} className={linkClass}>
+            {CONTACT_EMAIL}
+          </a>
+        </p>
+      </PageSection>
+      <PageSection heading={why.heading}>
+        <Paragraphs paragraphs={why.paragraphs} />
+      </PageSection>
     </div>
   )
 }

@@ -124,6 +124,13 @@ interface Organizer {
   name: string
   /** ISO country code of a flag in `public/flags/`, lower case. */
   country: string
+  countryName: string
+  note: string
+}
+
+interface AboutSection {
+  heading: string
+  paragraphs: readonly string[]
 }
 
 interface AboutCopy {
@@ -131,19 +138,62 @@ interface AboutCopy {
   description: string
   heading: string
   /** The owner's text about the group, one string per paragraph. */
-  blurb: readonly string[]
-  organizersHeading: string
-  organizers: readonly Organizer[]
+  story: readonly string[]
+  signOff: string
+  who: AboutSection & {
+    organizersLead: string
+    organizers: readonly Organizer[]
+    contactLead: string
+  }
+  why: AboutSection
 }
 
 export const ABOUT: AboutCopy = {
   title: 'About us',
   description: 'About Padel Lobsters, the international padel community in Amsterdam.',
-  heading: 'About us',
-  blurb: [],
-  organizersHeading: 'The organizers',
-  organizers: [],
+  heading: 'About Us',
+  story: [
+    'Why start a community? In truth, we didn’t mean to. We just wanted to play padel and needed people to do that with. In time, we found that and much more. We found there’s a real desire to meet and connect with others, to build relationships, and to challenge ourselves with new opponents - all in the hopes that it would help us reach that mythical next level of the sport.',
+    'Our little group kept growing, and before we knew it, we were filling clubs and running our own tournaments. Now, we’re excited to see where it all can lead. With over 150 members from 23 countries, we think we’re on the way to something great.',
+    'At Padel Lobsters, we promote fair, social, competitive play. We believe in challenging ourselves, laughing together, and learning along the way. We believe everyone can reach great levels, and they can have fun getting there with a supportive community behind them.',
+    'If you’re interested in the same things we are, we’d love to meet you.',
+  ],
+  signOff: '- Padel Lobsters',
+  who: {
+    heading: 'Who We Are',
+    paragraphs: [
+      'We are from many parts of the globe near and far, but we call Amsterdam our home. We are a group started by players with the goal to help players. Every member who comes to an event, plays in a match, or signs up for the league helps make us successful.',
+    ],
+    organizersLead: 'The boring administration efforts and fiddly bits are primarily handled by',
+    organizers: [
+      {
+        name: 'Uziel',
+        country: 'cl',
+        countryName: 'Chile',
+        note: 'the OG who started it all with Yes Another Padel Group',
+      },
+      {
+        name: 'Zornitsa',
+        country: 'bg',
+        countryName: 'Bulgaria',
+        note: 'Queen of the Court and visionary',
+      },
+      {
+        name: 'Jon',
+        country: 'us',
+        countryName: 'United States',
+        note: 'tech wizard and everyone’s favorite know-it-all',
+      },
+    ],
+    contactLead: 'If we can help or be of service, we’d love to hear from you at',
+  },
+  why: {
+    heading: 'Why Lobsters',
+    paragraphs: [
+      'True to fashion, it’s a corny joke. One day on the court, after many lobs led to the giggles, someone joked "you’re such lobsters!" - and with that, we found our identity.',
+    ],
+  },
 }
 
 /** About us is built and linked once its text is in (DECISIONS D-6a). */
-export const ABOUT_READY = ABOUT.blurb.length > 0
+export const ABOUT_READY = ABOUT.story.length > 0

@@ -90,5 +90,3 @@ nothing is public until BL3.
 2. Blog byline: "Padel Lobsters", or the author's first name (an admin's
    name on a public page, D-6).
 3. The first posts, to have two ready when BL3 ships.
-4. The text for About us (PS3), and whether the organizers are named under
-   it with their country's flag.

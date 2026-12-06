@@ -49,7 +49,7 @@ describe('renderStaticPages', () => {
   })
 
   it('has a flag file for every organizer', () => {
-    const missing = ABOUT.organizers.filter(
+    const missing = ABOUT.who.organizers.filter(
       ({ country }) => !existsSync(new URL(`../../public/flags/${country}.svg`, import.meta.url)),
     )
     expect(missing).toEqual([])
