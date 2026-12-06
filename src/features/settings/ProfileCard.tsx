@@ -7,6 +7,7 @@ import { ActionRow } from '../../components/ui/ActionRow'
 import { Button } from '../../components/ui/Button'
 import type { Player } from '../../lib/normalise'
 import { isSyntheticEmail } from '../auth/syntheticEmail'
+import { OWN_PROFILE_PATH } from '../profile/profilePath'
 
 interface ProfileCardProps {
   player: Player
@@ -35,7 +36,7 @@ export default function ProfileCard({ player, isAdmin, onEdit }: ProfileCardProp
         <Button variant="secondary" size="sm" icon={<Pencil />} onClick={onEdit}>
           Edit profile
         </Button>
-        <Button variant="neutral" size="sm" to={`/community/${player.id}`}>
+        <Button variant="neutral" size="sm" to={OWN_PROFILE_PATH}>
           View profile
         </Button>
       </ActionRow>

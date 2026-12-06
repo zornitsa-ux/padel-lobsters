@@ -30,6 +30,7 @@ describe('pageView, signed in', () => {
     expect(member('/home')).toBe(`${origin}/m/home`)
     expect(member('/community')).toBe(`${origin}/m/community`)
     expect(member('/account')).toBe(`${origin}/m/account`)
+    expect(member('/account/profile')).toBe(`${origin}/m/account/profile`)
   })
 
   it('sends your own profile as /community/me and anyone else as :id', () => {

@@ -2,7 +2,13 @@
 // totals (PF-D6). Pure.
 
 import { computeGroupStandings } from '../league/domain/standings'
-import type { League, LeagueMatch, LeagueTeam, MatchStage } from '../league/domain/types'
+import type {
+  League,
+  LeagueMatch,
+  LeagueStatus,
+  LeagueTeam,
+  MatchStage,
+} from '../league/domain/types'
 
 export type LeagueFurthest = MatchStage | 'champion'
 
@@ -10,6 +16,8 @@ export type LeagueEntry = {
   source: 'league'
   leagueId: string
   name: string
+  date: string // the season's start, ISO date; '' when unknown
+  status: LeagueStatus
   partnerId: string
   division: string
   group: string | null
@@ -19,7 +27,10 @@ export type LeagueEntry = {
   lost: number
 }
 
-export type RecordLeague = Pick<League, 'id' | 'name' | 'status' | 'created_at'>
+export type RecordLeague = Pick<League, 'id' | 'name' | 'status' | 'created_at' | 'starts_at'>
+
+const seasonDate = ({ league }: { league: RecordLeague }) =>
+  (league.starts_at ?? league.created_at ?? '').slice(0, 10)
 
 // Gold and silver are separate brackets, so a team only ever climbs one.
 const STAGE_ORDER: LeagueFurthest[] = [
@@ -95,7 +106,7 @@ export function playerLeagueRecord({
   playerId: string
 }): LeagueEntry[] {
   const newestFirst = [...leagues].sort((a, b) =>
-    (b.created_at ?? '').localeCompare(a.created_at ?? ''),
+    seasonDate({ league: b }).localeCompare(seasonDate({ league: a })),
   )
   return newestFirst.flatMap((league): LeagueEntry[] => {
     const leagueTeams = teams.filter((t) => t.league_id === league.id)
@@ -110,6 +121,8 @@ export function playerLeagueRecord({
         source: 'league',
         leagueId: league.id,
         name: league.name,
+        date: seasonDate({ league }),
+        status: league.status as LeagueStatus,
         partnerId: team.player1_id === playerId ? team.player2_id : team.player1_id,
         division: team.division,
         group: team.group_label,

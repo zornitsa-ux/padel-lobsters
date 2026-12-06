@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildPlayerRecord,
+  finishedEventMatches,
   partnerRecords,
   publicRecord,
   seasonSummary,
@@ -190,7 +191,7 @@ describe('buildPlayerRecord — King of the Court', () => {
       presetId: 'king_of_the_court',
       result: { kind: 'placed', place: 2, of: 2, won: 0, lost: 0, draws: 0 },
       games: null,
-      playedWith: [],
+      playedWith: [{ playerId: 'ann', as: 'partner', matches: 0 }],
     })
   })
 
@@ -201,6 +202,39 @@ describe('buildPlayerRecord — King of the Court', () => {
       teamResults: teams(null),
     }).events
     expect(entry.result.kind).toBe('played')
+  })
+})
+
+describe('finishedEventMatches', () => {
+  it('keeps only the matches of finished events', () => {
+    const done = event({ id: 'f1' })
+    const live = event({ id: 'f2', date: '2026-12-06', time: '11:00' })
+    const kept = finishedEventMatches({
+      tournaments: [done, live],
+      matches: [match('f1', ['me'], ['ann'], 1, 0), match('f2', ['me'], ['ann'], 1, 0)],
+      now: NOW,
+    })
+    expect(kept.map((m) => m.tournamentId)).toEqual(['f1'])
+  })
+})
+
+describe('buildPlayerRecord — edge cases', () => {
+  it('has no events and zero totals for a member who has not played', () => {
+    expect(record({ tournaments: [event({ id: 'e0' })] })).toEqual({
+      events: [],
+      totals: { events: 0, formats: 0, matches: { won: 0, lost: 0, draws: 0 }, games: null },
+    })
+  })
+
+  it('counts a Mexicano player with no scored match as played 0–0', () => {
+    const t = event({ id: 'm0', format: 'mexicano' })
+    const [entry] = record({
+      tournaments: [t],
+      registrations: four('m0'),
+      matches: [match('m0', ['me', 'ann'], ['bob', 'cat'], null, null)],
+    }).events
+    expect(entry.result).toMatchObject({ won: 0, lost: 0, draws: 0 })
+    expect(entry.playedWith).toEqual([])
   })
 })
 
@@ -386,6 +420,8 @@ describe('sharedWith', () => {
   })
   const league: LeagueEntry = {
     source: 'league',
+    date: '2026-09-01',
+    status: 'knockout',
     leagueId: 'l1',
     name: 'Spring league',
     partnerId: 'dan',

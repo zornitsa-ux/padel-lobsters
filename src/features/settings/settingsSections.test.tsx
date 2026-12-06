@@ -150,7 +150,7 @@ describe('ProfileSection — self-service profile', () => {
 
     expect(screen.getByRole('button', { name: 'Edit profile' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'View profile' }).getAttribute('href')).toBe(
-      '/community/p1',
+      '/account/profile',
     )
     expect(screen.queryByRole('button', { name: /save profile/i })).toBeNull()
   })

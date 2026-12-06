@@ -30,6 +30,7 @@ import { LEVELLING_PATH } from './features/levelling/levellingRoutes'
 import { DESIGN_GALLERY_ENABLED, DESIGN_GALLERY_PATH } from './lib/designGallery'
 import { GROUP_SETTINGS_PATH } from './features/settings/settingsHelpers'
 import { useApp } from './context/useApp'
+import { OWN_PROFILE_PATH, profilePath } from './features/profile/profilePath'
 import { GOODBYE_PATH } from './features/account-deletion/accountDeletionRoutes'
 import { hasSchedule, runsOscars } from './features/events/presets'
 
@@ -43,6 +44,7 @@ const Goodbye = lazy(() => import('./features/account-deletion/Goodbye'))
 const PageAnalytics = lazy(() => import('./features/growth/PageAnalytics'))
 const Players = lazy(() => import('./features/community/Players'))
 const PlayerDetailPage = lazy(() => import('./features/community/PlayerDetailPage'))
+const OwnProfilePage = lazy(() => import('./features/profile/OwnProfilePage'))
 const Tournament = lazy(() => import('./features/events/Tournament'))
 const GuestEvents = lazy(() => import('./features/events/public/GuestEvents'))
 const GuestEventShell = lazy(() =>
@@ -130,6 +132,7 @@ export default function App() {
                   <Route path="/merch" element={<Navigate to="/community/shop" replace />} />
                   <Route path="/admin" element={<AdminRoute />} />
                   <Route path="/account" element={<AccountRoute />} />
+                  <Route path={OWN_PROFILE_PATH} element={<OwnProfilePage />} />
                   <Route
                     path={GROUP_SETTINGS_PATH}
                     element={
@@ -191,6 +194,7 @@ function RouteErrorBoundary({ children }: { children: React.ReactNode }) {
 // navigation. Existing components keep working without internal changes.
 function useLegacyNavigate(): EventNavigate {
   const navigate = useNavigate()
+  const { session } = useApp()
   return (page, payload) => {
     const t = payload && typeof payload === 'object' ? payload : null
     switch (page) {
@@ -218,7 +222,8 @@ function useLegacyNavigate(): EventNavigate {
       case 'eligibility':
         return t?.id ? navigate(`/events/${t.id}/manage?section=eligibility`) : navigate('/events')
       case 'players':
-        if (t?.focusPlayerId) return navigate(`/community/${t.focusPlayerId}`)
+        if (t?.focusPlayerId)
+          return navigate(profilePath({ playerId: t.focusPlayerId, ownId: session?.user?.id }))
         return navigate('/community')
       case 'merch':
         return navigate('/community/shop')

@@ -2,8 +2,8 @@
 //  Per-player match stats, derived from the Supabase `matches` table.
 //  A match whose preset scores to 24 (Mexicano) counts as a result only:
 //  played, won, lost, form and streaks, but not points (EV-D19).
-//  Read by Account's stats card (AccountStatsSection) and the player profile
-//  (PlayerProfile), so the two never disagree.
+//  Read by the partner and opponent records on your profile (partnerRecords)
+//  and the player page (PlayerProfile).
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { addsMatchPointsToStats } from '../features/events/presets'

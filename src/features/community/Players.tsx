@@ -56,6 +56,7 @@ export default function Players() {
           <PlayersList
             orderedForRender={orderedForRender}
             displayName={displayName}
+            ownId={claimedId}
             emptyTitle={search ? 'No players match your search.' : undefined}
           />
         )}

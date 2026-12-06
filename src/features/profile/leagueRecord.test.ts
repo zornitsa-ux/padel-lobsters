@@ -52,8 +52,14 @@ const game = (
 })
 
 const LEAGUES: RecordLeague[] = [
-  { id: 'l1', name: 'Spring', status: 'completed', created_at: '2026-03-01' },
-  { id: 'l2', name: 'Autumn', status: 'knockout', created_at: '2026-09-01' },
+  { id: 'l1', name: 'Spring', status: 'completed', created_at: '2026-03-01', starts_at: null },
+  {
+    id: 'l2',
+    name: 'Autumn',
+    status: 'knockout',
+    created_at: '2026-01-01',
+    starts_at: '2026-09-01T18:00:00Z',
+  },
 ]
 
 // Group A: mine (me + ann) beats x, loses to y; y beats x. Mine is second.
@@ -80,6 +86,13 @@ describe('playerLeagueRecord', () => {
     expect(entries.map((e) => [e.leagueId, e.name, e.partnerId])).toEqual([
       ['l2', 'Autumn', 'ann'],
       ['l1', 'Spring', 'hal'],
+    ])
+  })
+
+  it('dates each season by its start, else its creation, with its status', () => {
+    expect(record(GROUP).map((e) => [e.date, e.status])).toEqual([
+      ['2026-09-01', 'knockout'],
+      ['2026-03-01', 'completed'],
     ])
   })
 
@@ -133,6 +146,15 @@ describe('playerLeagueRecord', () => {
       game('silver_final', 'mine', 'y', null),
     ]
     expect(record(run)[0]).toMatchObject({ furthest: 'silver_final', won: 2, lost: 1 })
+  })
+
+  it('stops at the silver final when the silver final is won (no silver winner)', () => {
+    const run = [
+      ...GROUP,
+      game('silver_semi', 'mine', 'b1', 'mine'),
+      game('silver_final', 'mine', 'y', 'mine'),
+    ]
+    expect(record(run)[0]).toMatchObject({ furthest: 'silver_final', won: 3, lost: 1 })
   })
 
   it('is empty for a player with no team', () => {

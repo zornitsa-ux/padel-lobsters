@@ -6,10 +6,13 @@ import { LinkRow, ListCard } from '../../components/ui/ListCard'
 import { Badge } from '../../components/ui/Badge'
 import { LevelBadge } from '../../components/ui/LevelBadge'
 import type { CommunityPlayer, OrderedPlayer } from './playersSelectors'
+import { profilePath } from '../profile/profilePath'
 
 interface PlayersListProps {
   orderedForRender: OrderedPlayer<CommunityPlayer>[]
   displayName: (player: CommunityPlayer) => string
+  /** The viewer's id: their own row links to their profile. */
+  ownId: string | null
   emptyTitle?: string
 }
 
@@ -35,6 +38,7 @@ function PlayerName({
 export default function PlayersList({
   orderedForRender,
   displayName,
+  ownId,
   emptyTitle = 'No players yet. Be the first to join!',
 }: PlayersListProps) {
   if (orderedForRender.length === 0) {
@@ -45,7 +49,7 @@ export default function PlayersList({
       {orderedForRender.map(({ p, isSelf }) => (
         <LinkRow
           key={p.id}
-          to={`/community/${p.id}`}
+          to={profilePath({ playerId: p.id, ownId })}
           highlighted={isSelf}
           leading={<Avatar player={p} size="md" />}
           title={<PlayerName player={p} name={displayName(p)} isSelf={isSelf} />}

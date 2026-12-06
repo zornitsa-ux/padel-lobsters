@@ -28,6 +28,7 @@ export const PATH_WORDS: ReadonlySet<string> = new Set([
   'me',
   'merch',
   'oscars',
+  'profile',
   'results',
   'schedule',
   'scores',
@@ -38,7 +39,7 @@ export const PATH_WORDS: ReadonlySet<string> = new Set([
   'transfer',
 ])
 
-/** A member's page as a path with no IDs: `/community/:id`, own profile as `/community/me`. */
+/** A member's page as a path with no IDs: `/community/:id`; your own id there as `/community/me` (it redirects to `/account/profile`). */
 const memberPath = ({ path, ownId }: { path: string; ownId: string | null }): string => {
   const [, section, ...rest] = path.split('/')
   const segments = [section, ...rest].map((segment, i) => {
