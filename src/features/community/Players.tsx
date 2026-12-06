@@ -17,7 +17,7 @@ import {
   nearLevel,
   orderPlayersForRender,
   playsSide,
-  sortPlayersChronological,
+  sortPlayersNewestFirst,
   type SideFilter,
 } from './playersSelectors'
 import type { CommunityPlayer } from './playersSelectors'
@@ -69,7 +69,7 @@ export default function Players() {
   const filtered = members.filter(
     (p) => p.name?.toLowerCase().includes(search.toLowerCase()) && matchesFilters(p),
   )
-  const sorted = useMemo(() => sortPlayersChronological(filtered), [filtered])
+  const sorted = useMemo(() => sortPlayersNewestFirst(filtered), [filtered])
   // Self is pinned to the top when no search or filter is active.
   const orderedForRender = useMemo(
     () => orderPlayersForRender(sorted, filtering ? 'filtered' : '', claimedId),
@@ -79,7 +79,7 @@ export default function Players() {
   const nextPlayers = useMemo(() => {
     if (!next) return []
     const ids = new Set(next.playerIds.filter((id) => id !== claimedId))
-    return sortPlayersChronological(members.filter((p) => ids.has(String(p.id)))).map((p, idx) => ({
+    return sortPlayersNewestFirst(members.filter((p) => ids.has(String(p.id)))).map((p, idx) => ({
       p,
       idx,
       isSelf: false,

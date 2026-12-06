@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { buildFirstNameCount, getDisplayName, nearLevel, playsSide } from './playersSelectors'
+import {
+  buildFirstNameCount,
+  getDisplayName,
+  nearLevel,
+  playsSide,
+  sortPlayersNewestFirst,
+} from './playersSelectors'
 
 const roster = [
   { id: '1', name: 'Sam Lee' },
@@ -50,5 +56,16 @@ describe('Community filters', () => {
     expect(nearLevel({ player: { playtomicLevel: null }, level: 2.5 })).toBe(false)
     expect(nearLevel({ player: { playtomicLevel: 0 }, level: 0.4 })).toBe(false)
     expect(nearLevel({ player: { playtomicLevel: 2.5 }, level: null })).toBe(false)
+  })
+})
+
+describe('sortPlayersNewestFirst', () => {
+  it('puts the newest member first and one with no join date last', () => {
+    const players = [
+      { id: 'a', name: 'Old', created_at: '2025-01-01T00:00:00Z' },
+      { id: 'b', name: 'None', created_at: null },
+      { id: 'c', name: 'New', created_at: '2026-11-01T00:00:00Z' },
+    ]
+    expect(sortPlayersNewestFirst(players).map((p) => p.id)).toEqual(['c', 'a', 'b'])
   })
 })
