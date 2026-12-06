@@ -1,0 +1,35 @@
+import type { ReactNode } from 'react'
+import { SITE_NAME } from '../../siteMeta.js'
+
+const NAV = [
+  { href: '/', label: 'Home' },
+  { href: '/events', label: "What's on" },
+] as const
+
+/** Header and footer for the public site pages. Props only: it is rendered on the server. */
+export function SiteLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-screen bg-lob-cream text-lob-dark flex flex-col">
+      <header className="px-4 py-3 flex items-center justify-between max-w-3xl w-full mx-auto">
+        <a href="/" className="flex items-center gap-2 font-bold">
+          <img src="/logo-256.webp" alt="" width="40" height="40" className="rounded-full" />
+          {SITE_NAME}
+        </a>
+        <nav aria-label="Site" className="flex items-center gap-4 text-sm font-semibold">
+          {NAV.map(({ href, label }) => (
+            <a key={href} href={href}>
+              {label}
+            </a>
+          ))}
+          <a href="/home" className="text-lob-teal">
+            Sign in
+          </a>
+        </nav>
+      </header>
+      <main className="flex-1 px-4 py-8 max-w-3xl w-full mx-auto">{children}</main>
+      <footer className="px-4 py-6 max-w-3xl w-full mx-auto caption">
+        {SITE_NAME} · Amsterdam
+      </footer>
+    </div>
+  )
+}

@@ -17,6 +17,7 @@ describe('vercel.json crawler routes', () => {
   it('covers the event index and info paths, before the app catch-all', () => {
     expect(crawlerRules.map((r) => r.source)).toEqual(['/events/:id/:tab(info)?'])
     expect(rewrites.at(-1)?.source).toBe('/((?!api/).*)')
+    expect(rewrites.at(-1)?.destination).toBe('/app.html')
   })
 
   it('tells the preview which tab was opened', () => {

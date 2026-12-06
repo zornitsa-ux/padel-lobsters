@@ -1,5 +1,5 @@
 // supabase-js keeps the session in localStorage as `sb-<project ref>-auth-token`.
-const SESSION_KEY = /^sb-.+-auth-token$/
+export const SESSION_KEY = /^sb-.+-auth-token$/
 
 /**
  * Whether this browser holds a saved sign-in. Read synchronously before React
