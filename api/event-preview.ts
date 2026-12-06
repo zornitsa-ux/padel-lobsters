@@ -1,4 +1,5 @@
 import { loadAppShell } from './_lib/appShell.js'
+import { loadEventPageRenderer } from './_lib/eventPageBundle.js'
 import { supabaseEnv } from './_lib/env.js'
 import {
   lookupPublicEvent,
@@ -10,7 +11,6 @@ import { imageUrlFor, isEventId, previewHeadTags, previewText } from './_lib/eve
 import type { PublicEvent } from '../src/features/events/public/publicEventHelpers.js'
 import { SITE_URL } from '../siteMeta.js'
 import { isOpenToJoin } from '../src/features/events/public/publicEventHelpers.js'
-import { renderEventPage } from '../src/site/EventPage.js'
 import { eventJsonLd } from '../src/site/eventJsonLd.js'
 
 // Event times are Amsterdam clock times; read them as the visitor's browser does.
@@ -33,7 +33,7 @@ function renderFound({
   shell: string
   event: PublicEvent
   origin: string
-}): string {
+}): { html: string; cache?: string } {
   const now = new Date()
   const path = `/events/${event.id}/info`
   const imageUrl = imageUrlFor({ origin, event })
@@ -51,9 +51,12 @@ function renderFound({
   ]
     .filter(Boolean)
     .join('\n')
-  const html = renderEventDocument({ shell, head, body: renderEventPage({ event, now }) })
+  // Without the bundle the page still carries its tags, and the app draws the
+  // card. That page isn't cached, so the next instance can serve the whole one.
+  const render = loadEventPageRenderer()
+  const html = renderEventDocument({ shell, head, body: render?.({ event, now }) ?? '' })
   if (!html) throw new Error('unexpected app shell')
-  return html
+  return render ? { html } : { html, cache: 'no-store' }
 }
 
 // The event page for everyone on /events/:id and /events/:id/info (see
@@ -83,7 +86,7 @@ async function handler(request: Request): Promise<Response> {
   if (lookup.status === 'missing') return page({ html: renderMissingPage({ shell }) })
 
   try {
-    return page({ html: renderFound({ shell, event: lookup.event, origin: url.origin }) })
+    return page(renderFound({ shell, event: lookup.event, origin: url.origin }))
   } catch (error) {
     // One event's page failing mustn't keep anyone out of the app.
     console.error('event-preview: render failed', error)

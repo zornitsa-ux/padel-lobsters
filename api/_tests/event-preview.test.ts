@@ -3,6 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 const loadAppShell = vi.fn()
 vi.mock('../_lib/appShell.js', () => ({ loadAppShell: () => loadAppShell() }))
 
+// The function loads the card from a bundle built at deploy time
+// (scripts/build-event-page.mjs); here it gets the same code from src/.
+const bundleMissing = vi.fn(() => false)
+vi.mock('../_lib/eventPageBundle.js', async () => {
+  const { renderEventPage } = await import('../../src/site/EventPage')
+  return { loadEventPageRenderer: () => (bundleMissing() ? null : renderEventPage) }
+})
+
 const jsonLdFails = vi.fn(() => false)
 vi.mock('../../src/site/eventJsonLd.js', async (original) => {
   const actual = await original<typeof import('../../src/site/eventJsonLd')>()
@@ -167,6 +175,20 @@ describe('event page handler', () => {
     const res = await handler.fetch(new Request(PAGE))
     expect(res.headers.get('cache-control')).toBe('no-store')
     expect(await res.text()).toBe(odd)
+  })
+
+  it("still serves the event's tags, with no card and uncached, when the card bundle is missing", async () => {
+    stubEnv()
+    loadAppShell.mockResolvedValue(SHELL)
+    bundleMissing.mockReturnValueOnce(true)
+    mockReads({ events: [EVENT] })
+    const res = await handler.fetch(new Request(PAGE))
+    const html = await res.text()
+    // Not cached: another instance may have the bundle.
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    expect(html).toContain('<title>Sunday $&#38; mix · Padel Lobsters</title>')
+    expect(html).toContain('"@type":"SportsEvent"')
+    expect(html).toContain('<div id="root"><div id="site-ssr"></div></div>')
   })
 
   it('serves the plain app, uncached, when the page fails to render', async () => {
