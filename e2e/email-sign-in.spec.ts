@@ -92,15 +92,15 @@ test('code sign-in on the page gate stays on the page', async ({ page }) => {
 })
 
 test('code sign-in in the deep-link modal stays on the page', async ({ page }) => {
-  await page.goto(`/home?signin=1&email=${MODAL_PLAYER}`)
+  await page.goto(`/events?signin=1&email=${MODAL_PLAYER}`)
   await expect(page.getByLabel('Email')).toHaveValue(MODAL_PLAYER)
-  await expect(page).toHaveURL(/\/home$/)
+  await expect(page).toHaveURL(/\/events$/)
 
   const code = await requestCode({ page, email: MODAL_PLAYER })
   await enterCode({ page, code })
 
   await expect(page.getByLabel('Code')).toBeHidden()
-  await expect(page).toHaveURL(/\/home$/)
+  await expect(page).toHaveURL(/\/events$/)
 })
 
 test('native signup: code creates the players row', async ({ page }) => {

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { CONTACT_EMAIL, INSTAGRAM_URL, SITE_NAME } from '../../siteMeta.js'
+import { APP_SIGN_IN } from '../lib/guestHome.js'
 import { ABOUT_READY, CONTACT_LEAD } from './copy.js'
 import { EVENTS_PATH } from './pageParts.js'
 
@@ -28,7 +29,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
               {label}
             </a>
           ))}
-          <a href="/home" className="text-lob-teal">
+          <a href={APP_SIGN_IN} className="text-lob-teal">
             Sign in
           </a>
         </nav>

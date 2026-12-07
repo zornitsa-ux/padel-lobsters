@@ -32,7 +32,10 @@ describe('parseSignInDeepLink', () => {
 
 describe('useSignInDeepLink', () => {
   it('opens the modal prefilled when signed out, and strips both params', async () => {
-    const { result } = render({ url: '/home?signin=1&email=ada%40example.com&x=1', session: null })
+    const { result } = render({
+      url: '/events?signin=1&email=ada%40example.com&x=1',
+      session: null,
+    })
 
     await waitFor(() => expect(result.current.link.open).toBe(true))
     expect(result.current.link.initialEmail).toBe('ada@example.com')
@@ -41,7 +44,7 @@ describe('useSignInDeepLink', () => {
 
   it('does nothing but strip the params when signed in', async () => {
     const { result } = render({
-      url: '/home?signin=1&email=ada%40example.com',
+      url: '/events?signin=1&email=ada%40example.com',
       session: { user: {} },
     })
 
@@ -50,7 +53,7 @@ describe('useSignInDeepLink', () => {
   })
 
   it('clears the modal when a session appears another way', async () => {
-    const { result, rerender } = render({ url: '/home?signin=1', session: null })
+    const { result, rerender } = render({ url: '/events?signin=1', session: null })
     await waitFor(() => expect(result.current.link.open).toBe(true))
 
     mockUseApp.mockReturnValue({ session: { user: {} }, sessionSettled: true })
@@ -70,7 +73,7 @@ describe('useSignInDeepLink', () => {
   })
 
   it('ignores routes without the param', () => {
-    const { result } = render({ url: '/home', session: null })
+    const { result } = render({ url: '/events', session: null })
 
     expect(result.current.link.open).toBe(false)
   })

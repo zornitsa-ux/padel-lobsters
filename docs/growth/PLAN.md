@@ -310,8 +310,8 @@ fails on anything outside this list):
 
 Members keep the access they had. Anon has no write privileges.
 
-**App side.** Signed-out Home is `GuestHome` (public events, tips, the
-league name). The roster and events prefetch in `main.tsx` runs only when a
+**App side.** Signed-out visitors on `/home` go to the public site
+(`docs/public-site/`, PS6). The roster and events prefetch in `main.tsx` runs only when a
 saved session exists. Settings asks guests for their columns only.
 
 **Live 7 Nov.** Production refuses anon reads of every other table and

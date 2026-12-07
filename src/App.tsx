@@ -16,7 +16,6 @@ import Layout from './components/Layout'
 import { RouteFallback } from './components/ui/RouteFallback'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
 import Dashboard from './features/home/Dashboard'
-import GuestHome from './features/home/GuestHome'
 import VerificationGate from './components/VerificationGate'
 import { mark } from './lib/perfMarks'
 import EventShell from './features/events/EventShell'
@@ -33,9 +32,10 @@ import { useApp } from './context/useApp'
 import { OWN_PROFILE_PATH, profilePath } from './features/profile/profilePath'
 import { GOODBYE_PATH } from './features/account-deletion/accountDeletionRoutes'
 import { hasSchedule, runsOscars } from './features/events/presets'
+import { APP_SIGN_IN } from './lib/guestHome'
 
 // Code-split every route off the first paint. The app shell (Layout,
-// VerificationGate) and the landing (Dashboard, GuestHome) stay
+// VerificationGate) and the landing (Dashboard) stay
 // in the entry chunk; everything below loads on demand the first time its
 // route is hit. Each lazy() becomes its own Rollup chunk — see the bundle
 // treemap (`npm run build:analyze`) for the split.
@@ -106,7 +106,9 @@ export default function App() {
             <VerificationGate>
               <Suspense fallback={<RouteFallback />}>
                 <Routes>
-                  <Route path="/" element={<Navigate to="/home" replace />} />
+                  {/* In production `/` is the site, not the app. Where the app serves it
+                      (dev, e2e), a guest sent there from `/home` must not bounce back. */}
+                  <Route path="/" element={<Navigate to={APP_SIGN_IN} replace />} />
                   <Route path="/home" element={<HomeRoute />} />
                   <Route path="/auth/confirm" element={<AuthConfirm />} />
 
@@ -247,8 +249,6 @@ function useLegacyNavigate(): EventNavigate {
 
 function HomeRoute() {
   const onNavigate = useLegacyNavigate()
-  const isGuest = useIsGuest()
-  if (isGuest) return <GuestHome onNavigate={onNavigate} />
   return <Dashboard onNavigate={onNavigate} />
 }
 

@@ -1,3 +1,4 @@
+import { APP_SIGN_IN } from '../lib/guestHome.js'
 import { HOME } from './copy.js'
 import { NEXT_EVENT_ID } from './headScripts.js'
 import { EVENTS_PATH, EventsButton, linkClass } from './pageParts.js'
@@ -11,7 +12,7 @@ export function HomePage() {
         <p className="text-lg leading-relaxed">{HOME.intro}</p>
         <p className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <EventsButton label={HOME.eventsCta} />
-          <a href="/home" className={linkClass}>
+          <a href={APP_SIGN_IN} className={linkClass}>
             {HOME.signIn}
           </a>
         </p>
@@ -27,7 +28,7 @@ export function HomePage() {
             {steps.event.rest}
           </li>
           <li>
-            <a href="/home" data-group-link className={linkClass}>
+            <a href={APP_SIGN_IN} data-group-link className={linkClass}>
               {steps.group.lead}
             </a>{' '}
             {steps.group.rest}

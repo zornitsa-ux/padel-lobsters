@@ -7,6 +7,7 @@ import { useApp } from '../context/useApp'
 import { PasswordForm } from '../features/auth/PasswordForm'
 import { returnPathFromUrl, takeReturnPath } from '../features/auth/returnPath'
 import { safeAppPath } from '../lib/safePath'
+import { APP_SIGN_IN } from '../lib/guestHome'
 import { Button } from './ui/Button'
 
 type Status = 'ready' | 'verifying' | 'error' | 'email_change_confirmed' | 'set_password'
@@ -103,7 +104,7 @@ export default function AuthConfirm() {
         <h2 className="mt-3 text-xl font-semibold text-lob-dark">Link didn't work</h2>
         <p className="mt-2 text-sm text-lob-muted">{error}</p>
         <div className="mt-5">
-          <Button onClick={() => navigate('/home', { replace: true })}>Back to home</Button>
+          <Button onClick={() => navigate(APP_SIGN_IN, { replace: true })}>Back to home</Button>
         </div>
       </div>
     )

@@ -15,7 +15,7 @@ import { DESIGN_GALLERY_ENABLED, DESIGN_GALLERY_PATH } from './designGallery'
  * URL path prefixes that a logged-out visitor (role === 'guest') can browse.
  *
  * Match rule: a path is public if it equals or starts-with any prefix listed
- * here (boundaries enforced — '/home/foo' matches '/home', '/homer' does not).
+ * here (boundaries enforced — '/auth/confirm/x' matches '/auth/confirm').
  *
  * Backend enforcement of "guest can read" lives in the public_* views in
  * Supabase. Components rendering under a public path read from those views
@@ -23,7 +23,6 @@ import { DESIGN_GALLERY_ENABLED, DESIGN_GALLERY_PATH } from './designGallery'
  */
 export const PUBLIC_PATHS = Object.freeze([
   '/', // root redirect
-  '/home', // landing — every protected sub-tile triggers the sign-in popup
   '/auth/confirm', // magic-link landing — must be reachable without a session
   ...(DESIGN_GALLERY_ENABLED ? [DESIGN_GALLERY_PATH] : []),
 ])
@@ -44,6 +43,7 @@ const PUBLIC_PATTERNS: readonly RegExp[] = Object.freeze([
  * runtime enforcement is default-deny in isPublicPath().
  */
 export const PROTECTED_PATHS = Object.freeze([
+  '/home', // members' Home; a guest goes to the site, or signs in here (guestHome.ts)
   '/events', // event tabs; the list and an event's info page are PUBLIC_PATTERNS
   '/community', // roster + per-player profile
   '/merch', // merch orders + raffle

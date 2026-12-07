@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { APP_SIGN_IN } from '../lib/guestHome'
 import { ABOUT, ABOUT_READY } from './copy'
 import { renderStaticPages } from './entryServer'
 
@@ -47,7 +48,7 @@ describe('renderStaticPages', () => {
   it('links only to pages it builds, the calendar, or the app', () => {
     const built = new Set(pages.map((p) => `/${p.file.replace(/\/?index\.html$/, '')}`))
     // `/calendar` is drawn by `api/site`.
-    const appPaths = new Set(['/calendar', '/home'])
+    const appPaths = new Set(['/calendar', APP_SIGN_IN])
     for (const { html } of pages) {
       const links = [...html.matchAll(/<a\b[^>]*\bhref="(\/[^"]*)"/g)].map(([, href]) => href)
       expect(links).toEqual(expect.arrayContaining(['/how-it-works', '/faq']))

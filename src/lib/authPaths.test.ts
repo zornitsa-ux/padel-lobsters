@@ -4,12 +4,13 @@ import { isPublicPath } from './authPaths'
 describe('auth path checks', () => {
   it('allows only configured public routes and descendants', () => {
     expect(isPublicPath('/')).toBe(true)
-    expect(isPublicPath('/home')).toBe(true)
-    expect(isPublicPath('/home/news')).toBe(true)
+    expect(isPublicPath('/auth/confirm')).toBe(true)
+    expect(isPublicPath('/auth/confirm/x')).toBe(true)
   })
 
   it('blocks lookalikes and protected routes', () => {
-    expect(isPublicPath('/homer')).toBe(false)
+    expect(isPublicPath('/home')).toBe(false)
+    expect(isPublicPath('/auth/confirmed')).toBe(false)
     expect(isPublicPath('/eventsx')).toBe(false)
     expect(isPublicPath('/community')).toBe(false)
     expect(isPublicPath('')).toBe(false)

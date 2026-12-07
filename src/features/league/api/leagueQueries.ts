@@ -37,17 +37,6 @@ async function fetchUnfinishedLeagues<T extends LeagueVisibility>({
   return (data ?? []) as unknown as T[]
 }
 
-/** What a signed-out visitor may read about a league (anon column grant). */
-export type PublicLeague = Pick<League, 'id' | 'name' | 'status' | 'published_at' | 'created_at'>
-
-export async function fetchPublicCurrentLeague(): Promise<PublicLeague | null> {
-  return pickCurrentLeague({
-    leagues: await fetchUnfinishedLeagues<PublicLeague>({
-      columns: 'id,name,status,published_at,created_at',
-    }),
-  })
-}
-
 // The current league plus its teams and matches in one round trip.
 //
 // The home screen used to chain fetchActiveLeague -> (fetchLeagueTeams,

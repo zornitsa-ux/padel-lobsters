@@ -90,6 +90,60 @@ describe('VerificationGate — session check', () => {
     expect(screen.getByText('page content')).toBeTruthy()
   })
 
+  describe('a guest on /home', () => {
+    const replace = vi.fn()
+    const realLocation = window.location
+    beforeEach(() => {
+      mockUseApp.mockReturnValue({ role: 'guest', session: null, sessionSettled: true, logout })
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { ...realLocation, replace },
+      })
+    })
+    afterEach(() => {
+      Object.defineProperty(window, 'location', { configurable: true, value: realLocation })
+    })
+
+    it('goes to the site', () => {
+      const view = renderGate('/home')
+
+      expect(replace).toHaveBeenCalledWith('/')
+      expect(view.container.innerHTML).toBe('')
+    })
+
+    it('gets the sign-in form when the site sent them to sign in', () => {
+      renderGate('/home?signin=1')
+
+      expect(screen.getByText('sign-in form')).toBeTruthy()
+      expect(replace).not.toHaveBeenCalled()
+    })
+
+    it('keeps the query string on the way', () => {
+      renderGate('/home?utm_source=ig')
+
+      expect(replace).toHaveBeenCalledWith('/?utm_source=ig')
+    })
+
+    it('gets the sign-in form with a stale saved session, which the site would send back', () => {
+      window.localStorage.setItem('sb-abc-auth-token', '{}')
+      try {
+        renderGate('/home')
+
+        expect(screen.getByText('sign-in form')).toBeTruthy()
+        expect(replace).not.toHaveBeenCalled()
+      } finally {
+        window.localStorage.clear()
+      }
+    })
+
+    it('stays while the session is still loading', () => {
+      mockUseApp.mockReturnValue({ role: 'guest', session: null, sessionSettled: false, logout })
+      renderGate('/home')
+
+      expect(replace).not.toHaveBeenCalled()
+    })
+  })
+
   it('shows only the panel for an incomplete session, on any route, and signs out', () => {
     mockCheck.mockReturnValue({ status: 'incomplete', reason: 'no_player' })
     renderGate('/home')
