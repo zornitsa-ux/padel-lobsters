@@ -7,7 +7,8 @@ import { tournamentRowSchema } from '../../src/features/events/tournamentSchemas
 import { normaliseTournaments } from '../../src/lib/normalise.js'
 import { readPublicRows } from './publicRead.js'
 
-// More than the calendar shows: every upcoming event and its 24 past ones.
+// More than the calendar shows (every upcoming event and its 24 past ones)
+// and than a year holds for the sitemap: about ten events were played in 2026.
 const MAX_EVENTS = 100
 
 const countRowSchema = z.object({ tournament_id: z.string(), registered_count: z.number() })

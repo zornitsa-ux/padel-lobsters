@@ -165,6 +165,34 @@ describe("Home's next event", () => {
   })
 })
 
+describe('sitemap', () => {
+  it('lists the site pages and the recent and upcoming event pages as XML', async () => {
+    mockReads({ events: [LATER, EVENT, PAST] })
+    const res = await get('sitemap')
+    const xml = await res.text()
+    expect(res.headers.get('content-type')).toContain('application/xml')
+    expect(res.headers.get('cache-control')).toContain('s-maxage=300')
+    expect(xml).toContain('<loc>https://padelobsters.nl/calendar</loc>')
+    expect(xml).toContain(`<loc>https://padelobsters.nl/events/${UPCOMING_ID}/info</loc>`)
+    expect(xml).not.toContain(PAST_ID)
+  })
+
+  it('does not load the pages bundle', async () => {
+    mockReads({ events: [EVENT] })
+    bundleMissing.mockClear()
+    expect((await get('sitemap')).status).toBe(200)
+    expect(bundleMissing).not.toHaveBeenCalled()
+  })
+
+  it('answers 503, uncached, when the read fails', async () => {
+    mockReads({ events: [] })
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')))
+    const res = await get('sitemap')
+    expect(res.status).toBe(503)
+    expect(res.headers.get('cache-control')).toBe('no-store')
+  })
+})
+
 it('answers 404 for a page it does not build', async () => {
   expect((await get('nope')).status).toBe(404)
   expect((await get('constructor')).status).toBe(404)

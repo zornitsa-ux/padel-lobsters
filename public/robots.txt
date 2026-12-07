@@ -19,3 +19,5 @@ Disallow: /team-invites
 Disallow: /levelling
 Disallow: /lobster-way
 Disallow: /events/*/
+
+Sitemap: https://padelobsters.nl/sitemap.xml

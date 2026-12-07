@@ -21,6 +21,7 @@ const { rewrites, redirects, functions } = JSON.parse(
 const PATTERNS: Record<string, RegExp> = {
   '/events/:id/:tab(info)?': /^\/events\/[^/]+(\/info)?$/,
   '/calendar': /^\/calendar$/,
+  '/sitemap.xml': /^\/sitemap\.xml$/,
   '/((?!api/).*)': /^\/((?!api\/).*)$/,
 }
 
@@ -46,6 +47,11 @@ describe('vercel.json routes', () => {
   it('sends /calendar to the site function', () => {
     expect(rewrites[1].destination).toBe('/api/site?page=calendar')
     expect(destinationFor('/calendar')).toBe('/api/site')
+  })
+
+  it('sends /sitemap.xml to the site function', () => {
+    expect(rewrites[2].destination).toBe('/api/site?page=sitemap')
+    expect(destinationFor('/sitemap.xml')).toBe('/api/site')
   })
 
   // A source matches its path exactly, so `/calendar/` would reach the app,

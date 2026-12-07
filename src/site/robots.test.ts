@@ -31,3 +31,9 @@ it('keeps crawlers off every app-only page in the router', () => {
   const missing = [...topLevel].filter((p) => !PUBLIC_APP_PATHS.has(p) && !disallowed.has(p))
   expect(missing).toEqual([])
 })
+
+it('points crawlers at the sitemap', () => {
+  expect(read('../../public/robots.txt')).toMatch(
+    /^Sitemap: https:\/\/padelobsters\.nl\/sitemap\.xml$/m,
+  )
+})
