@@ -27,6 +27,8 @@ public.players.id authenticated SELECT
 public.players.name authenticated SELECT
 public.players.status authenticated SELECT
 public.players_public authenticated SELECT
+public.public_posts anon SELECT
+public.public_posts authenticated SELECT
 public.public_tournament_registration_counts anon SELECT
 public.public_tournament_registration_counts authenticated SELECT
 public.raffle_winners authenticated SELECT
