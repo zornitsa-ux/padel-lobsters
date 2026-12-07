@@ -399,6 +399,12 @@ within 3 days of a tournament (see Constraints).
 | --- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | G11 | Public site and blog | Crawlable pages on padelobsters.nl (home, how it works, FAQ, what's on, event pages for everyone, sitemap) and an admin-written blog. Planned in [`docs/public-site/`](../public-site/PLAN.md) (PS1–PS6, BL1–BL3). Replaces the signed-out `GuestHome`. |
 
+### Site photos (G10a)
+
+| #    | Task        | What ships                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| G10a | Site photos | The public `site-images` bucket ([public-site C-6](../public-site/CONTRACTS.md), shared with the blog), and an admin screen (`/admin/site-photos`) with four fixed slots: group, action and two social photos. Each upload is resized in the browser to WebP at 800 and 1600 px, with EXIF and GPS dropped, and needs a description (alt text). Storage, upload and the admin screen only: showing the photos is separate. |
+
 ## Phase 2: activation and referral (later)
 
 | #   | Task                | What ships                                                                                                                                                                                       |

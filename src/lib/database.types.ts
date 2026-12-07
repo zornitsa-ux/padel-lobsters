@@ -1452,6 +1452,7 @@ export type Database = {
           lobster_way_content: Json | null
           padel_tips: Json | null
           raffle_cooldown_tournaments: number
+          site_photos: NonNullable<Json>
           whatsapp_link: string | null
         }
         ComputedFields: never
@@ -1462,6 +1463,7 @@ export type Database = {
           lobster_way_content?: Json | null
           padel_tips?: Json | null
           raffle_cooldown_tournaments?: number
+          site_photos?: NonNullable<Json>
           whatsapp_link?: string | null
         }
         Update: {
@@ -1471,6 +1473,7 @@ export type Database = {
           lobster_way_content?: Json | null
           padel_tips?: Json | null
           raffle_cooldown_tournaments?: number
+          site_photos?: NonNullable<Json>
           whatsapp_link?: string | null
         }
         Relationships: []
