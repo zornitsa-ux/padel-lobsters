@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { Badge } from '../components/ui/Badge.js'
 import { CardLink } from '../components/ui/CardLink.js'
 import { EventHeading } from '../features/events/EventHeading.js'
-import type { PublicEvent } from '../features/events/public/publicEventHelpers.js'
+import { isOpenToJoin, type PublicEvent } from '../features/events/public/publicEventHelpers.js'
 import { formatLabel } from '../lib/formatLabels.js'
 import { splitCalendarEvents } from './calendarEvents.js'
 import { CALENDAR, HOME } from './copy.js'
@@ -16,7 +16,35 @@ import { SiteLayout } from './SiteLayout.js'
 
 const eventPath = ({ event }: { event: PublicEvent }): string => `/events/${event.id}/info`
 
-function UpcomingEvent({ event }: { event: PublicEvent }) {
+// An event's heading with its own labels, for one that takes no sign-ups.
+function ClosedEvent({
+  event,
+  label,
+  showYear,
+}: {
+  event: PublicEvent
+  label: string
+  showYear?: boolean
+}) {
+  return (
+    <CardLink href={eventPath({ event })}>
+      <div className="flex items-start gap-3">
+        <EventHeading event={event} showYear={showYear}>
+          <div className="flex flex-wrap gap-1.5 pt-2">
+            {formatLabel(event.format) && (
+              <Badge tone="neutral" label={formatLabel(event.format)} />
+            )}
+            {label && <Badge tone="neutral" label={label} />}
+          </div>
+        </EventHeading>
+      </div>
+    </CardLink>
+  )
+}
+
+// Price and spots left only while the event takes sign-ups, as on its own page.
+function UpcomingEvent({ event, now }: { event: PublicEvent; now: Date }) {
+  if (!isOpenToJoin({ event, now })) return <ClosedEvent event={event} label={CALENDAR.closed} />
   return (
     <CardLink href={eventPath({ event })}>
       <EventSummary event={event} />
@@ -24,24 +52,9 @@ function UpcomingEvent({ event }: { event: PublicEvent }) {
   )
 }
 
-const playersLabel = ({ event }: { event: PublicEvent }): string =>
-  `${event.registeredCount} ${event.registeredCount === 1 ? 'player' : 'players'}`
-
-function PastEvent({ event }: { event: PublicEvent }) {
-  return (
-    <CardLink href={eventPath({ event })}>
-      <div className="flex items-start gap-3">
-        <EventHeading event={event}>
-          <div className="flex flex-wrap gap-1.5 pt-2">
-            {formatLabel(event.format) && (
-              <Badge tone="neutral" label={formatLabel(event.format)} />
-            )}
-            {event.registeredCount > 0 && <Badge tone="neutral" label={playersLabel({ event })} />}
-          </div>
-        </EventHeading>
-      </div>
-    </CardLink>
-  )
+const playersLabel = ({ event }: { event: PublicEvent }): string => {
+  if (event.registeredCount <= 0) return ''
+  return `${event.registeredCount} ${event.registeredCount === 1 ? 'player' : 'players'}`
 }
 
 /** `events` is null when they couldn't be read. */
@@ -65,13 +78,13 @@ function CalendarPage({ events, now }: { events: PublicEvent[] | null; now: Date
           <p className="leading-relaxed">{CALENDAR.noUpcoming}</p>
         )}
         {upcoming.map((event) => (
-          <UpcomingEvent key={event.id} event={event} />
+          <UpcomingEvent key={event.id} event={event} now={now} />
         ))}
       </PageSection>
       {past.length > 0 && (
         <PageSection heading={CALENDAR.pastHeading}>
           {past.map((event) => (
-            <PastEvent key={event.id} event={event} />
+            <ClosedEvent key={event.id} event={event} label={playersLabel({ event })} showYear />
           ))}
         </PageSection>
       )}
@@ -104,7 +117,7 @@ export function renderNextEvent({ events, now }: { events: PublicEvent[]; now: D
   if (!event) return ''
   return renderToStaticMarkup(
     <PageSection heading={HOME.nextEventHeading}>
-      <UpcomingEvent event={event} />
+      <UpcomingEvent event={event} now={now} />
     </PageSection>,
   )
 }

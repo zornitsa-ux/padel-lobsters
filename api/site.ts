@@ -10,8 +10,17 @@ process.env.TZ = 'Europe/Amsterdam'
 const CACHED = 'public, max-age=0, s-maxage=300, stale-while-revalidate=60'
 const NOT_CACHED = 'no-store'
 
-const html = ({ body, cache }: { body: string; cache: string }): Response =>
+const html = ({
+  body,
+  cache,
+  status = 200,
+}: {
+  body: string
+  cache: string
+  status?: number
+}): Response =>
   new Response(body, {
+    status,
     headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': cache },
   })
 
@@ -28,11 +37,12 @@ interface PageArgs {
   origin: string
 }
 
-// A failed read is shown, never cached, so the next visit gets the events.
+// A failed read is shown as an error (503), so it is neither cached nor indexed
+// as the calendar.
 function calendar({ site, events, origin }: PageArgs): Response {
   if (!site) return toApp({ origin })
   const body = site.renderCalendarPage({ events, now: new Date(), stylesheets: site.stylesheets })
-  return html({ body, cache: events ? CACHED : NOT_CACHED })
+  return events ? html({ body, cache: CACHED }) : html({ body, cache: NOT_CACHED, status: 503 })
 }
 
 // An empty answer leaves Home as it was built.

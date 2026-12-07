@@ -11,7 +11,7 @@ export interface SitePages {
 }
 
 const requireFile = createRequire(import.meta.url)
-const built = (file: string): string => join(process.cwd(), 'dist-fn', file)
+const built = ({ file }: { file: string }): string => join(process.cwd(), 'dist-fn', file)
 
 let cached: SitePages | null | undefined
 
@@ -26,8 +26,8 @@ let cached: SitePages | null | undefined
 export function loadSitePages(): SitePages | null {
   if (cached !== undefined) return cached
   try {
-    const bundle = requireFile(built('site.cjs')) as Partial<SitePages>
-    const { stylesheets } = JSON.parse(readFileSync(built('site.json'), 'utf8')) as {
+    const bundle = requireFile(built({ file: 'site.cjs' })) as Partial<SitePages>
+    const { stylesheets } = JSON.parse(readFileSync(built({ file: 'site.json' }), 'utf8')) as {
       stylesheets?: unknown
     }
     const { renderCalendarPage: calendar, renderNextEvent: nextEvent } = bundle

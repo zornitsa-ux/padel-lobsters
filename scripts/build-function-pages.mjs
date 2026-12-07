@@ -8,7 +8,7 @@ import { build } from 'esbuild'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
-const path = (relative) => fileURLToPath(new URL(relative, import.meta.url))
+const path = ({ file }) => fileURLToPath(new URL(file, import.meta.url))
 
 const BUNDLES = [
   {
@@ -25,8 +25,8 @@ const BUNDLES = [
 
 for (const { entry, outfile, exports } of BUNDLES) {
   await build({
-    entryPoints: [path(entry)],
-    outfile: path(outfile),
+    entryPoints: [path({ file: entry })],
+    outfile: path({ file: outfile }),
     bundle: true,
     platform: 'node',
     mainFields: ['module', 'main'],
@@ -40,7 +40,7 @@ for (const { entry, outfile, exports } of BUNDLES) {
 
   // A function loads its bundle only when deployed, so one that can't be
   // loaded fails the build here, not a page later.
-  const bundle = createRequire(import.meta.url)(path(outfile))
+  const bundle = createRequire(import.meta.url)(path({ file: outfile }))
   for (const name of exports) {
     if (typeof bundle[name] !== 'function') {
       throw new Error(`build-function-pages: ${outfile} has no ${name}`)

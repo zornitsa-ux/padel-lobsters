@@ -31,6 +31,18 @@ describe('splitCalendarEvents', () => {
     expect(ids(past)).toEqual(['last-week', 'last-year'])
   })
 
+  it('orders events on one day by the clock, however the time is written', () => {
+    const { upcoming } = splitCalendarEvents({
+      now: NOW,
+      events: [
+        event({ id: 'evening', date: '2030-06-20', time: '19:00' }),
+        event({ id: 'no-time', date: '2030-06-20', time: '' }),
+        event({ id: 'morning', date: '2030-06-20', time: '9:30' }),
+      ],
+    })
+    expect(ids(upcoming)).toEqual(['morning', 'evening', 'no-time'])
+  })
+
   it('counts an event as past from its scheduled end, whatever its status (EV-D1)', () => {
     const { upcoming, past } = splitCalendarEvents({
       now: NOW,

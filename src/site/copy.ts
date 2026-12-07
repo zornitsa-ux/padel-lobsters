@@ -31,6 +31,7 @@ export const CALENDAR = {
   intro: 'Every event has its own page with the details. Pick one to see it and sign up.',
   upcomingHeading: 'Upcoming events',
   noUpcoming: 'No upcoming events right now. Check back soon, the next one is around the corner.',
+  closed: 'Sign-ups closed',
   pastHeading: 'Past events',
   loadFailed: 'We couldn’t load the events just now. Reload to try again, or',
   loadFailedLink: 'see them in the app',

@@ -81,6 +81,7 @@ describe('calendar', () => {
     expect(upcoming.indexOf('Sunday')).toBeLessThan(upcoming.indexOf('Later'))
     expect(past).toContain(`href="/events/${PAST_ID}/info"`)
     expect(past).toContain('24 players')
+    expect(past).toContain('2020')
     expect(past).not.toContain('spots left')
 
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
@@ -96,6 +97,22 @@ describe('calendar', () => {
     expect(html).toContain('Spring open')
   })
 
+  it('shows no spots or price once sign-ups have closed', async () => {
+    const soon = new Date(Date.now() + 3 * 3_600_000)
+    const date = soon.toLocaleDateString('sv-SE')
+    const time = soon.toLocaleTimeString('sv-SE').slice(0, 5)
+    mockReads({ events: [{ ...EVENT, date, time }] })
+    const html = await (await get('calendar')).text()
+    expect(html).toContain('Sign-ups closed')
+    expect(html).not.toMatch(/\d+ spots left/)
+  })
+
+  it('leaves out a row it cannot read and keeps the rest', async () => {
+    mockReads({ events: [EVENT, { id: 7 }], counts: [...COUNTS, { tournament_id: null }] })
+    const html = await (await get('calendar')).text()
+    expect(html).toContain('3 spots left')
+  })
+
   it('shows a failed read without caching it', async () => {
     mockReads({ events: [] })
     vi.stubGlobal(
@@ -104,6 +121,7 @@ describe('calendar', () => {
     )
     const res = await get('calendar')
     const html = await res.text()
+    expect(res.status).toBe(503)
     expect(res.headers.get('cache-control')).toBe('no-store')
     expect(html).toContain('couldn’t load the events')
     expect(html).not.toContain('No upcoming events right now')
@@ -139,6 +157,8 @@ describe("Home's next event", () => {
   })
 
   it('is empty and uncached when the read fails', async () => {
+    mockReads({ events: [] })
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')))
     const res = await get('next-event')
     expect(await res.text()).toBe('')
     expect(res.headers.get('cache-control')).toBe('no-store')
