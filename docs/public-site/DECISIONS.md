@@ -61,3 +61,10 @@ them and how the code carries them out.
 - **D-14. Images are public files with unguessable names.** Post images go to
   a public storage bucket under the post's id and a random name. An image in
   an unpublished draft is reachable only by someone who has its URL.
+- **D-15. Home stays a built page and loads its next event.** A script on
+  Home fetches the block from `api/site` (cached like any server page) and
+  shows it under the intro. With no upcoming event, or a failed fetch, Home
+  looks as it was built. Home never waits on the database or a function, so
+  it can't go down with them; crawlers find events on `/calendar` and the
+  event pages. The site's "Events" links go to `/calendar`. Home's latest
+  post (BL3) loads the same way.

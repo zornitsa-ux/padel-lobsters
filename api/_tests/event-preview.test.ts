@@ -4,7 +4,7 @@ const loadAppShell = vi.fn()
 vi.mock('../_lib/appShell.js', () => ({ loadAppShell: () => loadAppShell() }))
 
 // The function loads the card from a bundle built at deploy time
-// (scripts/build-event-page.mjs); here it gets the same code from src/.
+// (scripts/build-function-pages.mjs); here it gets the same code from src/.
 const bundleMissing = vi.fn(() => false)
 vi.mock('../_lib/eventPageBundle.js', async () => {
   const { renderEventPage } = await import('../../src/site/EventPage')

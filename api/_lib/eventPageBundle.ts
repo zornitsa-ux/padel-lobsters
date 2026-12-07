@@ -10,7 +10,7 @@ let cached: RenderEventPage | null | undefined
 
 /**
  * The event page's components, built into `dist-fn/eventPage.cjs` by
- * `scripts/build-event-page.mjs` and shipped with the function
+ * `scripts/build-function-pages.mjs` and shipped with the function
  * (`includeFiles` in vercel.json). The function can't import them from `src/`:
  * Vercel's file tracer finds `x.ts` behind `./x.js` but never `x.tsx`, and a
  * file it misses isn't deployed. Null when the bundle is missing or broken;

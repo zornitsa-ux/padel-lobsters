@@ -33,14 +33,21 @@ describe('renderStaticPages', () => {
     expect(page('how-it-works/index.html')).not.toContain("replace('/home'")
   })
 
+  it('loads the next event on Home only (D-15)', () => {
+    expect(page('index.html')).toContain('<div id="next-event" hidden=""></div>')
+    expect(page('index.html')).toContain('/api/site?page=next-event')
+    expect(page('faq/index.html')).not.toContain('next-event')
+  })
+
   it('builds and links About us only once its text is in (D-6a)', () => {
     expect(pages.some((p) => p.file === 'about/index.html')).toBe(ABOUT_READY)
     expect(page('index.html').includes('href="/about"')).toBe(ABOUT_READY)
   })
 
-  it('links only to pages it builds, or to the app', () => {
+  it('links only to pages it builds, the calendar, or the app', () => {
     const built = new Set(pages.map((p) => `/${p.file.replace(/\/?index\.html$/, '')}`))
-    const appPaths = new Set(['/events', '/home'])
+    // `/calendar` is drawn by `api/site`.
+    const appPaths = new Set(['/calendar', '/home'])
     for (const { html } of pages) {
       const links = [...html.matchAll(/<a\b[^>]*\bhref="(\/[^"]*)"/g)].map(([, href]) => href)
       expect(links).toEqual(expect.arrayContaining(['/how-it-works', '/faq']))

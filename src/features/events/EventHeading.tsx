@@ -16,10 +16,13 @@ interface HeadingEvent {
 export function EventHeading({
   event,
   showDuration = false,
+  showYear = false,
   children,
 }: {
   event: HeadingEvent
   showDuration?: boolean
+  /** For lists that span years, such as past events. */
+  showYear?: boolean
   children?: ReactNode
 }) {
   return (
@@ -29,6 +32,7 @@ export function EventHeading({
         <h3 className="font-bold text-lob-dark truncate">{event.name}</h3>
         <p className="text-sm font-semibold text-lob-slate flex items-center gap-1 mt-0.5">
           <Calendar size={13} /> {formatDate(event.date)}
+          {showYear && ` ${event.date.slice(0, 4)}`}
           {event.time && <span className="text-lob-muted">· {event.time}</span>}
           {showDuration && <span className="text-lob-muted">· {event.duration}min</span>}
         </p>

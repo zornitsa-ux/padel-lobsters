@@ -19,6 +19,9 @@ In this order, after the filesystem (static pages, `robots.txt`, assets):
 | `/sitemap.xml`            | `/api/site?page=sitemap`             |
 | `/((?!api/).*)`           | `/app.html`                          |
 
+`/calendar/` redirects to `/calendar` (a source matches its path exactly, and
+the app has no such page).
+
 The event rule loses its `has` (user agent) and `missing` (`app`) conditions
 (D-3). `api/_tests/vercelRoutes.test.ts` covers each row, and that app paths
 (`/home`, `/events`, `/events/:id/schedule`, `/account`) still reach
@@ -31,10 +34,15 @@ Release 1 needs no new database access:
 - events: `tournaments` with `PUBLIC_EVENT_COLUMNS` (anon column grant, all
   rows), upcoming and past;
 - player count: `public_tournament_registration_counts`;
-- upcoming list: status `upcoming` or `active` and date today or later
-  (Amsterdam), soonest first. A running event (`active`, today) is upcoming;
-- past list: status `completed`, or date before today, newest first, at
-  most 24.
+- the calendar reads the 100 newest events and splits them with the app's
+  own rules (`src/site/calendarEvents.ts`), so the site and the app agree;
+- upcoming list: status `upcoming` or `active` and not finished, soonest
+  first. A running event is upcoming;
+- past list: finished events (at the scheduled end, or once ratings are
+  applied: event-system EV-D1), newest first, at most 24. `status` alone
+  doesn't say an event is over: a King of the Court keeps `upcoming`;
+- Home's next event: `/api/site?page=next-event` answers with the first
+  upcoming event as an HTML block, or nothing (D-15).
 
 Release 2 adds `public_posts` (C-4). Functions use the public key only
 (`api/_lib/env.ts`), never the service role.
@@ -50,9 +58,13 @@ Release 2 adds `public_posts` (C-4). Functions use the public key only
   per instance (`api/_lib/appShell.ts`). If the file isn't there it fetches
   `${origin}/app.html` instead. With neither, it answers 503.
 - `dist-fn/eventPage.cjs`: the event page's components as one bundle
-  (`scripts/build-event-page.mjs`), shipped with the function the same way
+  (`scripts/build-function-pages.mjs`), shipped with the function the same way
   and loaded by `api/_lib/eventPageBundle.ts`. Without it the page keeps its
   tags and the app draws the card.
+- `dist-fn/site.cjs`: the calendar's components, built and loaded the same
+  way (`api/_lib/siteBundle.ts`), with `dist-fn/site.json`, the stylesheet
+  URLs the site pages share, written by `scripts/build-site.mjs`. Without
+  them `/calendar` redirects to the app's `/events`.
 - Functions import plain `.ts` from `src/`, naming each import with `.js`, and
   never reach a `.tsx` file: Vercel's file tracer finds `x.ts` behind `./x.js`
   but not `x.tsx`, so the file isn't deployed and the function fails to load

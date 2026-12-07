@@ -11,6 +11,7 @@ export const HOME = {
     "We are a group of passionate padel players who found new friends and challengers through this wonderful sport. We come from across the globe but call Amsterdam our home, and now we're building a community with active events, leagues, and trainings to help every member on their own padel journey.",
   eventsCta: 'See upcoming events',
   signIn: 'Already a member? Sign in',
+  nextEventHeading: 'Next event',
   joinHeading: 'Join us',
   steps: {
     event: { lead: 'Sign up for an event.', rest: 'Most of us met each other on court.' },
@@ -20,6 +21,20 @@ export const HOME = {
     },
     friend: { lead: 'Bring a friend.', rest: "Padel's better with four anyway." },
   },
+} as const
+
+export const CALENDAR = {
+  title: 'Padel events in Amsterdam',
+  description:
+    'Upcoming Padel Lobsters events in Amsterdam, with dates, venues and spots left, and the events we’ve played so far.',
+  heading: 'Events',
+  intro: 'Every event has its own page with the details. Pick one to see it and sign up.',
+  upcomingHeading: 'Upcoming events',
+  noUpcoming: 'No upcoming events right now. Check back soon, the next one is around the corner.',
+  closed: 'Sign-ups closed',
+  pastHeading: 'Past events',
+  loadFailed: 'We couldn’t load the events just now. Reload to try again, or',
+  loadFailedLink: 'see them in the app',
 } as const
 
 export const HOW_IT_WORKS = {

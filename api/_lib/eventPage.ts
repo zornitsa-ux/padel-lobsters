@@ -6,11 +6,10 @@ import {
 import { tournamentRowSchema } from '../../src/features/events/tournamentSchemas.js'
 import { normaliseTournaments } from '../../src/lib/normalise.js'
 import { MEMBER_STYLE, SERVER_CONTENT_ID, memberClassScript } from '../../src/site/headScripts.js'
+import { readPublicRows } from './publicRead.js'
 
 // The event page served to everyone on /events/:id and /events/:id/info
 // (public-site D-3): the app shell with the event drawn inside `#root`.
-
-const FETCH_TIMEOUT_MS = 2500
 
 export type EventLookup =
   | { status: 'found'; event: PublicEvent }
@@ -29,16 +28,8 @@ export async function lookupPublicEvent({
   anonKey: string
   id: string
 }): Promise<EventLookup> {
-  if (!supabaseUrl || !anonKey) return { status: 'failed' }
-  const read = async (query: string): Promise<unknown> => {
-    const res = await fetch(`${supabaseUrl}/rest/v1/${query}&limit=1`, {
-      headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
-      // A crawler gives up after a few seconds; fall back before it does.
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    })
-    if (!res.ok) throw new Error(`event read failed: ${res.status}`)
-    return res.json()
-  }
+  const read = (query: string) =>
+    readPublicRows({ supabaseUrl, anonKey, query: `${query}&limit=1` })
   try {
     const [events, counts] = await Promise.all([
       read(`tournaments?select=${PUBLIC_EVENT_COLUMNS}&id=eq.${id}`),

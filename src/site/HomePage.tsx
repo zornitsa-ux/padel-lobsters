@@ -1,5 +1,6 @@
 import { HOME } from './copy.js'
-import { EventsButton, linkClass } from './pageParts.js'
+import { NEXT_EVENT_ID } from './headScripts.js'
+import { EVENTS_PATH, EventsButton, linkClass } from './pageParts.js'
 
 export function HomePage() {
   const { steps } = HOME
@@ -15,11 +16,12 @@ export function HomePage() {
           </a>
         </p>
       </section>
+      <div id={NEXT_EVENT_ID} hidden />
       <section className="space-y-4">
         <h2 className="text-xl font-bold">{HOME.joinHeading}</h2>
         <ol className="space-y-3 list-decimal pl-5">
           <li>
-            <a href="/events" className={linkClass}>
+            <a href={EVENTS_PATH} className={linkClass}>
               {steps.event.lead}
             </a>{' '}
             {steps.event.rest}
