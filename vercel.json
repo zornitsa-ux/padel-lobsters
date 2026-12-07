@@ -26,6 +26,10 @@
       "destination": "/api/site?page=calendar"
     },
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/site?page=sitemap"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/app.html"
     }

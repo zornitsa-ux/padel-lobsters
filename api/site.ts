@@ -1,6 +1,7 @@
 import { supabaseEnv } from './_lib/env.js'
 import { readPublicEvents } from './_lib/publicEvents.js'
 import { loadSitePages, type SitePages } from './_lib/siteBundle.js'
+import { renderSitemap } from '../src/site/sitemap.js'
 import type { PublicEvent } from '../src/features/events/public/publicEventHelpers.js'
 
 // Event times are Amsterdam clock times; read them as the visitor's browser does.
@@ -51,9 +52,27 @@ function nextEvent({ site, events }: PageArgs): Response {
   return html({ body: site.renderNextEvent({ events, now: new Date() }), cache: CACHED })
 }
 
+// Search engines keep the last sitemap they read when this one fails (503).
+const NO_SITEMAP = (): Response =>
+  new Response('', { status: 503, headers: { 'cache-control': NOT_CACHED } })
+
+function sitemap({ events }: PageArgs): Response {
+  if (!events) return NO_SITEMAP()
+  return new Response(renderSitemap({ events, now: new Date() }), {
+    headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': CACHED },
+  })
+}
+
+// What a page answers when building it throws.
+const FAILED: Record<string, (args: { origin: string }) => Response> = {
+  calendar: toApp,
+  sitemap: NO_SITEMAP,
+}
+
 const PAGES: Record<string, (args: PageArgs) => Response> = {
   calendar,
   'next-event': nextEvent,
+  sitemap,
 }
 
 // The site's server-built pages, one function for all of them (public-site
@@ -67,7 +86,7 @@ async function handler(request: Request): Promise<Response> {
     return PAGES[page]({ site: loadSitePages(), events, origin })
   } catch (error) {
     console.error(`site: ${page} failed`, error)
-    return page === 'calendar' ? toApp({ origin }) : html({ body: '', cache: NOT_CACHED })
+    return FAILED[page]?.({ origin }) ?? html({ body: '', cache: NOT_CACHED })
   }
 }
 
