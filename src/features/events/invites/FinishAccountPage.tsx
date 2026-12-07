@@ -117,7 +117,7 @@ export default function FinishAccountPage() {
       return
     }
     await logout()
-    navigate('/', { replace: true })
+    navigate('/home', { replace: true })
   }
 
   return (

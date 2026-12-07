@@ -118,6 +118,24 @@ describe('VerificationGate — session check', () => {
       expect(replace).not.toHaveBeenCalled()
     })
 
+    it('keeps the query string on the way', () => {
+      renderGate('/home?utm_source=ig')
+
+      expect(replace).toHaveBeenCalledWith('/?utm_source=ig')
+    })
+
+    it('gets the sign-in form with a stale saved session, which the site would send back', () => {
+      window.localStorage.setItem('sb-abc-auth-token', '{}')
+      try {
+        renderGate('/home')
+
+        expect(screen.getByText('sign-in form')).toBeTruthy()
+        expect(replace).not.toHaveBeenCalled()
+      } finally {
+        window.localStorage.clear()
+      }
+    })
+
     it('stays while the session is still loading', () => {
       mockUseApp.mockReturnValue({ role: 'guest', session: null, sessionSettled: false, logout })
       renderGate('/home')

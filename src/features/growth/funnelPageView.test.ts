@@ -6,16 +6,15 @@ const view = (path: string) => funnelPageView({ url: origin + path })
 
 describe('funnelPageView', () => {
   it('sends the signed-out funnel pages', () => {
-    for (const path of [
-      '/',
-      '/home',
-      '/events',
-      '/events/42',
-      '/events/42/info',
-      '/events/42/join',
-    ]) {
+    for (const path of ['/', '/events', '/events/42', '/events/42/info', '/events/42/join']) {
       expect(view(path)).toBe(origin + path)
     }
+  })
+
+  it('sends /home when it shows the sign-in card, not on the way to the site', () => {
+    expect(view('/home?signin=1&email=a%40b.nl')).toBe(`${origin}/home`)
+    expect(view('/home?signup=1')).toBe(`${origin}/home`)
+    expect(view('/home')).toBeNull()
   })
 
   it('drops the query string, hash and a trailing slash', () => {

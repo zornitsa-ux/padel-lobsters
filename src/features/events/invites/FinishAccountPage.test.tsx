@@ -147,7 +147,7 @@ describe('finish your account', () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: "I'm not playing" }))
 
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/'))
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/home'))
     expect(m.respondToTeamInvite).toHaveBeenCalledWith({
       tournamentId: 't1',
       teamId: 'tm1',

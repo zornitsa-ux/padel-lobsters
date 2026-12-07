@@ -10,7 +10,7 @@ import { mark } from './lib/perfMarks'
 import { prefetchPlayers } from './features/players/usePlayers'
 import { prefetchTournaments } from './features/events/useTournaments'
 import { hasStoredSession } from './lib/storedSession'
-import { guestHomeGoesToSite, SITE_HOME } from './lib/guestHome'
+import { guestHomeGoesToSite, siteHomeUrl } from './lib/guestHome'
 import { installChunkReload } from './lib/chunkReload'
 import { clearRetiredStorage } from './lib/retiredStorage'
 import './index.css'
@@ -37,8 +37,9 @@ if (!rootElement) {
 
 // A guest on `/home` belongs on the site (docs/public-site DESIGN). Leaving
 // before React mounts skips the app's first paint; VerificationGate does the
-// same for a session that turns out stale and for navigation inside the app.
-if (!signedIn && guestHomeGoesToSite(window.location)) window.location.replace(SITE_HOME)
+// same for navigation inside the app.
+if (!signedIn && guestHomeGoesToSite(window.location))
+  window.location.replace(siteHomeUrl(window.location))
 else mount(rootElement)
 
 function mount(root: HTMLElement) {

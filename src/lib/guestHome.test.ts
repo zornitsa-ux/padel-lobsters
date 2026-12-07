@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { APP_SIGN_IN, guestHomeGoesToSite } from './guestHome'
+import { APP_SIGN_IN, guestHomeGoesToSite, siteHomeUrl } from './guestHome'
 
 const at = (url: string) => {
   const { pathname, search, hash } = new URL(url, 'https://padelobsters.nl')
@@ -34,5 +34,12 @@ describe('guestHomeGoesToSite', () => {
     for (const url of ['/', '/events', '/community', '/homer', '/home/news']) {
       expect(at(url)).toBe(false)
     }
+  })
+})
+
+describe('siteHomeUrl', () => {
+  it('keeps the query string', () => {
+    expect(siteHomeUrl({ search: '' })).toBe('/')
+    expect(siteHomeUrl({ search: '?utm_source=ig' })).toBe('/?utm_source=ig')
   })
 })

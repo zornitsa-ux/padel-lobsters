@@ -16,7 +16,7 @@ const guest = (path: string) => pageView({ url: origin + path, signedIn: false, 
 describe('pageView, signed out', () => {
   it('sends the funnel pages as before, IDs included', () => {
     expect(guest('/events/42/info')).toBe(`${origin}/events/42/info`)
-    expect(guest('/home')).toBe(`${origin}/home`)
+    expect(guest('/home?signin=1')).toBe(`${origin}/home`)
   })
 
   it('sends nothing for member pages', () => {

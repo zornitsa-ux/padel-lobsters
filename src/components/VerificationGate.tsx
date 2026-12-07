@@ -3,7 +3,8 @@ import { useLocation } from 'react-router-dom'
 import { useApp } from '../context/useApp'
 import { UserPlus } from 'lucide-react'
 import { isPublicPath } from '../lib/authPaths'
-import { guestHomeGoesToSite, SITE_HOME } from '../lib/guestHome'
+import { guestHomeGoesToSite, siteHomeUrl } from '../lib/guestHome'
+import { hasStoredSession } from '../lib/storedSession'
 import { RouteFallback } from './ui/RouteFallback'
 import { IncompleteAccountPanel } from '../features/auth/IncompleteAccountPanel'
 import { useSessionCheck } from '../features/auth/useSessionCheck'
@@ -79,10 +80,18 @@ export default function VerificationGate({ children }: { children?: React.ReactN
 
   // A guest on `/home` who didn't come to sign in belongs on the site, which
   // is a page outside the app: a full load, not a route (see guestHome.ts).
-  const toSite = sessionSettled && !session && role === 'guest' && guestHomeGoesToSite(location)
+  // A stale saved session stays for the sign-in card: the site would send it
+  // straight back (CONTRACTS C-7).
+  const toSite =
+    sessionSettled &&
+    !session &&
+    role === 'guest' &&
+    !hasStoredSession() &&
+    guestHomeGoesToSite(location)
+  const siteUrl = toSite ? siteHomeUrl(location) : null
   useEffect(() => {
-    if (toSite) window.location.replace(SITE_HOME)
-  }, [toSite])
+    if (siteUrl) window.location.replace(siteUrl)
+  }, [siteUrl])
 
   // Hold children back until auth has resolved: role is 'guest' until then,
   // so rendering early flashes the sign-in overlay at an already-signed-in user.
