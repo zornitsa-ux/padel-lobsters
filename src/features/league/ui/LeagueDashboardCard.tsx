@@ -135,7 +135,7 @@ interface LeagueCardFrameProps {
 }
 
 /** The card's header and footer; the body line is the caller's. */
-export function LeagueCardFrame({ league, body }: LeagueCardFrameProps) {
+function LeagueCardFrame({ league, body }: LeagueCardFrameProps) {
   const { label, tone } = statusPill(STATUS_BADGE, league.status)
   return (
     <CardLink to={`/league/${league.id}`} flush>

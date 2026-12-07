@@ -2,10 +2,10 @@ import { isPublicPath } from '../../lib/authPaths'
 
 const JOIN_PATH = /^\/events\/[^/]+\/join\/?$/
 
-// The signed-out pages before signup: the public pages (authPaths) and the join gate. /auth/*
-// carries tokens, so it never counts.
+// The signed-out pages before signup: the public pages (authPaths), the join gate and `/home`,
+// where a guest signs in from the site. /auth/* carries tokens, so it never counts.
 const isFunnelPath = (path: string) =>
-  !path.startsWith('/auth/') && (isPublicPath(path) || JOIN_PATH.test(path))
+  !path.startsWith('/auth/') && (isPublicPath(path) || JOIN_PATH.test(path) || path === '/home')
 
 /**
  * G5b: the URL to send for a signed-out page view, or null to send nothing. Only funnel pages

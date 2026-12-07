@@ -33,6 +33,7 @@ describe('funnelPageView', () => {
       '/community',
       '/account',
       '/transfer/9',
+      '/home/news',
     ]) {
       expect(view(path)).toBeNull()
     }

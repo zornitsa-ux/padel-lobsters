@@ -163,7 +163,7 @@ Google's Rich Results Test before release.
 - `sitemap.xml`: `/`, `/how-it-works`, `/faq`, `/about` (once it is built,
   D-6a), `/calendar`, `/blog`, every
   event's `/events/:id/info` from the last 12 months and upcoming, and every
-  published post. `/blog` and the posts join it in PS6, each post with its
+  published post. `/blog` and the posts join it in BL3, each post with its
   `lastmod`. Pages and events carry no `lastmod`: the public event columns
   have no change date, and a guessed one teaches crawlers to ignore it. A
   failed read answers 503, so crawlers keep the sitemap they last read.

@@ -190,7 +190,7 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
     })
   }, [claimedId, tournaments, registrations, playedIn.isSuccess, playedIn.data])
 
-  // Members only: signed-out visitors get GuestHome. The name comes from the
+  // Members only: signed-out visitors go to the site. The name comes from the
   // roster, which lands after the session does. Rather than greet a placeholder
   // and swap (see useGreetingName), reuse the name cached from the last visit,
   // and if there isn't one, hold the greeting until the roster resolves.

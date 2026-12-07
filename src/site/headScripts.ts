@@ -1,7 +1,5 @@
+import { AUTH_PARAMS } from '../lib/guestHome.js'
 import { SESSION_KEY } from '../lib/storedSession.js'
-
-// Sign-in links that fall back to the site root carry their tokens in the URL.
-const AUTH_PARAMS = /(^|[#&?])(access_token=|token_hash=|error_description=|code=[0-9a-f]{8}-)/
 
 /**
  * Inline script for `/`: members, and sign-in links that landed here, go on to

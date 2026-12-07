@@ -34,18 +34,18 @@ and the other admins can write blog posts that search engines index.
 | PS3 | How it works, FAQ, About us | The fixed pages: how it works, FAQ, and About us (a short text about the group by the owner, D-6a; built and linked once the text is in). `Organization` on Home.                                                                                                                                                                                    |
 | PS4 | Events calendar             | `/calendar` from `api/site`: upcoming events, then past ones (C-2), each linking to its event page. How Home shows the next event is settled here (PS4 notes).                                                                                                                                                                                       |
 | PS5 | Sitemap, Search Console     | `sitemap.xml` (C-9). After merge (owner): verify the domain in Google Search Console (a DNS TXT record at TransIP) and submit the sitemap.                                                                                                                                                                                                           |
-| PS6 | App tie-in                  | Guests on `/home` go to `/` (`GuestHome` retired). "Sign in" on the site opens the app's sign-in. Members' Account gets "About us" and "Blog" links. G5b funnel paths gain the site pages.                                                                                                                                                           |
+| PS6 | App tie-in                  | Guests on `/home` go to `/` (`GuestHome` retired). "Sign in" on the site opens the app's sign-in (`/home?signin=1`). Members' Account gets an "About us" link. `/home` stays in the G5b funnel paths.                                                                                                                                                |
 
 Order: PS1 → PS2 → PS3 → PS4 → PS5 → PS6. PS2 reaches the most people:
 event links are what's shared today. PS5 can go any time after PS2.
 
 ### Release 2: blog
 
-| #   | Task       | What ships                                                                                                                                                                                                        |
-| --- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| BL1 | Posts data | Migration: `posts`, `public_posts` (C-4), the RPCs (C-5), the `site-images` bucket and policies (C-6, unless G10a made it first). Database tests for every status and for drafts never being public.              |
-| BL2 | Editor     | The admin area's blog list, editor, image upload, autosave, publish, update, unpublish, delete, and preview link (DESIGN § Editor). Lazy chunk. Unit tests for slug and limits; one e2e: draft, preview, publish. |
-| BL3 | Blog pages | `/blog`, `/blog/:slug`, `/blog/rss.xml` from `api/site`, `BlogPosting` (C-8), posts in the sitemap, Home's latest post (the same way Home shows the next event, decided in PS4).                                  |
+| #   | Task       | What ships                                                                                                                                                                                                            |
+| --- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BL1 | Posts data | Migration: `posts`, `public_posts` (C-4), the RPCs (C-5), the `site-images` bucket and policies (C-6, unless G10a made it first). Database tests for every status and for drafts never being public.                  |
+| BL2 | Editor     | The admin area's blog list, editor, image upload, autosave, publish, update, unpublish, delete, and preview link (DESIGN § Editor). Lazy chunk. Unit tests for slug and limits; one e2e: draft, preview, publish.     |
+| BL3 | Blog pages | `/blog`, `/blog/:slug`, `/blog/rss.xml` from `api/site`, `BlogPosting` (C-8), posts in the sitemap, Home's latest post (the same way Home shows the next event, decided in PS4). Members' Account gets a "Blog" link. |
 
 Order: BL1 → BL2 → BL3. The owner can draft posts as soon as BL2 is out;
 nothing is public until BL3.

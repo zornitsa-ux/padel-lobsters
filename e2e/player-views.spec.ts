@@ -19,11 +19,12 @@ async function expectNextEvent({ page }: { page: Page }) {
 }
 
 test.describe('signed out', () => {
-  test('Home shows the next event and the league', async ({ page }) => {
+  // In production a guest on `/home` lands on the site at `/`. Here the app
+  // serves `/` too, and sends them on to its sign-in.
+  test('Home sends a guest away, to sign in', async ({ page }) => {
     await page.goto('/home')
-    await expect(page.getByText('Welcome to Padel Lobsters!')).toBeVisible()
-    await expectNextEvent({ page })
-    await expect(page.getByRole('heading', { name: SEED_LEAGUE.name })).toBeVisible()
+    await expect(page).toHaveURL(/\/home\?signin=1$/)
+    await expect(page.getByRole('button', { name: /email me a sign-in code/i })).toBeVisible()
   })
 
   test('Events lists upcoming events only, with spots left', async ({ page }) => {
