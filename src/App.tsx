@@ -21,6 +21,7 @@ import { mark } from './lib/perfMarks'
 import EventShell from './features/events/EventShell'
 import { AdminLeagueRouteGuard } from './features/league/manage/AdminLeagueRouteGuard'
 import { AdminRouteGuard } from './features/admin/AdminRouteGuard'
+import { SITE_PHOTOS_PATH } from './features/site-photos/sitePhotos'
 import type { EventNavigate } from './features/events/eventHelpers'
 import CommunityShell from './features/community/CommunityShell'
 import PartnerOnboardingRedirect from './features/events/invites/PartnerOnboardingRedirect'
@@ -74,6 +75,7 @@ const GroupStageHistoryPage = lazy(() => import('./features/league/GroupStageHis
 const LeagueManagePage = lazy(() => import('./features/league/manage/LeagueManagePage'))
 const LobsterWay = lazy(() => import('./features/lobster-way/LobsterWay'))
 const LobsterWayAdmin = lazy(() => import('./features/lobster-way/admin/LobsterWayAdmin'))
+const SitePhotos = lazy(() => import('./features/site-photos/SitePhotosPage'))
 // Dev-only gallery; the ternary lets the production build drop the chunk.
 const DesignGallery = DESIGN_GALLERY_ENABLED
   ? lazy(() => import('./features/design/DesignGallery'))
@@ -149,6 +151,14 @@ export default function App() {
                     element={
                       <AdminRouteGuard redirectTo="/lobster-way">
                         <LobsterWayAdmin />
+                      </AdminRouteGuard>
+                    }
+                  />
+                  <Route
+                    path={SITE_PHOTOS_PATH}
+                    element={
+                      <AdminRouteGuard redirectTo="/account">
+                        <SitePhotos />
                       </AdminRouteGuard>
                     }
                   />

@@ -14,6 +14,7 @@ import {
   Info,
   Trophy,
   ListChecks,
+  Images,
 } from 'lucide-react'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { LinkCardIcon } from '../../components/ui/LinkCard'
@@ -24,6 +25,7 @@ import AuthReadinessPanel from './AuthReadinessPanel'
 import type { EventNavigate } from '../events/eventHelpers'
 import { upcomingEvents } from '../home/homeHelpers'
 import { GROUP_SETTINGS_PATH } from '../settings/settingsHelpers'
+import { SITE_PHOTOS_PATH } from '../site-photos/sitePhotos'
 import { owesPayment } from '../events/paymentStatus'
 import { eventsToWrapUp, type EventToWrapUp, type WrapUpTournament } from '../events/eventTodos'
 import { todoStepTitle } from '../events/runOfShowSteps'
@@ -65,6 +67,13 @@ const TOOLS: ToolCard[] = [
     description: 'Add, edit, reorder, or remove FAQ categories and questions.',
     icon: Info,
     to: '/admin/lobster-way',
+  },
+  {
+    id: 'site-photos',
+    title: 'Site Photos',
+    description: 'The photos on the public site, each with a description.',
+    icon: Images,
+    to: SITE_PHOTOS_PATH,
   },
   {
     id: 'league',

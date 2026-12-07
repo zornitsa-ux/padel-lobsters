@@ -23,6 +23,7 @@ begin
     ('tournaments', 'max_players'), ('tournaments', 'total_price'),
     ('tournaments', 'entry_mode'),
     ('settings', 'id'), ('settings', 'group_name'), ('settings', 'padel_tips'),
+    ('settings', 'site_photos'),
     ('leagues', 'id'), ('leagues', 'name'), ('leagues', 'status'),
     ('leagues', 'published_at'), ('leagues', 'created_at'),
     ('public_tournament_registration_counts', 'tournament_id'),

@@ -101,7 +101,7 @@ only). Admins read and write everything through RPCs (C-5).
   Preview tabs. Preview uses the site's `BlogPost` component, so it looks
   like the live page.
 - **Images:** "Add image" (which first saves a new post as a draft) picks a file, resizes it in the browser to WebP
-  (longest side 1600 px, the G10a helper), uploads it (C-6) and inserts
+  (longest side 1600 px, `resizeToWebp`, the G10a helper), uploads it (C-6) and inserts
   `![alt](url)` at the cursor. Alt text is asked for at insert.
 - **Saving:** autosave of drafts a few seconds after typing stops, and on
   leaving. Every save sends the version it started from; a newer save by

@@ -1452,6 +1452,7 @@ export type Database = {
           lobster_way_content: Json | null
           padel_tips: Json | null
           raffle_cooldown_tournaments: number
+          site_photos: NonNullable<Json>
           whatsapp_link: string | null
         }
         ComputedFields: never
@@ -1462,6 +1463,7 @@ export type Database = {
           lobster_way_content?: Json | null
           padel_tips?: Json | null
           raffle_cooldown_tournaments?: number
+          site_photos?: NonNullable<Json>
           whatsapp_link?: string | null
         }
         Update: {
@@ -1471,6 +1473,7 @@ export type Database = {
           lobster_way_content?: Json | null
           padel_tips?: Json | null
           raffle_cooldown_tournaments?: number
+          site_photos?: NonNullable<Json>
           whatsapp_link?: string | null
         }
         Relationships: []
@@ -2388,6 +2391,8 @@ export type Database = {
           status: string
         }[]
       }
+      set_site_photo: { Args: { input_photo: Json; input_slot: string }; Returns: Json }
+      set_site_photo_alt: { Args: { input_alt: string; input_slot: string }; Returns: boolean }
       signup_name_match: { Args: { input_name: string }; Returns: string }
       sync_my_role: { Args: Record<PropertyKey, never>; Returns: Json }
       tournament_end_ts: { Args: { input_tournament_id: string }; Returns: string }

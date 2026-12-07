@@ -39,6 +39,7 @@ public.settings authenticated INSERT,SELECT,UPDATE
 public.settings.group_name anon SELECT
 public.settings.id anon SELECT
 public.settings.padel_tips anon SELECT
+public.settings.site_photos anon SELECT
 public.tournaments authenticated DELETE,INSERT,SELECT,UPDATE
 public.tournaments.date anon SELECT
 public.tournaments.duration anon SELECT
