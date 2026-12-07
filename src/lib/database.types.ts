@@ -1964,12 +1964,12 @@ export type Database = {
           title: string
           updated_at: string
           updated_by: string
-        }
+        }[]
         SetofOptions: {
           from: '*'
           to: 'posts'
-          isOneToOne: true
-          isSetofReturn: false
+          isOneToOne: false
+          isSetofReturn: true
         }
       }
       admin_get_raffle_exclusions: { Args: { input_tournament_id: string }; Returns: string[] }
@@ -2118,14 +2118,14 @@ export type Database = {
       }
       admin_save_post: {
         Args: {
-          input_body: string
-          input_cover_alt: string
-          input_cover_path: string
-          input_description: string
-          input_expected_updated_at: string
-          input_id: string
-          input_slug: string
-          input_title: string
+          input_body?: string
+          input_cover_alt?: string
+          input_cover_path?: string
+          input_description?: string
+          input_expected_updated_at?: string
+          input_id?: string
+          input_slug?: string
+          input_title?: string
         }
         Returns: Json
       }

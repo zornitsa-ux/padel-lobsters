@@ -108,15 +108,16 @@ other column is readable.
 
 - `admin_list_posts() returns table(id, slug, title, status, published_at, updated_at)`,
   last changed first.
-- `admin_get_post(input_id uuid) returns posts`: a null row (`id` null) when
-  there is no such post.
+- `admin_get_post(input_id uuid) returns setof posts`: one row, or none when
+  there is no such post (`.maybeSingle()`).
 - `admin_save_post(input_id uuid null, input_expected_updated_at timestamptz null, input_title, input_slug, input_description, input_body, input_cover_path, input_cover_alt) returns jsonb`
   → `{status: 'saved', id, updated_at}`, or `stale`, `slug_taken`,
   `slug_locked` (the slug changed after `published_at` was set, even if the post is now unpublished; D-12),
   `invalid` (a limit, the slug's shape, or a cover path that isn't under this post's id),
   `incomplete` (the post is published and the save would empty something a published post needs, C-4).
   A null id creates a draft, which can't have a cover yet (C-6: it has no id to upload under).
-  Title, slug, description, cover path and cover description are trimmed; an empty slug, cover path
+  Every argument defaults to null, so a caller leaves out what it has none of.
+  Title, slug, description, cover path and cover description are trimmed of all whitespace; an empty slug, cover path
   or cover description is stored as null.
 - `admin_publish_post(input_id, input_expected_updated_at) returns jsonb`
   → `{status: 'published', updated_at}`, or `stale`, `incomplete` (title,

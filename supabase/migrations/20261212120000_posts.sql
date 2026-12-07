@@ -80,7 +80,18 @@ as $function$
   select greatest(clock_timestamp(), input_current + interval '1 microsecond')
 $function$;
 
+-- All whitespace, not just spaces: pasted text often ends in a newline.
+create function private.trim_post_text(input_text text)
+returns text
+language sql
+immutable
+set search_path to 'pg_catalog'
+as $function$
+  select regexp_replace(coalesce(input_text, ''), '^\s+|\s+$', '', 'g')
+$function$;
+
 revoke all on function private.require_post_admin() from public, anon, authenticated;
+revoke all on function private.trim_post_text(text) from public, anon, authenticated;
 revoke all on function private.next_post_version(timestamptz) from public, anon, authenticated;
 
 -- ── Admin reads ─────────────────────────────────────────────────────────────
@@ -102,23 +113,17 @@ begin
 end
 $function$;
 
--- A null row when there is no such post.
+-- One row, or none when there is no such post.
 create function public.admin_get_post(input_id uuid)
-returns public.posts
+returns setof public.posts
 language plpgsql
 stable
 security definer
 set search_path to 'pg_catalog', 'public'
 as $function$
-declare
-  v_post public.posts;
 begin
   perform private.require_post_admin();
-  select * into v_post from public.posts p where p.id = input_id;
-  if not found then
-    return null;
-  end if;
-  return v_post;
+  return query select p.* from public.posts p where p.id = input_id;
 end
 $function$;
 
@@ -128,16 +133,17 @@ $function$;
 -- live post would lose something it needs.
 
 -- A null id creates a draft. Text is trimmed; an empty slug, cover path or
--- cover description is stored as null.
+-- cover description is stored as null. The defaults let a caller leave out
+-- what is null (the generated types have no nullable arguments).
 create function public.admin_save_post(
-  input_id uuid,
-  input_expected_updated_at timestamptz,
-  input_title text,
-  input_slug text,
-  input_description text,
-  input_body text,
-  input_cover_path text,
-  input_cover_alt text
+  input_id uuid default null,
+  input_expected_updated_at timestamptz default null,
+  input_title text default null,
+  input_slug text default null,
+  input_description text default null,
+  input_body text default null,
+  input_cover_path text default null,
+  input_cover_alt text default null
 )
 returns jsonb
 language plpgsql
@@ -146,12 +152,12 @@ set search_path to 'pg_catalog', 'public'
 as $function$
 declare
   v_post public.posts;
-  v_slug text := nullif(btrim(input_slug), '');
-  v_title text := btrim(coalesce(input_title, ''));
-  v_description text := btrim(coalesce(input_description, ''));
+  v_slug text := nullif(private.trim_post_text(input_slug), '');
+  v_title text := private.trim_post_text(input_title);
+  v_description text := private.trim_post_text(input_description);
   v_body text := coalesce(input_body, '');
-  v_cover_path text := nullif(btrim(input_cover_path), '');
-  v_cover_alt text := nullif(btrim(input_cover_alt), '');
+  v_cover_path text := nullif(private.trim_post_text(input_cover_path), '');
+  v_cover_alt text := nullif(private.trim_post_text(input_cover_alt), '');
   v_constraint text;
 begin
   perform private.require_post_admin();

@@ -12,6 +12,9 @@
 
 begin;
 
+-- The checks count posts, so start from none (a local stack may hold real ones).
+delete from public.posts;
+
 -- ── Shape and privileges ───────────────────────────────────────────────────
 
 select pg_temp.check(
@@ -74,6 +77,11 @@ language sql as $$ select input_result ->> 'status' $$;
 create function pg_temp.version(input_result jsonb) returns timestamptz
 language sql as $$ select (input_result ->> 'updated_at')::timestamptz $$;
 
+-- The post, or null when there is none. Volatile, so it sees a write made
+-- earlier in the same statement.
+create function pg_temp.get(input_id uuid) returns public.posts
+language sql as $$ select p from public.admin_get_post(input_id) p $$;
+
 create function pg_temp.live_slugs() returns text[]
 language sql as $$ select coalesce(array_agg(slug order by slug), '{}') from public.public_posts $$;
 
@@ -101,22 +109,25 @@ begin
   perform pg_temp.check(pg_temp.status(v_result) = 'saved', 'a second draft without a slug is saved');
   v_second := (v_result ->> 'id')::uuid;
 
-  v_result := public.admin_save_post(null, null, '  First post ', ' first-post ', ' About it ',
-                                     'Hello **world**', null, null);
+  v_result := public.admin_save_post(input_title => E'  First post \n', input_slug => E'\tfirst-post\n',
+                                     input_description => E' About it\u00a0\n', input_body => 'Hello **world**');
   v_post := (v_result ->> 'id')::uuid;
   v_version := pg_temp.version(v_result);
   v_first_version := v_version;
-  v_row := public.admin_get_post(v_post);
+  v_row := pg_temp.get(v_post);
   perform pg_temp.check(
     v_row.status = 'draft' and v_row.published_at is null and v_row.title = 'First post'
     and v_row.slug = 'first-post' and v_row.description = 'About it'
     and v_row.created_by = v_admin and v_row.updated_by = v_admin and v_row.updated_at = v_version,
-    'a new post is a trimmed draft by its author, at the returned version');
+    'a new post is a draft by its author, trimmed of spaces and newlines, at the returned version');
+  perform pg_temp.check((select count(*) = 1 from public.admin_get_post(v_post))
+                        and (select count(*) = 0 from public.admin_get_post(gen_random_uuid())),
+    'an admin gets one row for a post and none for a missing one');
   perform pg_temp.check(pg_temp.live_slugs() = '{}', 'drafts are not public');
   perform pg_temp.check(
     (select count(*) = 3 and bool_and(status = 'draft') from public.admin_list_posts()),
     'an admin lists every draft');
-  perform pg_temp.check((public.admin_get_post(gen_random_uuid())).id is null,
+  perform pg_temp.check((pg_temp.get(gen_random_uuid())).id is null,
     'a post that doesn''t exist reads as nothing');
 
   -- stale, not_found
@@ -159,19 +170,19 @@ begin
       (public.admin_save_post(null, null, 'T', 'with-cover', 'd', 'b', v_cover, 'Alt'))
     ) t(r)),
     'a broken limit, slug or cover path is invalid');
-  perform pg_temp.check((public.admin_get_post(v_post)).updated_at = v_version,
+  perform pg_temp.check((pg_temp.get(v_post)).updated_at = v_version,
     'a refused save leaves the version alone');
   perform pg_temp.check(
     pg_temp.status(public.admin_save_post(v_post, v_version, repeat('t', 120), repeat('s', 80),
       repeat('d', 200), repeat('b', 100000), v_cover, repeat('a', 200))) = 'saved',
     'text at each limit is saved');
-  v_version := (public.admin_get_post(v_post)).updated_at;
+  v_version := (pg_temp.get(v_post)).updated_at;
   perform pg_temp.check(v_version > v_first_version, 'a save moves the version on');
 
   -- slug_taken
   perform pg_temp.check(
     pg_temp.status(public.admin_save_post(null, null, 'Copy', repeat('s', 80), '', '', null, null)) = 'slug_taken'
-    and pg_temp.status(public.admin_save_post(v_empty, (public.admin_get_post(v_empty)).updated_at,
+    and pg_temp.status(public.admin_save_post(v_empty, (pg_temp.get(v_empty)).updated_at,
       'Copy', repeat('s', 80), '', '', null, null)) = 'slug_taken',
     'a slug another post has is slug_taken, on create and on save');
 
@@ -186,31 +197,31 @@ begin
     pg_temp.status(public.admin_publish_post(v_post, v_version)) = 'incomplete',
     'a cover without a description can''t be published');
   perform pg_temp.check(
-    pg_temp.status(public.admin_publish_post(v_empty, (public.admin_get_post(v_empty)).updated_at)) = 'incomplete',
+    pg_temp.status(public.admin_publish_post(v_empty, (pg_temp.get(v_empty)).updated_at)) = 'incomplete',
     'an empty draft can''t be published');
   perform pg_temp.check(
     (select bool_and(pg_temp.status(public.admin_publish_post(v_second, pg_temp.version(r))) = 'incomplete')
        from (values
-         (public.admin_save_post(v_second, (public.admin_get_post(v_second)).updated_at,
+         (public.admin_save_post(v_second, (pg_temp.get(v_second)).updated_at,
             ' ', 'second', 'd', 'b', null, null))) t(r)),
     'a post without a title can''t be published');
   perform pg_temp.check(
     pg_temp.status(public.admin_publish_post(v_second, pg_temp.version(
-      public.admin_save_post(v_second, (public.admin_get_post(v_second)).updated_at,
+      public.admin_save_post(v_second, (pg_temp.get(v_second)).updated_at,
         'T', '', 'd', 'b', null, null)))) = 'incomplete',
     'a post without a slug can''t be published');
   perform pg_temp.check(
     pg_temp.status(public.admin_publish_post(v_second, pg_temp.version(
-      public.admin_save_post(v_second, (public.admin_get_post(v_second)).updated_at,
+      public.admin_save_post(v_second, (pg_temp.get(v_second)).updated_at,
         'T', 'second', '', 'b', null, null)))) = 'incomplete',
     'a post without a description can''t be published');
   perform pg_temp.check(
     pg_temp.status(public.admin_publish_post(v_second, pg_temp.version(
-      public.admin_save_post(v_second, (public.admin_get_post(v_second)).updated_at,
+      public.admin_save_post(v_second, (pg_temp.get(v_second)).updated_at,
         'T', 'second', 'd', E' \n ', null, null)))) = 'incomplete',
     'a post without a body can''t be published');
   perform pg_temp.check(
-    (public.admin_get_post(v_second)).status = 'draft' and (public.admin_get_post(v_second)).published_at is null
+    (pg_temp.get(v_second)).status = 'draft' and (pg_temp.get(v_second)).published_at is null
     and pg_temp.live_slugs() = '{}',
     'a refused publish leaves a draft');
 
@@ -223,7 +234,7 @@ begin
     pg_temp.status(v_result) = 'published' and pg_temp.version(v_result) > v_version,
     'a complete draft is published, at a new version');
   v_version := pg_temp.version(v_result);
-  v_row := public.admin_get_post(v_post);
+  v_row := pg_temp.get(v_post);
   v_published_at := v_row.published_at;
   perform pg_temp.check(v_row.status = 'published' and v_published_at is not null,
     'publishing sets published_at');
@@ -242,8 +253,8 @@ begin
     (select title = 'First post, edited' and body = 'Hello again' and updated_at = pg_temp.version(v_result)
        from public.public_posts where slug = 'first-post'),
     'a save changes the live post');
-  perform pg_temp.check((public.admin_get_post(v_post)).updated_by = v_other
-                        and (public.admin_get_post(v_post)).created_by = v_admin,
+  perform pg_temp.check((pg_temp.get(v_post)).updated_by = v_other
+                        and (pg_temp.get(v_post)).created_by = v_admin,
     'the post records who saved it last');
   perform pg_temp.act(v_admin, true);
   perform pg_temp.check(
@@ -286,7 +297,7 @@ begin
     pg_temp.status(v_result) = 'unpublished' and pg_temp.version(v_result) > v_version,
     'a live post is unpublished, at a new version');
   v_version := pg_temp.version(v_result);
-  v_row := public.admin_get_post(v_post);
+  v_row := pg_temp.get(v_post);
   perform pg_temp.check(v_row.status = 'draft' and v_row.published_at = v_published_at,
     'an unpublished post is a draft that keeps published_at');
   perform pg_temp.check(pg_temp.live_slugs() = '{}', 'an unpublished post is not public');
@@ -310,15 +321,15 @@ begin
   v_version := pg_temp.version(v_result);
   perform pg_temp.check(
     pg_temp.status(v_result) = 'published'
-    and (public.admin_get_post(v_post)).published_at = v_published_at
+    and (pg_temp.get(v_post)).published_at = v_published_at
     and pg_temp.live_slugs() = array['first-post'],
     'publishing again keeps the first published_at');
 
   -- deleted: a draft, and an unpublished post
   perform pg_temp.check(pg_temp.status(public.admin_delete_post(v_empty)) = 'deleted',
     'a draft is deleted');
-  perform pg_temp.check((public.admin_get_post(v_empty)).id is null, 'a deleted draft is gone');
-  v_result := public.admin_save_post(v_second, (public.admin_get_post(v_second)).updated_at,
+  perform pg_temp.check((pg_temp.get(v_empty)).id is null, 'a deleted draft is gone');
+  v_result := public.admin_save_post(v_second, (pg_temp.get(v_second)).updated_at,
                                      'Second', 'second', 'd', 'b', null, null);
   v_result := public.admin_publish_post(v_second, pg_temp.version(v_result));
   perform pg_temp.check(pg_temp.live_slugs() = array['first-post', 'second'], 'two posts are live');
@@ -346,7 +357,7 @@ select pg_temp.check(
     (select id from ids where key = 'unpublished'),
     pg_temp.version(public.admin_publish_post(
       (select id from ids where key = 'unpublished'),
-      (public.admin_get_post((select id from ids where key = 'unpublished'))).updated_at)))) = 'unpublished',
+      (pg_temp.get((select id from ids where key = 'unpublished'))).updated_at)))) = 'unpublished',
   'a post is published and taken down again');
 
 -- No function sets a future date; the view still holds one back.
@@ -411,7 +422,7 @@ begin
     input_who || ' can''t write posts, by the table or the view');
   perform pg_temp.check(
     pg_temp.refused('select * from public.admin_list_posts()')
-    and pg_temp.refused('select public.admin_get_post(' || v_post || ')')
+    and pg_temp.refused('select * from public.admin_get_post(' || v_post || ')')
     and pg_temp.refused('select public.admin_save_post(null, null, ''x'', ''x'', ''x'', ''x'', null, null)')
     and pg_temp.refused('select public.admin_save_post(' || v_post || ', ' || v_version
                         || ', ''x'', ''first-post'', ''x'', ''x'', null, null)')
