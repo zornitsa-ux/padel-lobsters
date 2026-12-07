@@ -14,14 +14,12 @@ vi.mock('../../supabase', () =>
       from: () => ({
         upload: h.upload,
         remove: h.remove,
-        getPublicUrl: (path: string) => ({ data: { publicUrl: `https://cdn.test/${path}` } }),
       }),
     },
   }),
 )
 
-const { removeSitePhoto, saveSitePhoto, saveSitePhotoAlt, sitePhotoUrl } =
-  await import('./sitePhotoQueries')
+const { removeSitePhoto, saveSitePhoto, saveSitePhotoAlt } = await import('./sitePhotoQueries')
 
 const webp = ({ width, height }: { width: number; height: number }) => ({
   blob: new Blob(['x'], { type: 'image/webp' }),
@@ -130,11 +128,5 @@ describe('removeSitePhoto', () => {
 
     expect(h.rpc).toHaveBeenCalledWith('set_site_photo', { input_slot: 'group', input_photo: null })
     expect(h.remove.mock.calls).toEqual([[[old.small, old.large]]])
-  })
-})
-
-describe('sitePhotoUrl', () => {
-  it('is the public URL of the path', () => {
-    expect(sitePhotoUrl({ path: old.small })).toBe(`https://cdn.test/${old.small}`)
   })
 })

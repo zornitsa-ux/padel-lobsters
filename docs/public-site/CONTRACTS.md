@@ -132,6 +132,8 @@ photo is never served and files can be cached for a year.
 WebP only, ≤ 2 MB, enforced by the bucket and resized in the browser with
 `resizeToWebp` (`src/lib/processImage.ts`), which also drops EXIF and GPS.
 A new post is saved as a draft before its first upload, so it has an id.
+Whoever uploads sets the cache header on the upload (`cacheControl`, a year
+for these never-reused names): Storage's default is one hour.
 
 **Site photo slots.** `settings.site_photos` (jsonb, readable signed out)
 holds one entry per filled slot:
@@ -139,6 +141,11 @@ holds one entry per filled slot:
 paths in the bucket; `width` and `height` are the large file's. Slots:
 `group`, `action`, `social-1`, `social-2` (`src/features/site-photos/sitePhotos.ts`).
 An empty slot has no entry, and a page shows nothing in its place.
+The `-800` and `-1600` in a file name are the longest side asked for, and a
+photo is never scaled up, so a smaller original keeps its own size under
+both names. A page writing `srcset` takes the large width from the stored
+`width` and derives the small one (`min(800, longest side)`, same shape),
+never from the names.
 Admins write a slot through `set_site_photo(input_slot, input_photo)` (null
 empties it; returns the entry it replaced) and `set_site_photo_alt(input_slot,
 input_alt)`: one statement each, so two saves can't overwrite each other.

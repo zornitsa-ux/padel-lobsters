@@ -6,6 +6,7 @@ import {
   SITE_IMAGES_BUCKET,
   parseSitePhotos,
   sitePhotoPaths,
+  sitePhotoSchema,
   type SitePhoto,
   type SitePhotoSlotId,
   type SitePhotos,
@@ -44,7 +45,7 @@ async function writeSlot({
     input_photo: photo as unknown as Json,
   })
   if (error) throw error
-  return parseSitePhotos({ value: { [slot]: data } })[slot]
+  return sitePhotoSchema.safeParse(data).data
 }
 
 async function uploadFile({ path, blob }: { path: string; blob: Blob }): Promise<void> {
@@ -57,13 +58,11 @@ async function uploadFile({ path, blob }: { path: string; blob: Blob }): Promise
 
 // Clean-up after the write that matters: a file left behind costs a little
 // space and shows nowhere, so a failure here is logged, not thrown.
-async function removeFiles({ paths }: { paths: string[] }): Promise<void> {
-  if (paths.length === 0) return
-  const { error } = await bucket().remove(paths)
+async function removeFiles({ photo }: { photo?: SitePhoto }): Promise<void> {
+  if (!photo) return
+  const { error } = await bucket().remove([photo.small, photo.large])
   if (error) console.error('site photo clean-up failed:', error)
 }
-
-const filesOf = ({ photo }: { photo?: SitePhoto }) => (photo ? [photo.small, photo.large] : [])
 
 // Supabase answers a refused write with a code. No code means no answer (a
 // dropped connection), and the write may have gone through.
@@ -86,16 +85,16 @@ export async function saveSitePhoto({
     await uploadFile({ path: paths.small, blob: small.blob })
     await uploadFile({ path: paths.large, blob: large.blob })
   } catch (err) {
-    await removeFiles({ paths: filesOf({ photo }) })
+    await removeFiles({ photo })
     throw err
   }
   const previous = await writeSlot({ slot, photo }).catch(async (err) => {
     // Only when the slot surely doesn't name the new files: deleting them
     // after a write that went through would leave a broken photo on the site.
-    if (wasRefused(err)) await removeFiles({ paths: filesOf({ photo }) })
+    if (wasRefused(err)) await removeFiles({ photo })
     throw err
   })
-  await removeFiles({ paths: filesOf({ photo: previous }) })
+  await removeFiles({ photo: previous })
 }
 
 export async function saveSitePhotoAlt({
@@ -115,5 +114,5 @@ export async function saveSitePhotoAlt({
 
 export async function removeSitePhoto({ slot }: { slot: SitePhotoSlotId }): Promise<void> {
   const previous = await writeSlot({ slot, photo: null })
-  await removeFiles({ paths: filesOf({ photo: previous }) })
+  await removeFiles({ photo: previous })
 }

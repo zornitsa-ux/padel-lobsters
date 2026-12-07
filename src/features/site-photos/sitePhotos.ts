@@ -22,7 +22,7 @@ export const SITE_PHOTO_SLOTS = [
 export type SitePhotoSlot = (typeof SITE_PHOTO_SLOTS)[number]
 export type SitePhotoSlotId = SitePhotoSlot['id']
 
-const sitePhotoSchema = z.object({
+export const sitePhotoSchema = z.object({
   small: z.string().min(1),
   large: z.string().min(1),
   alt: z.string(),
@@ -54,5 +54,12 @@ export function sitePhotoPaths({ slot, fileId }: { slot: SitePhotoSlotId; fileId
     large: `${base}-${SITE_PHOTO_SIDES.large}.webp`,
   }
 }
+
+// Only what this screen wrote to be read. A database, Storage or network
+// error carries raw technical text, which never reaches the admin.
+export const saveErrorMessage = ({ err }: { err: unknown }) =>
+  err instanceof Error && err.name === 'Error' && err.message
+    ? err.message
+    : "Couldn't save. Check your connection and try again."
 
 export const cleanAlt = ({ alt }: { alt: string }) => alt.trim().replace(/\s+/g, ' ')

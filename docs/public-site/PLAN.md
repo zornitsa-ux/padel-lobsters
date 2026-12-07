@@ -41,11 +41,11 @@ event links are what's shared today. PS5 can go any time after PS2.
 
 ### Release 2: blog
 
-| #   | Task       | What ships                                                                                                                                                                                                            |
-| --- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| BL1 | Posts data | Migration: `posts`, `public_posts` (C-4), the RPCs (C-5), the `site-images` bucket and policies (C-6, unless G10a made it first). Database tests for every status and for drafts never being public.                  |
-| BL2 | Editor     | The admin area's blog list, editor, image upload, autosave, publish, update, unpublish, delete, and preview link (DESIGN § Editor). Lazy chunk. Unit tests for slug and limits; one e2e: draft, preview, publish.     |
-| BL3 | Blog pages | `/blog`, `/blog/:slug`, `/blog/rss.xml` from `api/site`, `BlogPosting` (C-8), posts in the sitemap, Home's latest post (the same way Home shows the next event, decided in PS4). Members' Account gets a "Blog" link. |
+| #   | Task       | What ships                                                                                                                                                                                                                      |
+| --- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BL1 | Posts data | Migration: `posts`, `public_posts` (C-4), the RPCs (C-5), the `site-images` bucket and policies (C-6, made by G10a: reused as is, no bucket migration here). Database tests for every status and for drafts never being public. |
+| BL2 | Editor     | The admin area's blog list, editor, image upload, autosave, publish, update, unpublish, delete, and preview link (DESIGN § Editor). Lazy chunk. Unit tests for slug and limits; one e2e: draft, preview, publish.               |
+| BL3 | Blog pages | `/blog`, `/blog/:slug`, `/blog/rss.xml` from `api/site`, `BlogPosting` (C-8), posts in the sitemap, Home's latest post (the same way Home shows the next event, decided in PS4). Members' Account gets a "Blog" link.           |
 
 Order: BL1 → BL2 → BL3. The owner can draft posts as soon as BL2 is out;
 nothing is public until BL3.

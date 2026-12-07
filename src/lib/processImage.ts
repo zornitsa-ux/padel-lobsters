@@ -2,14 +2,14 @@
 // photos and the blog editor. Every output is redrawn on a canvas, which drops
 // the source file's metadata (EXIF, GPS) and its format (HEIC, PNG, JPEG).
 
-export type DecodedImage = ImageBitmap | HTMLImageElement
+type DecodedImage = ImageBitmap | HTMLImageElement
 
-export interface Size {
+interface Size {
   width: number
   height: number
 }
 
-export interface Region extends Size {
+interface Region extends Size {
   x: number
   y: number
 }

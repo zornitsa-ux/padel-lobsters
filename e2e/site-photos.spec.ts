@@ -1,12 +1,12 @@
 import { admin, sql } from './fixtures/db'
-import { gradientPng } from './fixtures/image'
+import { exifWithGps, gradientPng } from './fixtures/image'
 import { SESSION_FILES } from './fixtures/sessions'
 import { expect, test } from './fixtures/test'
 
 /* ════════════════════════════════════════════════════════════════════════════
    Site photos (growth G10a): an admin fills a slot and empties it again. The
    one place the real pipeline runs: the browser resizes a generated image to
-   WebP, Storage takes it, and settings names it. Writes the shared settings
+   WebP without its EXIF and GPS, Storage takes it, and settings names it. Writes the shared settings
    row, so it is tagged @seed-write and leaves the slot as it found it.
    ════════════════════════════════════════════════════════════════════════════ */
 
@@ -14,6 +14,7 @@ test.use({ storageState: SESSION_FILES.admin })
 
 const SLOT = 'social-2'
 const ALT = 'A generated gradient, standing in for a photo'
+const EXIF_MARKER = 'lobster-exif-marker'
 
 type StoredPhoto = { small: string; large: string; alt: string; width: number; height: number }
 
@@ -36,6 +37,13 @@ test.beforeEach(emptySlot)
 test.afterEach(emptySlot)
 
 test('an admin uploads a site photo, then removes it', { tag: '@seed-write' }, async ({ page }) => {
+  const source = gradientPng({
+    width: 2400,
+    height: 1200,
+    exif: exifWithGps({ marker: EXIF_MARKER }),
+  })
+  expect(source.includes(EXIF_MARKER)).toBe(true)
+
   await page.goto('/admin/site-photos')
   const slot = page.getByRole('region', { name: 'Social photo 2' })
   await expect(slot.getByText('No photo yet')).toBeVisible()
@@ -43,7 +51,7 @@ test('an admin uploads a site photo, then removes it', { tag: '@seed-write' }, a
   await slot.getByLabel('Social photo 2 file').setInputFiles({
     name: 'generated.png',
     mimeType: 'image/png',
-    buffer: gradientPng({ width: 2400, height: 1200 }),
+    buffer: source,
   })
   await expect(slot.getByRole('button', { name: 'Save' })).toBeDisabled()
   await slot.getByLabel('Describe the photo').fill(ALT)
@@ -60,6 +68,12 @@ test('an admin uploads a site photo, then removes it', { tag: '@seed-write' }, a
     const response = await fetch(publicUrl(path))
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toBe('image/webp')
+    expect(response.headers.get('cache-control')).toContain('max-age=31536000')
+    // The source's EXIF (a description and a GPS position) is not in what was stored.
+    const stored = Buffer.from(await response.arrayBuffer())
+    expect(stored.subarray(8, 12).toString('ascii')).toBe('WEBP')
+    expect(stored.includes('EXIF')).toBe(false)
+    expect(stored.includes(EXIF_MARKER)).toBe(false)
   }
 
   await slot.getByRole('button', { name: 'Remove photo' }).click()

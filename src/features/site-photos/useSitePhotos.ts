@@ -6,12 +6,7 @@ import {
   saveSitePhoto,
   saveSitePhotoAlt,
 } from './sitePhotoQueries'
-import {
-  SITE_IMAGE_MAX_BYTES,
-  SITE_PHOTO_SIDES,
-  cleanAlt,
-  type SitePhotoSlotId,
-} from './sitePhotos'
+import { SITE_IMAGE_MAX_BYTES, SITE_PHOTO_SIDES, type SitePhotoSlotId } from './sitePhotos'
 
 const sitePhotosKey = ['settings', 'site-photos'] as const
 
@@ -32,14 +27,13 @@ async function saveSlot({
   alt: string
   file: File | null
 }): Promise<void> {
-  const text = cleanAlt({ alt })
-  if (!file) return saveSitePhotoAlt({ slot, alt: text })
+  if (!file) return saveSitePhotoAlt({ slot, alt })
   const [small, large] = await resizeToWebp({
     file,
     longestSides: [SITE_PHOTO_SIDES.small, SITE_PHOTO_SIDES.large],
     maxBytes: SITE_IMAGE_MAX_BYTES,
   })
-  return saveSitePhoto({ slot, alt: text, small, large })
+  return saveSitePhoto({ slot, alt, small, large })
 }
 
 export function useSaveSitePhoto() {

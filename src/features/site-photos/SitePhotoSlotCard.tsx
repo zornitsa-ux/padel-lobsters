@@ -6,15 +6,20 @@ import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Section } from '../../components/ui/Section'
 import { TextButton } from '../../components/ui/TextButton'
-import { errorMessage } from '../../lib/errors'
-import { ALT_MAX_LENGTH, cleanAlt, type SitePhoto, type SitePhotoSlot } from './sitePhotos'
+import {
+  ALT_MAX_LENGTH,
+  cleanAlt,
+  saveErrorMessage,
+  type SitePhoto,
+  type SitePhotoSlot,
+} from './sitePhotos'
 
 interface SitePhotoSlotCardProps {
   slot: SitePhotoSlot
   photo?: SitePhoto
   /** Public URL of the saved photo's small file. */
   photoUrl?: string
-  /** `file` is null when only the description changed. */
+  /** `alt` is already cleaned. `file` is null when only the description changed. */
   onSave: (input: { alt: string; file: File | null }) => Promise<void>
   /** Resolves false when the admin backed out, so the card keeps its edits. */
   onRemove: () => Promise<boolean>
@@ -60,7 +65,7 @@ export function SitePhotoSlotCard({
       setFile(null)
       setAltDraft(null)
     } catch (err) {
-      setError(errorMessage(err, 'Something went wrong. Try again.'))
+      setError(saveErrorMessage({ err }))
     } finally {
       setBusy(false)
     }
@@ -125,7 +130,7 @@ export function SitePhotoSlotCard({
           <Button
             icon={<Save />}
             disabled={!canSave}
-            onClick={() => run(() => onSave({ alt, file }))}
+            onClick={() => run(() => onSave({ alt: altText, file }))}
           >
             {busy ? 'Saving...' : 'Save'}
           </Button>

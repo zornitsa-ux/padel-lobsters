@@ -61,7 +61,7 @@ describe('SitePhotosPage', () => {
     expect((action.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
 
     fireEvent.change(action.getByLabelText('Describe the photo'), {
-      target: { value: 'A smash at the net' },
+      target: { value: '  A smash   at the net ' },
     })
     fireEvent.click(action.getByRole('button', { name: 'Save' }))
 
@@ -102,6 +102,21 @@ describe('SitePhotosPage', () => {
 
     expect(await groupSlot.findByText('This photo is too large.')).toBeTruthy()
     expect((groupSlot.getByRole('img') as HTMLImageElement).src).toBe('blob:chosen')
+  })
+
+  it('keeps raw database text off the screen', async () => {
+    const raw = Object.assign(new Error('permission denied for table settings'), {
+      name: 'PostgrestError',
+    })
+    sitePhotosMock.save.mockRejectedValueOnce(raw)
+    renderPage()
+    const groupSlot = slot('Group photo')
+
+    fireEvent.change(groupSlot.getByLabelText('Group photo file'), { target: { files: [file] } })
+    fireEvent.click(groupSlot.getByRole('button', { name: 'Save' }))
+
+    expect(await groupSlot.findByText(/Couldn't save/)).toBeTruthy()
+    expect(groupSlot.queryByText(/permission denied/)).toBeNull()
   })
 
   it('removes a photo only after the admin confirms', async () => {
