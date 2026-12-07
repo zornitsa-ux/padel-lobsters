@@ -58,3 +58,16 @@ export const groupLinkScript = ({
   `if(typeof link!=='string'||link.indexOf('https://')!==0)throw 0;` +
   `if(!t){location.assign(link);return}t.opener=null;t.location.href=link})` +
   `.catch(function(){if(t)t.close();location.assign(a.href)})})`
+
+export const NEXT_EVENT_ID = 'next-event'
+export const NEXT_EVENT_URL = '/api/site?page=next-event'
+
+/**
+ * Fills Home's next event from `api/site` (DECISIONS D-15). Home is built at
+ * deploy time, so it can't hold a live event itself. With no upcoming event,
+ * or a failed fetch, the block stays hidden.
+ */
+export const nextEventScript = (): string =>
+  `(function(){var el=document.getElementById(${JSON.stringify(NEXT_EVENT_ID)});if(!el||!window.fetch)return;` +
+  `fetch(${JSON.stringify(NEXT_EVENT_URL)}).then(function(r){return r.ok?r.text():''})` +
+  `.then(function(html){if(html){el.innerHTML=html;el.hidden=false}}).catch(function(){})})()`

@@ -7,7 +7,7 @@
     "dev": "vite",
     "dev:local": "vite --mode localdev",
     "dev:prod": "vite --mode prod --host",
-    "build": "vite build && vite build --ssr src/site/entryServer.tsx --outDir dist-ssr && node scripts/build-site.mjs && node scripts/build-event-page.mjs",
+    "build": "vite build && vite build --ssr src/site/entryServer.tsx --outDir dist-ssr && node scripts/build-site.mjs && node scripts/build-function-pages.mjs",
     "build:analyze": "ANALYZE=true vite build",
     "preview": "vite preview",
     "site:preview": "npm run build && vite preview",

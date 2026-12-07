@@ -1,0 +1,64 @@
+import { supabaseEnv } from './_lib/env.js'
+import { readPublicEvents } from './_lib/publicEvents.js'
+import { loadSitePages, type SitePages } from './_lib/siteBundle.js'
+import type { PublicEvent } from '../src/features/events/public/publicEventHelpers.js'
+
+// Event times are Amsterdam clock times; read them as the visitor's browser does.
+process.env.TZ = 'Europe/Amsterdam'
+
+// Server pages are never served much older than five minutes (public-site D-8).
+const CACHED = 'public, max-age=0, s-maxage=300, stale-while-revalidate=60'
+const NOT_CACHED = 'no-store'
+
+const html = ({ body, cache }: { body: string; cache: string }): Response =>
+  new Response(body, {
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': cache },
+  })
+
+// The app's own events list, which works without this function.
+const toApp = ({ origin }: { origin: string }): Response =>
+  new Response(null, {
+    status: 302,
+    headers: { location: `${origin}/events`, 'cache-control': NOT_CACHED },
+  })
+
+interface PageArgs {
+  site: SitePages | null
+  events: PublicEvent[] | null
+  origin: string
+}
+
+// A failed read is shown, never cached, so the next visit gets the events.
+function calendar({ site, events, origin }: PageArgs): Response {
+  if (!site) return toApp({ origin })
+  const body = site.renderCalendarPage({ events, now: new Date(), stylesheets: site.stylesheets })
+  return html({ body, cache: events ? CACHED : NOT_CACHED })
+}
+
+// An empty answer leaves Home as it was built.
+function nextEvent({ site, events }: PageArgs): Response {
+  if (!site || !events) return html({ body: '', cache: NOT_CACHED })
+  return html({ body: site.renderNextEvent({ events, now: new Date() }), cache: CACHED })
+}
+
+const PAGES: Record<string, (args: PageArgs) => Response> = {
+  calendar,
+  'next-event': nextEvent,
+}
+
+// The site's server-built pages, one function for all of them (public-site
+// DESIGN § How a request is served; routes in vercel.json).
+async function handler(request: Request): Promise<Response> {
+  const { origin, searchParams } = new URL(request.url)
+  const page = searchParams.get('page') ?? ''
+  if (!Object.hasOwn(PAGES, page)) return new Response('Not found', { status: 404 })
+  try {
+    const events = await readPublicEvents(supabaseEnv())
+    return PAGES[page]({ site: loadSitePages(), events, origin })
+  } catch (error) {
+    console.error(`site: ${page} failed`, error)
+    return page === 'calendar' ? toApp({ origin }) : html({ body: '', cache: NOT_CACHED })
+  }
+}
+
+export default { fetch: handler }

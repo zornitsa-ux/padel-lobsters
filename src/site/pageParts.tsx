@@ -32,9 +32,12 @@ export function Paragraphs({ paragraphs }: { paragraphs: readonly string[] }) {
   )
 }
 
+/** The public events calendar, where the site sends visitors to pick an event. */
+export const EVENTS_PATH = '/calendar'
+
 export function EventsButton({ label }: { label: string }) {
   return (
-    <a href="/events" className="rounded-full bg-lob-teal text-white font-semibold px-5 py-3">
+    <a href={EVENTS_PATH} className="rounded-full bg-lob-teal text-white font-semibold px-5 py-3">
       {label}
     </a>
   )

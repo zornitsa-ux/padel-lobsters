@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import { CONTACT_EMAIL, INSTAGRAM_URL, SITE_NAME } from '../../siteMeta.js'
 import { ABOUT_READY, CONTACT_LEAD } from './copy.js'
+import { EVENTS_PATH } from './pageParts.js'
 
 const NAV = [
   { href: '/', label: 'Home' },
-  { href: '/events', label: 'Events' },
+  { href: EVENTS_PATH, label: 'Events' },
   { href: '/how-it-works', label: 'How it works' },
   ...(ABOUT_READY ? [{ href: '/about', label: 'About us' }] : []),
 ]

@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ABOUT, ABOUT_READY, FAQ, HOME, HOW_IT_WORKS } from './copy.js'
 import { renderDocument, type PageHead } from './document.js'
-import { groupLinkScript, memberRedirectScript } from './headScripts.js'
+import { groupLinkScript, memberRedirectScript, nextEventScript } from './headScripts.js'
 import { SiteLayout } from './SiteLayout.js'
 import { HomePage } from './HomePage.js'
 import { HowItWorksPage } from './HowItWorksPage.js'
@@ -20,6 +20,8 @@ interface PageDef {
   file: string
   head: PageHead
   content: ReactElement
+  /** Inline script for this page only, after the shared one. */
+  script?: string
 }
 
 const PAGES: readonly PageDef[] = [
@@ -33,6 +35,7 @@ const PAGES: readonly PageDef[] = [
       jsonLd: organizationJsonLd(),
     },
     content: <HomePage />,
+    script: nextEventScript(),
   },
   {
     file: 'how-it-works/index.html',
@@ -65,16 +68,16 @@ export function renderStaticPages({
 }: {
   stylesheets: readonly string[]
 }): StaticPage[] {
-  const bodyScript = groupLinkScript({
+  const groupLink = groupLinkScript({
     supabaseUrl: import.meta.env.VITE_SUPABASE_URL ?? '',
     anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY ?? '',
   })
-  return PAGES.map(({ file, head, content }) => ({
+  return PAGES.map(({ file, head, content, script }) => ({
     file,
     html: renderDocument({
       head,
       stylesheets,
-      bodyScript,
+      bodyScript: [groupLink, script].filter(Boolean).join(';'),
       body: renderToStaticMarkup(<SiteLayout>{content}</SiteLayout>),
     }),
   }))

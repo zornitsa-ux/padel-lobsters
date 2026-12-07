@@ -78,11 +78,10 @@ nothing is public until BL3.
 
 ### PS4 notes
 
-- Home is built at deploy time, so it can't list live events. It shows a
-  "Events" link and the next event is loaded by a small script from the
-  public events query, or Home becomes a function page too. Decide in PS4
-  with the spike's numbers (function time against static). BL3's latest
-  post uses the same answer.
+- Home is built at deploy time, so it can't list live events: it loads the
+  next event as a block from `api/site` (D-15). BL3's latest post does the
+  same.
+- No photos on past events until the G10a bucket exists.
 
 ### Open (owner)
 

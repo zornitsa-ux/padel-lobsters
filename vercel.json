@@ -4,12 +4,19 @@
   "functions": {
     "api/event-preview.ts": {
       "includeFiles": "{dist/app.html,dist-fn/eventPage.cjs}"
+    },
+    "api/site.ts": {
+      "includeFiles": "dist-fn/site.{cjs,json}"
     }
   },
   "rewrites": [
     {
       "source": "/events/:id/:tab(info)?",
       "destination": "/api/event-preview?id=:id&tab=:tab"
+    },
+    {
+      "source": "/calendar",
+      "destination": "/api/site?page=calendar"
     },
     {
       "source": "/((?!api/).*)",

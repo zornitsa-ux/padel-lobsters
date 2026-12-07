@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
 // None of them may be a `.tsx` file: Vercel's file tracer finds `x.ts` behind
 // `./x.js` but never `x.tsx`, so the file isn't deployed and the function
 // fails to load (every event page was a 500). Components reach a function as
-// a bundle instead (scripts/build-event-page.mjs).
+// a bundle instead (scripts/build-function-pages.mjs).
 
 const API = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 // `import … from './x.js'`, `export … from`, `import './x.js'` and `import('./x.js')`.
