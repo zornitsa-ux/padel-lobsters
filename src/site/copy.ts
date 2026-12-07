@@ -27,37 +27,38 @@ export const HOW_IT_WORKS = {
   description:
     'How Padel Lobsters events work in Amsterdam: signing up, levels, formats and your first event.',
   heading: 'How it works',
-  intro: 'You pick an event, sign up and come play. This page covers the details.',
+  intro: 'Joining an event is easy. This page gives you the details for how to join.',
   sections: [
     {
       heading: 'Signing up',
       paragraphs: [
-        'Every event has its own page with the date, the venue, the price and the spots left. Tap “Join to play” there.',
-        'The first time, you make an account with your email address and answer a few questions about your padel. After that you only pick the event.',
-        'When an event is full you can join the waitlist, and you get the next spot that opens.',
-        'Can’t make it after all? You can transfer your spot to another player in the app, up to 12 hours before the start. After that, get in touch with us.',
+        'Every event has its own page with the date, the venue, the price and the spots left. If the event is intended for a certain level range or gender, it will say so. Tap “Join to play” there.',
+        'The first time, you make an account with your email address and answer a few questions about your padel level and to help us know you a little. After that you can join events.',
+        'When an event is full you can join the waitlist. The waitlist isn’t automated at this time, but players can use it to find a substitute if they cannot make it. We recommend you join the WhatsApp community to help get in touch with each other and see when spots are available.',
+        'You can transfer your spot to another player in the app, up to 12 hours before the start. After that, get in touch with us. Coming in 2027 will be expanding ticketing options to allow more control and easier planning.',
       ],
     },
     {
       heading: 'Levels',
       paragraphs: [
-        'When you sign up we ask five short questions about your padel so far. If you have a Playtomic level (they run from 0 to 7), you add that too.',
-        'No Playtomic level yet? Many new Lobsters don’t have one, and the five questions are enough.',
+        'When you sign up we ask five short questions about your padel progress so far. If you have a Playtomic level, you add that too.',
+        'If you don’t have a Playtomic level, the five questions are used for a rough level to help put you in the right games.',
         'We use levels to set up games that are fun for everyone on court.',
       ],
     },
     {
       heading: 'Formats',
       paragraphs: [
-        'Most of our events are Americano: short matches, a new game every round, and points that add up over the session. We also run King of the Court, a league and trainings.',
-        'The format is on each event page. If it’s new to you, ask one of us on the day.',
+        'Most of our events are Americano: short matches, a new game every round, and points that add up over the session. We always have a social time after with included food, drinks, and often raffles - plus prizes for the winner. We are always trying new formats and have also run King of the Court and Mexicanos. In 2027, we’re excited to try some new ideas, and your feedback helps shape the events we run.',
+        'We also run an internal league. This is great for competitive players that want to play with a consistent partner for multiple matches. Our league uses a group stage with a playoff each season. Seasons typically run for around 10 - 12 weeks. If you don’t have a partner, we’re happy to help connect you with someone. It’s a low risk way to try competing and meet new people.',
+        'The format is on each event page. If it’s new to you, ask one of us in advance in WhatsApp, or on the day.',
       ],
     },
     {
       heading: 'Your first event',
       paragraphs: [
-        'You don’t need to know anyone to sign up. Most of us met each other on court.',
-        'At most events the app shows your matches on the day: which court, and who you play with and against. Scores go in the app too, so you can follow the standings as you go.',
+        'You don’t need to know anyone to sign up. Many of us met each other on the court or over a drink. Please arrive 15 minutes early for gathering and instructions, and plan to stay after for drinks and bites.',
+        'At most events the app shows your matches on the day: which court, and who you play with and against. Organizers enter scores throughout the night, or at the end depending on the format, and you can see your stats anytime in the app.',
       ],
     },
   ],
@@ -83,23 +84,28 @@ export const FAQ = {
         'Yes. Tell us where you are when you sign up. If you’re not sure an event suits you, write to us first and we’ll help you pick one.',
     },
     {
-      question: 'I don’t have a Playtomic level. Is that a problem?',
+      question: 'I’m a more advanced player. Will there be others at my level?',
       answer:
-        'No, many new Lobsters don’t. The five short questions you answer when you sign up are enough.',
+        'We have members at all levels. Anyone playing up to Playtomic 4 will likely find a good challenge (more advanced and want to help us build this part of the community? Reach out to us). Our social events mix players across several rounds, and our matchmaking system aims to keep the court levels tight and balanced. Some events are level restricted to more advanced players.',
+    },
+    {
+      question: 'I don’t have a Playtomic level. Is that a problem?',
+      answer: 'Not at all. The five short questions you answer when you sign up are enough.',
     },
     {
       question: 'Do I need to bring a partner?',
       answer:
-        'It depends on the event. For some you sign up alone, for others as a team of two. The event page says which.',
+        'It depends on the event. For some you sign up alone, for others as a team of two. The event page says which. Need help finding someone? Ask in our WhatsApp.',
     },
     {
-      question: 'What does it cost?',
-      answer: 'Each event has its own price, shown on its page.',
+      question: 'What does it cost, and what’s included?',
+      answer:
+        'Each event has its own price, shown on its page. Most events include drinks and bites after, and we often have giveaways and prizes.',
     },
     {
       question: 'The event I want is full. Now what?',
       answer:
-        'Join the waitlist on the event page. When a spot opens, the next player on the list gets it.',
+        'Join the waitlist on the event page. If someone can’t make it, we direct them to the waitlist to fill their spot.',
     },
     {
       question: 'I signed up and can’t come. What do I do?',
@@ -108,11 +114,13 @@ export const FAQ = {
     },
     {
       question: 'Where do you play?',
-      answer: 'At padel clubs in Amsterdam. Each event page has the venue.',
+      answer:
+        'Many of our events happen at Plaza Padel in Amsterdam, and our members play regularly at clubs all over Amsterdam and outside it. Each event page has the venue.',
     },
     {
       question: 'Is everything in English?',
-      answer: 'Yes. We come from all over, so English is what we share, on court and in the app.',
+      answer:
+        'Yes. We come from all over, so English is used for the app and instructions. Many members speak many languages, you’ll likely find your native language on the court.',
     },
   ],
   contactQuestion: 'How do I reach you?',
