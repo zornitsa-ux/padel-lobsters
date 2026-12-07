@@ -9,6 +9,13 @@
       "includeFiles": "dist-fn/site.{cjs,json}"
     }
   },
+  "redirects": [
+    {
+      "source": "/calendar/",
+      "destination": "/calendar",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/events/:id/:tab(info)?",

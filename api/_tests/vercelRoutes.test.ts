@@ -8,9 +8,13 @@ interface Rewrite {
   missing?: unknown
 }
 
-const { rewrites, functions } = JSON.parse(
+const { rewrites, redirects, functions } = JSON.parse(
   readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'),
-) as { rewrites: Rewrite[]; functions: Record<string, { includeFiles?: string }> }
+) as {
+  rewrites: Rewrite[]
+  redirects: { source: string; destination: string; permanent?: boolean }[]
+  functions: Record<string, { includeFiles?: string }>
+}
 
 // The sources as regular expressions, in vercel.json's order (CONTRACTS C-1).
 // Kept by hand: a new source needs its pattern here.
@@ -42,6 +46,13 @@ describe('vercel.json routes', () => {
   it('sends /calendar to the site function', () => {
     expect(rewrites[1].destination).toBe('/api/site?page=calendar')
     expect(destinationFor('/calendar')).toBe('/api/site')
+  })
+
+  // A source matches its path exactly, so `/calendar/` would reach the app,
+  // which has no such page and shows sign-in.
+  it('redirects /calendar/ to /calendar', () => {
+    expect(redirects).toEqual([{ source: '/calendar/', destination: '/calendar', permanent: true }])
+    expect(destinationFor('/calendar/')).toBe('/app.html')
   })
 
   it.each(['/home', '/events', '/events/abc/schedule', '/events/abc/join', '/account'])(

@@ -19,6 +19,9 @@ In this order, after the filesystem (static pages, `robots.txt`, assets):
 | `/sitemap.xml`            | `/api/site?page=sitemap`             |
 | `/((?!api/).*)`           | `/app.html`                          |
 
+`/calendar/` redirects to `/calendar` (a source matches its path exactly, and
+the app has no such page).
+
 The event rule loses its `has` (user agent) and `missing` (`app`) conditions
 (D-3). `api/_tests/vercelRoutes.test.ts` covers each row, and that app paths
 (`/home`, `/events`, `/events/:id/schedule`, `/account`) still reach
