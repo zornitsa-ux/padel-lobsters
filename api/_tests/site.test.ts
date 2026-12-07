@@ -177,10 +177,11 @@ describe('sitemap', () => {
     expect(xml).not.toContain(PAST_ID)
   })
 
-  it('needs no pages bundle', async () => {
+  it('does not load the pages bundle', async () => {
     mockReads({ events: [EVENT] })
-    bundleMissing.mockReturnValueOnce(true)
+    bundleMissing.mockClear()
     expect((await get('sitemap')).status).toBe(200)
+    expect(bundleMissing).not.toHaveBeenCalled()
   })
 
   it('answers 503, uncached, when the read fails', async () => {

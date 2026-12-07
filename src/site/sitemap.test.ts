@@ -22,6 +22,7 @@ it('lists the site pages, then events from the last 12 months and upcoming, newe
       event({ id: 'edge', date: '2025-12-07' }),
       event({ id: 'next', date: '2027-01-10' }),
       event({ id: 'recent', date: '2026-11-29' }),
+      event({ id: 'undated', date: '' }),
     ],
     now: NOW,
   })
@@ -31,5 +32,6 @@ it('lists the site pages, then events from the last 12 months and upcoming, newe
     'https://padelobsters.nl/events/next/info',
     'https://padelobsters.nl/events/recent/info',
     'https://padelobsters.nl/events/edge/info',
+    'https://padelobsters.nl/events/undated/info',
   ])
 })

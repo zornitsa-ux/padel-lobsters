@@ -19,7 +19,8 @@ const yearAgo = ({ now }: { now: Date }): string => {
 export function renderSitemap({ events, now }: { events: PublicEvent[]; now: Date }): string {
   const from = yearAgo({ now })
   const eventPaths = events
-    .filter((event) => event.date >= from)
+    // An event with no date yet is still to come.
+    .filter((event) => !event.date || event.date >= from)
     .sort((a, b) => b.date.localeCompare(a.date))
     .map((event) => `/events/${encodeURIComponent(event.id)}/info`)
   return [
