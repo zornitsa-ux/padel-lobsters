@@ -127,7 +127,7 @@ async function encodeWebp({
     const blob = await canvasToBlob({ canvas, type: WEBP, quality })
     // A browser that can't encode WebP hands back a PNG instead of failing.
     if (blob.type !== WEBP) {
-      throw new Error("This browser can't save photos as WebP. Try Chrome, or a newer Safari.")
+      throw new Error("This browser can't save photos as WebP. Update it, or use a computer.")
     }
     if (blob.size <= maxBytes) return blob
   }

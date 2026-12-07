@@ -15,11 +15,14 @@ import {
 
 const sitePhotosKey = ['settings', 'site-photos'] as const
 
+// The slot card shows the error itself. No retry: a photo that is too large
+// stays too large, and resizing it twice keeps the admin waiting.
+const SLOT_WRITE = { retry: false, meta: { suppressErrorToast: true } } as const
+
 export function useSitePhotos() {
   return useQuery({ queryKey: sitePhotosKey, queryFn: fetchSitePhotos })
 }
 
-/** With a file: resize, upload and point the slot at it. Without: change the alt text only. */
 async function saveSlot({
   slot,
   alt,
@@ -42,6 +45,7 @@ async function saveSlot({
 export function useSaveSitePhoto() {
   const qc = useQueryClient()
   return useMutation({
+    ...SLOT_WRITE,
     mutationFn: saveSlot,
     onSettled: () => qc.invalidateQueries({ queryKey: sitePhotosKey }),
   })
@@ -50,6 +54,7 @@ export function useSaveSitePhoto() {
 export function useRemoveSitePhoto() {
   const qc = useQueryClient()
   return useMutation({
+    ...SLOT_WRITE,
     mutationFn: removeSitePhoto,
     onSettled: () => qc.invalidateQueries({ queryKey: sitePhotosKey }),
   })

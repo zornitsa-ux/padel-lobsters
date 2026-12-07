@@ -78,6 +78,8 @@ public.register_team_for_tournament(input_tournament_id uuid, input_captain_id u
 public.respond_to_team_invite(input_team_id uuid, input_accept boolean) authenticated
 public.respond_to_transfer(input_transfer_id uuid, input_accept boolean) authenticated
 public.set_registration_payment(input_registration_id uuid, input_payment_status text, input_payment_method text) authenticated
+public.set_site_photo(input_slot text, input_photo jsonb) authenticated
+public.set_site_photo_alt(input_slot text, input_alt text) authenticated
 public.signup_name_match(input_name text) anon
 public.signup_name_match(input_name text) authenticated
 public.sync_my_role() authenticated

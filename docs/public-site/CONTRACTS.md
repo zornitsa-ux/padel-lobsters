@@ -139,6 +139,9 @@ holds one entry per filled slot:
 paths in the bucket; `width` and `height` are the large file's. Slots:
 `group`, `action`, `social-1`, `social-2` (`src/features/site-photos/sitePhotos.ts`).
 An empty slot has no entry, and a page shows nothing in its place.
+Admins write a slot through `set_site_photo(input_slot, input_photo)` (null
+empties it; returns the entry it replaced) and `set_site_photo_alt(input_slot,
+input_alt)`: one statement each, so two saves can't overwrite each other.
 
 ## C-7. Saved-session test
 

@@ -31,7 +31,6 @@ function useObjectUrl({ file }: { file: File | null }) {
   return url
 }
 
-/** One photo slot: the photo, its description, and the choose, save and remove actions. */
 export function SitePhotoSlotCard({
   slot,
   photo,

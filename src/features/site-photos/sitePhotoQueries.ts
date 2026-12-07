@@ -1,5 +1,6 @@
 import { supabase } from '../../supabase'
 import type { Json } from '../../lib/database.types'
+import { errorCode } from '../../lib/errors'
 import type { WebpImage } from '../../lib/processImage'
 import {
   SITE_IMAGES_BUCKET,
@@ -18,19 +19,18 @@ const bucket = () => supabase.storage.from(SITE_IMAGES_BUCKET)
 export const sitePhotoUrl = ({ path }: { path: string }) =>
   bucket().getPublicUrl(path).data.publicUrl
 
-async function fetchStoredSlots(): Promise<Record<string, Json | undefined>> {
-  const { data, error } = await supabase.from('settings').select('site_photos').eq('id', 1).single()
-  if (error) throw error
-  const stored = data?.site_photos
-  return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {}
-}
-
 export async function fetchSitePhotos(): Promise<SitePhotos> {
-  return parseSitePhotos({ value: await fetchStoredSlots() })
+  const { data, error } = await supabase
+    .from('settings')
+    .select('site_photos')
+    .eq('id', 1)
+    .maybeSingle()
+  if (error) throw error
+  return parseSitePhotos({ value: data?.site_photos })
 }
 
-// Reads the slots again right before writing, so saving one slot keeps what
-// another admin just saved in a different one.
+// One statement in the database, so saving a slot can't undo another save.
+// Resolves to the photo it replaced.
 async function writeSlot({
   slot,
   photo,
@@ -38,12 +38,13 @@ async function writeSlot({
   slot: SitePhotoSlotId
   photo: SitePhoto | null
 }): Promise<SitePhoto | undefined> {
-  const stored = await fetchStoredSlots()
-  const { [slot]: _replaced, ...others } = stored
-  const next = photo ? { ...others, [slot]: photo } : others
-  const { error } = await supabase.from('settings').upsert({ id: 1, site_photos: next })
+  const { data, error } = await supabase.rpc('set_site_photo', {
+    input_slot: slot,
+    // Sent as SQL null to empty the slot; the generated type only knows Json.
+    input_photo: photo as unknown as Json,
+  })
   if (error) throw error
-  return parseSitePhotos({ value: stored })[slot]
+  return parseSitePhotos({ value: { [slot]: data } })[slot]
 }
 
 async function uploadFile({ path, blob }: { path: string; blob: Blob }): Promise<void> {
@@ -64,6 +65,10 @@ async function removeFiles({ paths }: { paths: string[] }): Promise<void> {
 
 const filesOf = ({ photo }: { photo?: SitePhoto }) => (photo ? [photo.small, photo.large] : [])
 
+// Supabase answers a refused write with a code. No code means no answer (a
+// dropped connection), and the write may have gone through.
+const wasRefused = (err: unknown) => !!errorCode(err)
+
 export async function saveSitePhoto({
   slot,
   alt,
@@ -80,12 +85,17 @@ export async function saveSitePhoto({
   try {
     await uploadFile({ path: paths.small, blob: small.blob })
     await uploadFile({ path: paths.large, blob: large.blob })
-    const previous = await writeSlot({ slot, photo })
-    await removeFiles({ paths: filesOf({ photo: previous }) })
   } catch (err) {
     await removeFiles({ paths: filesOf({ photo }) })
     throw err
   }
+  const previous = await writeSlot({ slot, photo }).catch(async (err) => {
+    // Only when the slot surely doesn't name the new files: deleting them
+    // after a write that went through would leave a broken photo on the site.
+    if (wasRefused(err)) await removeFiles({ paths: filesOf({ photo }) })
+    throw err
+  })
+  await removeFiles({ paths: filesOf({ photo: previous }) })
 }
 
 export async function saveSitePhotoAlt({
@@ -95,9 +105,12 @@ export async function saveSitePhotoAlt({
   slot: SitePhotoSlotId
   alt: string
 }): Promise<void> {
-  const current = (await fetchSitePhotos())[slot]
-  if (!current) throw new Error('This photo was removed. Reload to see the latest.')
-  await writeSlot({ slot, photo: { ...current, alt } })
+  const { data: found, error } = await supabase.rpc('set_site_photo_alt', {
+    input_slot: slot,
+    input_alt: alt,
+  })
+  if (error) throw error
+  if (!found) throw new Error('This photo was removed. Reload to see the latest.')
 }
 
 export async function removeSitePhoto({ slot }: { slot: SitePhotoSlotId }): Promise<void> {

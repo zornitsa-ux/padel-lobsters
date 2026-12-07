@@ -6,7 +6,6 @@ import { sitePhotoUrl } from './sitePhotoQueries'
 import { SITE_PHOTO_SLOTS, type SitePhotoSlot } from './sitePhotos'
 import { useRemoveSitePhoto, useSaveSitePhoto, useSitePhotos } from './useSitePhotos'
 
-/** Admin-only: the fixed photo slots of the public site. */
 export default function SitePhotosPage() {
   const { data: photos, isError } = useSitePhotos()
   const savePhoto = useSaveSitePhoto()
