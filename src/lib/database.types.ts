@@ -1018,6 +1018,84 @@ export type Database = {
         }
         Relationships: []
       }
+      posts: {
+        Row: {
+          body: string
+          cover_alt: string | null
+          cover_path: string | null
+          created_at: string
+          created_by: string
+          description: string
+          id: string
+          published_at: string | null
+          slug: string | null
+          status: string
+          title: string
+          updated_at: string
+          updated_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          cover_alt?: string | null
+          cover_path?: string | null
+          created_at?: string
+          created_by: string
+          description?: string
+          id?: string
+          published_at?: string | null
+          slug?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          body?: string
+          cover_alt?: string | null
+          cover_path?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string
+          id?: string
+          published_at?: string | null
+          slug?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'posts_created_by_fkey'
+            columns: ['created_by']
+            isOneToOne: false
+            referencedRelation: 'players'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'posts_created_by_fkey'
+            columns: ['created_by']
+            isOneToOne: false
+            referencedRelation: 'players_public'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'posts_updated_by_fkey'
+            columns: ['updated_by']
+            isOneToOne: false
+            referencedRelation: 'players'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'posts_updated_by_fkey'
+            columns: ['updated_by']
+            isOneToOne: false
+            referencedRelation: 'players_public'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       raffle_exclusions: {
         Row: {
           created_at: string
@@ -1646,6 +1724,40 @@ export type Database = {
         }
         Relationships: []
       }
+      public_posts: {
+        Row: {
+          body: string
+          cover_alt: string | null
+          cover_path: string | null
+          description: string
+          published_at: string | null
+          slug: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          cover_alt?: string | null
+          cover_path?: string | null
+          description?: string | null
+          published_at?: string | null
+          slug?: string | null
+          title?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          body?: string | null
+          cover_alt?: string | null
+          cover_path?: string | null
+          description?: string | null
+          published_at?: string | null
+          slug?: string | null
+          title?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       public_tournament_registration_counts: {
         Row: {
           cancelled_count: number | null
@@ -1785,6 +1897,7 @@ export type Database = {
       }
       admin_delete_league: { Args: { input_league_id: string }; Returns: string }
       admin_delete_league_team: { Args: { input_team_id: string }; Returns: boolean }
+      admin_delete_post: { Args: { input_id: string }; Returns: Json }
       admin_delete_raffle_winner: { Args: { input_winner_id: string }; Returns: boolean }
       admin_dismiss_deletion_followup: {
         Args: { input_followup_id: number }
@@ -1835,6 +1948,30 @@ export type Database = {
           phone: string
         }[]
       }
+      admin_get_post: {
+        Args: { input_id: string }
+        Returns: {
+          body: string
+          cover_alt: string | null
+          cover_path: string | null
+          created_at: string
+          created_by: string
+          description: string
+          id: string
+          published_at: string | null
+          slug: string | null
+          status: string
+          title: string
+          updated_at: string
+          updated_by: string
+        }[]
+        SetofOptions: {
+          from: '*'
+          to: 'posts'
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       admin_get_raffle_exclusions: { Args: { input_tournament_id: string }; Returns: string[] }
       admin_get_raffle_ineligible: {
         Args: { input_tournament_id: string }
@@ -1875,6 +2012,17 @@ export type Database = {
           tournament_id: string
         }[]
       }
+      admin_list_posts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          published_at: string
+          slug: string
+          status: string
+          title: string
+          updated_at: string
+        }[]
+      }
       admin_list_security_events: {
         Args: { input_limit?: number }
         Returns: {
@@ -1893,6 +2041,10 @@ export type Database = {
         Returns: {
           status: string
         }[]
+      }
+      admin_publish_post: {
+        Args: { input_expected_updated_at: string; input_id: string }
+        Returns: Json
       }
       admin_record_league_match_result: {
         Args: { input_payload: Json }
@@ -1964,6 +2116,19 @@ export type Database = {
           status: string
         }[]
       }
+      admin_save_post: {
+        Args: {
+          input_body?: string
+          input_cover_alt?: string
+          input_cover_path?: string
+          input_description?: string
+          input_expected_updated_at?: string
+          input_id?: string
+          input_slug?: string
+          input_title?: string
+        }
+        Returns: Json
+      }
       admin_save_schedule: {
         Args: { input_matches: Json; input_tournament_id: string }
         Returns: {
@@ -2015,6 +2180,10 @@ export type Database = {
         Returns: {
           status: string
         }[]
+      }
+      admin_unpublish_post: {
+        Args: { input_expected_updated_at: string; input_id: string }
+        Returns: Json
       }
       admin_update_league: {
         Args: { input_league_id: string; input_payload: Json }

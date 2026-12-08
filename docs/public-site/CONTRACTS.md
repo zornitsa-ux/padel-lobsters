@@ -72,24 +72,31 @@ Release 2 adds `public_posts` (C-4). Functions use the public key only
 
 ## C-4. Table `posts`
 
-| Column         | Type        | Notes                                                  |
-| -------------- | ----------- | ------------------------------------------------------ |
-| `id`           | uuid pk     | `gen_random_uuid()`                                    |
-| `slug`         | text unique | `^[a-z0-9]+(-[a-z0-9]+)*$`, ≤ 80; fixed once published |
-| `title`        | text        | ≤ 120                                                  |
-| `description`  | text        | ≤ 200, used for search results and link previews       |
-| `body`         | text        | Markdown, ≤ 100,000                                    |
-| `cover_path`   | text null   | storage path in `site-images`                          |
-| `cover_alt`    | text null   | required when `cover_path` is set                      |
-| `status`       | text        | `draft` or `published`                                 |
-| `published_at` | timestamptz | set on first publish, kept on unpublish and republish  |
-| `created_by`   | uuid        | `players.id`                                           |
-| `updated_by`   | uuid        | `players.id`                                           |
-| `created_at`   | timestamptz |                                                        |
-| `updated_at`   | timestamptz | the version a save starts from (D-11)                  |
+| Column         | Type             | Notes                                                                              |
+| -------------- | ---------------- | ---------------------------------------------------------------------------------- |
+| `id`           | uuid pk          | `gen_random_uuid()`                                                                |
+| `slug`         | text unique null | `^[a-z0-9]+(-[a-z0-9]+)*$`, ≤ 80; null until a draft has one; fixed once published |
+| `title`        | text             | ≤ 120                                                                              |
+| `description`  | text             | ≤ 200, used for search results and link previews                                   |
+| `body`         | text             | Markdown, ≤ 100,000                                                                |
+| `cover_path`   | text null        | storage path in `site-images`: `posts/<this post's id>/<uuid>.webp` (C-6)          |
+| `cover_alt`    | text null        | ≤ 200; a published post with a cover needs one                                     |
+| `status`       | text             | `draft` or `published`                                                             |
+| `published_at` | timestamptz null | set on first publish, kept on unpublish and republish                              |
+| `created_by`   | uuid             | `players.id`                                                                       |
+| `updated_by`   | uuid             | `players.id`                                                                       |
+| `created_at`   | timestamptz      |                                                                                    |
+| `updated_at`   | timestamptz      | the version a save starts from (D-11); moves on every write                        |
 
-RLS on, no direct grants to `anon` or `authenticated`. Admins read through
-`admin_list_posts` and `admin_get_post`.
+A draft can be half-written: no slug yet, empty title, description or body, a
+cover without its description. A published post can't: it has a slug, a
+title, a description, a body and, with a cover, the cover's description
+(whitespace alone counts as empty). The table's constraints hold both the
+limits and this rule, and the RPCs report a broken one as `invalid` or
+`incomplete` (C-5).
+
+RLS on with no policy, and no direct grants to `anon` or `authenticated`.
+Admins read through `admin_list_posts` and `admin_get_post`.
 
 `public.public_posts` (view, `security_invoker = false`, owned by postgres):
 `slug, title, description, body, cover_path, cover_alt, published_at,
@@ -99,23 +106,39 @@ other column is readable.
 
 ## C-5. RPCs (admin only, `private.caller_is_admin()`)
 
-- `admin_list_posts() returns table(id, slug, title, status, published_at, updated_at)`
-- `admin_get_post(input_id uuid) returns posts`
+- `admin_list_posts() returns table(id, slug, title, status, published_at, updated_at)`,
+  last changed first.
+- `admin_get_post(input_id uuid) returns setof posts`: one row, or none when
+  there is no such post (`.maybeSingle()`).
 - `admin_save_post(input_id uuid null, input_expected_updated_at timestamptz null, input_title, input_slug, input_description, input_body, input_cover_path, input_cover_alt) returns jsonb`
   → `{status: 'saved', id, updated_at}`, or `stale`, `slug_taken`,
-  `slug_locked` (the slug changed after `published_at` was set, even if the post is now unpublished; D-12), `invalid` (a limit).
-  A null id creates a draft.
+  `slug_locked` (the slug changed after `published_at` was set, even if the post is now unpublished; D-12),
+  `invalid` (a limit, the slug's shape, or a cover path that isn't under this post's id),
+  `incomplete` (the post is published and the save would empty something a published post needs, C-4).
+  A null id creates a draft, which can't have a cover yet (C-6: it has no id to upload under).
+  Every argument defaults to null, so a caller leaves out what it has none of.
+  Title, slug, description, cover path and cover description are trimmed of all whitespace; an empty slug, cover path
+  or cover description is stored as null.
 - `admin_publish_post(input_id, input_expected_updated_at) returns jsonb`
   → `{status: 'published', updated_at}`, or `stale`, `incomplete` (title,
-  slug, description or body empty).
+  slug, description or body empty, or a cover without its description).
+  Publishing a post that is already published changes nothing and returns
+  its current `updated_at`.
 - `admin_unpublish_post(input_id, input_expected_updated_at) returns jsonb`
   → `{status: 'unpublished', updated_at}`, or `stale`. The editor carries
-  the returned `updated_at` into its next save.
+  the returned `updated_at` into its next save. Unpublishing a draft changes
+  nothing and returns its current `updated_at`.
 - `admin_delete_post(input_id) returns jsonb` → `deleted` for a draft, including an
   unpublished one (`status = 'draft'`); `published` for a live post, which is
-  unpublished first. Its images are left in storage.
+  not deleted: it has to be unpublished first. Its images are left in storage.
 
-Non-admins get `raise` (misuse). Database tests cover each status.
+Every write returns `{status: 'not_found'}` when the post is gone (deleted by
+another admin while the editor was open). `stale` means
+`input_expected_updated_at` isn't the post's `updated_at`: pass the value back
+exactly as it was returned, microseconds included.
+
+Non-admins get `raise` (`42501`, misuse); signed-out callers can't execute the
+functions at all. Database tests cover each status (`supabase/tests/posts.sql`).
 
 ## C-6. Storage bucket `site-images`
 

@@ -29,7 +29,10 @@ begin
     ('public_tournament_registration_counts', 'tournament_id'),
     ('public_tournament_registration_counts', 'registered_count'),
     ('public_tournament_registration_counts', 'cancelled_count'),
-    ('public_tournament_registration_counts', 'total_count');
+    ('public_tournament_registration_counts', 'total_count'),
+    ('public_posts', 'slug'), ('public_posts', 'title'), ('public_posts', 'description'),
+    ('public_posts', 'body'), ('public_posts', 'cover_path'), ('public_posts', 'cover_alt'),
+    ('public_posts', 'published_at'), ('public_posts', 'updated_at');
 
   create temp table readable on commit drop as
     select c.relname::text as rel, a.attname::text as col
