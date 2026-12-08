@@ -68,17 +68,21 @@ export const PHOTO_ATTR = 'data-photo'
 /**
  * Fills Home's blocks from `api/site` (DECISIONS D-15). Home is built at
  * deploy time, so it can't hold live data itself. A block with nothing to
- * show, or a failed fetch, stays hidden. A cached block can name a photo that
- * was replaced since: an image that fails to load is taken out, with whatever
- * it leaves empty.
+ * show, or a failed fetch, stays hidden. The fetches run together and the
+ * blocks are filled from the top down, so one never pushes down another that
+ * is already showing. A cached block can name a photo that was replaced since:
+ * an image that fails to load is taken out, with whatever it leaves empty, and
+ * the photos beside it lose the `sizes` that no longer fits them.
  */
 export const blocksScript = (): string =>
-  `(function(){if(!window.fetch)return;` +
+  `(function(){if(!window.fetch)return;var shown=Promise.resolve();` +
   `[].forEach.call(document.querySelectorAll(${JSON.stringify(`[${BLOCK_ATTR}]`)}),function(el){` +
   `el.addEventListener('error',function(e){var t=e.target;` +
   `if(!t||!t.hasAttribute||!t.hasAttribute(${JSON.stringify(PHOTO_ATTR)}))return;` +
   `var p=t.parentNode;p.removeChild(t);` +
+  `[].forEach.call(p.querySelectorAll('img'),function(i){i.removeAttribute('sizes')});` +
   `while(p!==el&&!p.querySelector('img')){var up=p.parentNode;up.removeChild(p);p=up}` +
   `if(!el.querySelector('img')){el.hidden=true;el.innerHTML=''}},true);` +
-  `fetch(el.getAttribute(${JSON.stringify(BLOCK_ATTR)})).then(function(r){return r.ok?r.text():''})` +
-  `.then(function(html){if(html){el.innerHTML=html;el.hidden=false}}).catch(function(){})})})()`
+  `var block=fetch(el.getAttribute(${JSON.stringify(BLOCK_ATTR)})).then(function(r){return r.ok?r.text():''})` +
+  `.catch(function(){return''});` +
+  `shown=shown.then(function(){return block}).then(function(html){if(html){el.innerHTML=html;el.hidden=false}})})})()`

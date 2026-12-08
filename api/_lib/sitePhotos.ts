@@ -36,7 +36,8 @@ export async function readSitePhotos({
     return parseSitePhotos({
       value: (rows[0] as { site_photos?: unknown } | undefined)?.site_photos,
     })
-  } catch {
+  } catch (error) {
+    console.error('site: photos read failed', error)
     return null
   }
 }

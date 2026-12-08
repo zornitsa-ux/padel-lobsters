@@ -1,10 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import {
-  SITE_PHOTO_SIDES,
-  SITE_PHOTO_SLOTS,
-  type SitePhoto,
-  type SitePhotos,
-} from '../features/site-photos/sitePhotos.js'
+import { SITE_PHOTO_SIDES, SITE_PHOTO_SLOTS } from '../features/site-photos/sitePhotoSlots.js'
+import type { SitePhoto, SitePhotos } from '../features/site-photos/sitePhotos.js'
 import { PHOTO_ATTR } from './headScripts.js'
 
 type UrlFor = (args: { path: string }) => string
@@ -63,6 +59,10 @@ function WallImage({
   )
 }
 
+// An upright lead would fill the screen at its own shape, so it is cropped.
+const LEAD = 'h-auto w-full rounded-2xl'
+const LEAD_UPRIGHT = 'aspect-[4/3] w-full rounded-2xl object-cover'
+
 /** The lead photo (full width) and the row under it. A photo on its own leads. */
 export function arrangeWall({ photos }: { photos: SitePhotos }): {
   lead?: SitePhoto
@@ -83,7 +83,12 @@ export function PhotoWall({ photos, urlFor }: { photos: SitePhotos; urlFor: UrlF
   return (
     <div className="space-y-3">
       {lead && (
-        <WallImage photo={lead} urlFor={urlFor} count={1} className="h-auto w-full rounded-2xl" />
+        <WallImage
+          photo={lead}
+          urlFor={urlFor}
+          count={1}
+          className={lead.height > lead.width ? LEAD_UPRIGHT : LEAD}
+        />
       )}
       {row.length > 0 && (
         <div className="flex gap-3">

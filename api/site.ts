@@ -47,7 +47,7 @@ interface EventsPageArgs extends PageArgs {
 type Page = (args: PageArgs) => Promise<Response>
 
 const withEvents =
-  (page: (args: EventsPageArgs) => Response): Page =>
+  ({ page }: { page: (args: EventsPageArgs) => Response }): Page =>
   async (args) =>
     page({ ...args, events: await readPublicEvents(args.env) })
 
@@ -95,10 +95,10 @@ const FAILED: Record<string, (args: { origin: string }) => Response> = {
 }
 
 const PAGES: Record<string, Page> = {
-  calendar: withEvents(calendar),
-  'next-event': withEvents(nextEvent),
+  calendar: withEvents({ page: calendar }),
+  'next-event': withEvents({ page: nextEvent }),
   'photo-wall': photoWall,
-  sitemap: withEvents(sitemap),
+  sitemap: withEvents({ page: sitemap }),
 }
 
 // The site's server-built pages, one function for all of them (public-site

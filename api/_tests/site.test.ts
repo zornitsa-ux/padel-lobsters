@@ -175,7 +175,7 @@ describe("Home's next event", () => {
 })
 
 describe("Home's photo wall", () => {
-  const photo = (slot: string) => ({
+  const photo = ({ slot }: { slot: string }) => ({
     small: `site/${slot}/f-800.webp`,
     large: `site/${slot}/f-1600.webp`,
     alt: `${slot} <alt>`,
@@ -184,7 +184,7 @@ describe("Home's photo wall", () => {
   })
   const SLOTS = ['group', 'action', 'social-1', 'social-2']
   const wall = async ({ slots }: { slots: string[] }) => {
-    const site_photos = Object.fromEntries(slots.map((slot) => [slot, photo(slot)]))
+    const site_photos = Object.fromEntries(slots.map((slot) => [slot, photo({ slot })]))
     const fetchMock = mockReads({ settings: [{ site_photos }] })
     const res = await get('photo-wall')
     const html = await res.text()
@@ -219,7 +219,13 @@ describe("Home's photo wall", () => {
   it('leaves out a slot it does not know or cannot read', async () => {
     mockReads({
       settings: [
-        { site_photos: { group: photo('group'), action: { small: 'x' }, extra: photo('extra') } },
+        {
+          site_photos: {
+            group: photo({ slot: 'group' }),
+            action: { small: 'x' },
+            extra: photo({ slot: 'extra' }),
+          },
+        },
       ],
     })
     const html = await (await get('photo-wall')).text()
@@ -245,7 +251,7 @@ describe("Home's photo wall", () => {
   })
 
   it('is empty and uncached when the bundle is missing', async () => {
-    mockReads({ settings: [{ site_photos: { group: photo('group') } }] })
+    mockReads({ settings: [{ site_photos: { group: photo({ slot: 'group' }) } }] })
     bundleMissing.mockReturnValueOnce(true)
     const res = await get('photo-wall')
     expect(await res.text()).toBe('')

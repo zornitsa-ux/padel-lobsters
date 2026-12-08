@@ -109,6 +109,12 @@ describe('renderPhotoWall', () => {
     expect(html).not.toContain('h-auto')
   })
 
+  it('crops an upright lead photo instead of drawing it at its own shape', () => {
+    const html = render({ photos: { group: photo({ name: 'group', width: 1200, height: 1600 }) } })
+    expect(html).toContain('object-cover')
+    expect(html).not.toContain('h-auto')
+  })
+
   it('offers one file for a photo too small to have two sizes', () => {
     const html = render({ photos: { group: photo({ name: 'group', width: 640, height: 480 }) } })
     expect(html).not.toMatch(/srcset/i)

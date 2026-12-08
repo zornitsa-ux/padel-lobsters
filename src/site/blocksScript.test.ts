@@ -65,6 +65,37 @@ describe('blocksScript', () => {
     expect(wall.hidden).toBe(false)
   })
 
+  it('fills the blocks from the top down, whichever answers first', async () => {
+    document.body.innerHTML = `<div data-block="${PHOTO_WALL_URL}" hidden></div><div data-block="${NEXT_EVENT_URL}" hidden></div>`
+    let answerWall: (html: string) => void = () => {}
+    const slowWall = new Promise<string>((resolve) => (answerWall = resolve))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => ({
+        ok: true,
+        text: () => (url === PHOTO_WALL_URL ? slowWall : Promise.resolve('<p>x</p>')),
+      })),
+    )
+    new Function(blocksScript())()
+    await new Promise((r) => setTimeout(r, 0))
+    const [wall, nextEvent] = [...document.querySelectorAll<HTMLElement>('[data-block]')]
+    expect(nextEvent.hidden).toBe(true)
+    answerWall(WALL)
+    await new Promise((r) => setTimeout(r, 0))
+    expect(wall.hidden).toBe(false)
+    expect(nextEvent.hidden).toBe(false)
+  })
+
+  it('drops the sizes of the photos left beside one that failed', async () => {
+    const { wall } = await loadHome({
+      blocks: { [PHOTO_WALL_URL]: WALL.replaceAll('data-photo=""', 'data-photo="" sizes="10px"') },
+    })
+    failToLoad({ src: '/a.webp' })
+    const sizes = (src: string) => wall.querySelector(`img[src="${src}"]`)?.getAttribute('sizes')
+    expect(sizes('/b.webp')).toBeNull()
+    expect(sizes('/lead.webp')).toBe('10px')
+  })
+
   it('takes out the row with its last photo', async () => {
     const { wall } = await loadHome({ blocks: { [PHOTO_WALL_URL]: WALL } })
     failToLoad({ src: '/a.webp' })
