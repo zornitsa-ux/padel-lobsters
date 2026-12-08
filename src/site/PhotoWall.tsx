@@ -93,7 +93,7 @@ export function PhotoWall({ photos, urlFor }: { photos: SitePhotos; urlFor: UrlF
               photo={photo}
               urlFor={urlFor}
               count={row.length}
-              className="aspect-[4/3] min-w-0 flex-1 rounded-2xl object-cover"
+              className="aspect-[4/3] min-w-0 flex-1 rounded-2xl object-cover only:aspect-[2/1]"
             />
           ))}
         </div>
