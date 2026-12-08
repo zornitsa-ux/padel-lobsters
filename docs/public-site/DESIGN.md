@@ -74,7 +74,11 @@ before it paints (C-7), so members never see a guest "Join to play". The user-ag
 Site pages use the app's stylesheet and design tokens (one CSS file, already
 cached for members), a site header (logo, Home, Events, How it works, About us,
 Blog, "Sign in" or "Open the app") and a footer (contact address, FAQ, Instagram).
-Photos: the group photos with consent, served from the G10a bucket. The copy is signed off by the owner and lives in
+Photos: the group photos with consent, served from the G10a bucket.
+Home's photo wall sits under the intro: the `group` photo full width, with
+`action`, `social-1` and `social-2` in a row beneath it. An empty slot leaves
+no gap, a photo on its own is shown full width, and with no photos there is
+no wall. It loads as a block, like the next event (D-15). The copy is signed off by the owner and lives in
 `src/site/copy.ts`; drafts are kept outside the repo.
 
 ## Analytics

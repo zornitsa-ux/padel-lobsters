@@ -1,6 +1,6 @@
 // Bundles the components the functions draw into one file each (see
-// `npm run build`): the event page for `api/event-preview`, the calendar for
-// `api/site`. Vercel's file tracer follows `./x.js` to `x.ts` but never to
+// `npm run build`): the event page for `api/event-preview`, the site's pages and
+// blocks for `api/site`. Vercel's file tracer follows `./x.js` to `x.ts` but never to
 // `x.tsx`, so a function can't import components itself: it loads its bundle,
 // shipped with it through `includeFiles` in vercel.json.
 // CommonJS, so React's server build keeps its own `require` calls.
@@ -17,9 +17,9 @@ const BUNDLES = [
     exports: ['renderEventPage'],
   },
   {
-    entry: '../src/site/CalendarPage.tsx',
+    entry: '../src/site/serverPages.ts',
     outfile: '../dist-fn/site.cjs',
-    exports: ['renderCalendarPage', 'renderNextEvent'],
+    exports: ['renderCalendarPage', 'renderNextEvent', 'renderPhotoWall'],
   },
 ]
 

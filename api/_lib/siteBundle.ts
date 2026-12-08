@@ -1,11 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import type { renderCalendarPage, renderNextEvent } from '../../src/site/CalendarPage.js'
+import type {
+  renderCalendarPage,
+  renderNextEvent,
+  renderPhotoWall,
+} from '../../src/site/serverPages.js'
 
 export interface SitePages {
   renderCalendarPage: typeof renderCalendarPage
   renderNextEvent: typeof renderNextEvent
+  renderPhotoWall: typeof renderPhotoWall
   /** The app's stylesheet URLs, which site pages share (CONTRACTS C-3). */
   stylesheets: string[]
 }
@@ -30,12 +35,16 @@ export function loadSitePages(): SitePages | null {
     const { stylesheets } = JSON.parse(readFileSync(built({ file: 'site.json' }), 'utf8')) as {
       stylesheets?: unknown
     }
-    const { renderCalendarPage: calendar, renderNextEvent: nextEvent } = bundle
-    if (typeof calendar !== 'function' || typeof nextEvent !== 'function') {
+    const { renderCalendarPage, renderNextEvent, renderPhotoWall } = bundle
+    if (
+      typeof renderCalendarPage !== 'function' ||
+      typeof renderNextEvent !== 'function' ||
+      typeof renderPhotoWall !== 'function'
+    ) {
       throw new Error('no page renderers')
     }
     if (!Array.isArray(stylesheets) || !stylesheets.length) throw new Error('no stylesheets')
-    cached = { renderCalendarPage: calendar, renderNextEvent: nextEvent, stylesheets }
+    cached = { renderCalendarPage, renderNextEvent, renderPhotoWall, stylesheets }
   } catch (error) {
     console.error('site: no site pages bundle', error)
     cached = null
