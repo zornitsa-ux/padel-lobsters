@@ -35,9 +35,11 @@ and the other admins can write blog posts that search engines index.
 | PS4 | Events calendar             | `/calendar` from `api/site`: upcoming events, then past ones (C-2), each linking to its event page. How Home shows the next event is settled here (PS4 notes).                                                                                                                                                                                       |
 | PS5 | Sitemap, Search Console     | `sitemap.xml` (C-9). After merge (owner): verify the domain in Google Search Console (a DNS TXT record at TransIP) and submit the sitemap.                                                                                                                                                                                                           |
 | PS6 | App tie-in                  | Guests on `/home` go to `/` (`GuestHome` retired). "Sign in" on the site opens the app's sign-in (`/home?signin=1`). Members' Account gets an "About us" link. `/home` stays in the G5b funnel paths.                                                                                                                                                |
+| PS7 | Home photo wall             | Home shows the G10a site photos (C-6) under the intro: a block from `api/site`, loaded like the next event (D-15). `srcset` from the stored sizes; a photo that fails to load is taken out.                                                                                                                                                          |
 
 Order: PS1 → PS2 → PS3 → PS4 → PS5 → PS6. PS2 reaches the most people:
-event links are what's shared today. PS5 can go any time after PS2.
+event links are what's shared today. PS5 can go any time after PS2;
+PS7 needs only PS4 and the G10a bucket.
 
 ### Release 2: blog
 

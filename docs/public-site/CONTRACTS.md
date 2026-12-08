@@ -42,7 +42,9 @@ Release 1 needs no new database access:
   applied: event-system EV-D1), newest first, at most 24. `status` alone
   doesn't say an event is over: a King of the Court keeps `upcoming`;
 - Home's next event: `/api/site?page=next-event` answers with the first
-  upcoming event as an HTML block, or nothing (D-15).
+  upcoming event as an HTML block, or nothing (D-15);
+- Home's photo wall: `/api/site?page=photo-wall` reads `settings.site_photos`
+  (C-6) and answers with the filled slots as an HTML block, or nothing.
 
 Release 2 adds `public_posts` (C-4). Functions use the public key only
 (`api/_lib/env.ts`), never the service role.
@@ -61,7 +63,8 @@ Release 2 adds `public_posts` (C-4). Functions use the public key only
   (`scripts/build-function-pages.mjs`), shipped with the function the same way
   and loaded by `api/_lib/eventPageBundle.ts`. Without it the page keeps its
   tags and the app draws the card.
-- `dist-fn/site.cjs`: the calendar's components, built and loaded the same
+- `dist-fn/site.cjs`: the calendar's and Home's blocks' components
+  (`src/site/serverPages.ts`), built and loaded the same
   way (`api/_lib/siteBundle.ts`), with `dist-fn/site.json`, the stylesheet
   URLs the site pages share, written by `scripts/build-site.mjs`. Without
   them `/calendar` redirects to the app's `/events`.

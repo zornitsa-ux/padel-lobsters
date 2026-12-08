@@ -1,6 +1,6 @@
 import { APP_SIGN_IN } from '../lib/guestHome.js'
 import { HOME } from './copy.js'
-import { NEXT_EVENT_ID } from './headScripts.js'
+import { BLOCK_ATTR, NEXT_EVENT_URL, PHOTO_WALL_URL } from './headScripts.js'
 import { EVENTS_PATH, EventsButton, linkClass } from './pageParts.js'
 
 export function HomePage() {
@@ -17,7 +17,8 @@ export function HomePage() {
           </a>
         </p>
       </section>
-      <div id={NEXT_EVENT_ID} hidden />
+      <div {...{ [BLOCK_ATTR]: PHOTO_WALL_URL }} hidden />
+      <div {...{ [BLOCK_ATTR]: NEXT_EVENT_URL }} hidden />
       <section className="space-y-4">
         <h2 className="text-xl font-bold">{HOME.joinHeading}</h2>
         <ol className="space-y-3 list-decimal pl-5">

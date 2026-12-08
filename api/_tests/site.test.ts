@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // (scripts/build-function-pages.mjs); here it gets the same code from src/.
 const bundleMissing = vi.fn(() => false)
 vi.mock('../_lib/siteBundle.js', async () => {
-  const { renderCalendarPage, renderNextEvent } = await import('../../src/site/CalendarPage')
-  const site = { renderCalendarPage, renderNextEvent, stylesheets: ['/assets/index-abc.css'] }
+  const pages = await import('../../src/site/serverPages')
+  const site = { ...pages, stylesheets: ['/assets/index-abc.css'] }
   return { loadSitePages: () => (bundleMissing() ? null : site) }
 })
 
@@ -40,12 +40,21 @@ const COUNTS = [
   { tournament_id: PAST_ID, registered_count: 24 },
 ]
 
-const mockReads = ({ events, counts = COUNTS }: { events: unknown[]; counts?: unknown[] }) => {
+const mockReads = ({
+  events = [],
+  counts = COUNTS,
+  settings = [],
+}: {
+  events?: unknown[]
+  counts?: unknown[]
+  settings?: unknown
+}) => {
   vi.stubEnv('VITE_SUPABASE_URL', 'https://db.example')
   vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon')
-  const fetchMock = vi.fn(async (url: string) =>
-    Response.json(url.includes('/tournaments?') ? events : counts),
-  )
+  const fetchMock = vi.fn(async (url: string) => {
+    if (url.includes('/settings?')) return Response.json(settings)
+    return Response.json(url.includes('/tournaments?') ? events : counts)
+  })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
@@ -160,6 +169,85 @@ describe("Home's next event", () => {
     mockReads({ events: [] })
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')))
     const res = await get('next-event')
+    expect(await res.text()).toBe('')
+    expect(res.headers.get('cache-control')).toBe('no-store')
+  })
+})
+
+describe("Home's photo wall", () => {
+  const photo = (slot: string) => ({
+    small: `site/${slot}/f-800.webp`,
+    large: `site/${slot}/f-1600.webp`,
+    alt: `${slot} <alt>`,
+    width: 1600,
+    height: 1067,
+  })
+  const SLOTS = ['group', 'action', 'social-1', 'social-2']
+  const wall = async ({ slots }: { slots: string[] }) => {
+    const site_photos = Object.fromEntries(slots.map((slot) => [slot, photo(slot)]))
+    const fetchMock = mockReads({ settings: [{ site_photos }] })
+    const res = await get('photo-wall')
+    const html = await res.text()
+    return { res, html, fetchMock, images: html.match(/<img[^>]*>/g) ?? [] }
+  }
+  const BUCKET = 'https://db.example/storage/v1/object/public/site-images'
+
+  it('is all four photos from the bucket, as a block without a page around it', async () => {
+    const { res, html, images, fetchMock } = await wall({ slots: SLOTS })
+    expect(res.headers.get('cache-control')).toContain('s-maxage=300')
+    expect(html).toMatch(/^<div/)
+    expect(html).not.toContain('<h2')
+    expect(images).toHaveLength(4)
+    expect(images[0]).toContain(`src="${BUCKET}/site/group/f-800.webp"`)
+    expect(images[0]).toContain(`${BUCKET}/site/group/f-1600.webp 1600w`)
+    expect(images[0]).toContain('alt="group &lt;alt&gt;"')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('is the group photo alone', async () => {
+    const { images } = await wall({ slots: ['group'] })
+    expect(images).toHaveLength(1)
+    expect(images[0]).toContain('site/group/')
+  })
+
+  it('is the other photos when the group photo is missing', async () => {
+    const { html, images } = await wall({ slots: SLOTS.slice(1) })
+    expect(images).toHaveLength(3)
+    expect(html).not.toContain('site/group/')
+  })
+
+  it('leaves out a slot it does not know or cannot read', async () => {
+    mockReads({
+      settings: [
+        { site_photos: { group: photo('group'), action: { small: 'x' }, extra: photo('extra') } },
+      ],
+    })
+    const html = await (await get('photo-wall')).text()
+    expect(html.match(/<img/g)).toHaveLength(1)
+  })
+
+  it.each([
+    { name: 'no photos', settings: [{ site_photos: {} }] },
+    { name: 'no settings row', settings: [] },
+  ])('is empty with $name', async ({ settings }) => {
+    mockReads({ settings })
+    const res = await get('photo-wall')
+    expect(await res.text()).toBe('')
+    expect(res.headers.get('cache-control')).toContain('s-maxage=300')
+  })
+
+  it('is empty and uncached when the read fails', async () => {
+    mockReads({})
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')))
+    const res = await get('photo-wall')
+    expect(await res.text()).toBe('')
+    expect(res.headers.get('cache-control')).toBe('no-store')
+  })
+
+  it('is empty and uncached when the bundle is missing', async () => {
+    mockReads({ settings: [{ site_photos: { group: photo('group') } }] })
+    bundleMissing.mockReturnValueOnce(true)
+    const res = await get('photo-wall')
     expect(await res.text()).toBe('')
     expect(res.headers.get('cache-control')).toBe('no-store')
   })

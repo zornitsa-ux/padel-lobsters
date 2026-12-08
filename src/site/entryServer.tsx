@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ABOUT, ABOUT_READY, FAQ, HOME, HOW_IT_WORKS } from './copy.js'
 import { renderDocument, type PageHead } from './document.js'
-import { groupLinkScript, memberRedirectScript, nextEventScript } from './headScripts.js'
+import { blocksScript, groupLinkScript, memberRedirectScript } from './headScripts.js'
 import { SiteLayout } from './SiteLayout.js'
 import { HomePage } from './HomePage.js'
 import { HowItWorksPage } from './HowItWorksPage.js'
@@ -35,7 +35,7 @@ const PAGES: readonly PageDef[] = [
       jsonLd: organizationJsonLd(),
     },
     content: <HomePage />,
-    script: nextEventScript(),
+    script: blocksScript(),
   },
   {
     file: 'how-it-works/index.html',

@@ -34,10 +34,15 @@ describe('renderStaticPages', () => {
     expect(page('how-it-works/index.html')).not.toContain("replace('/home'")
   })
 
-  it('loads the next event on Home only (D-15)', () => {
-    expect(page('index.html')).toContain('<div id="next-event" hidden=""></div>')
-    expect(page('index.html')).toContain('/api/site?page=next-event')
-    expect(page('faq/index.html')).not.toContain('next-event')
+  it('loads the photo wall and the next event on Home only, under the intro (D-15)', () => {
+    const home = page('index.html')
+    expect(home).toContain(
+      '</section><div data-block="/api/site?page=photo-wall" hidden=""></div>' +
+        '<div data-block="/api/site?page=next-event" hidden=""></div><section',
+    )
+    expect(home).toContain('querySelectorAll("[data-block]")')
+    expect(home).not.toContain('<img data-photo')
+    expect(page('faq/index.html')).not.toContain('data-block')
   })
 
   it('builds and links About us only once its text is in (D-6a)', () => {

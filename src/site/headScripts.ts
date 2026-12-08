@@ -57,15 +57,28 @@ export const groupLinkScript = ({
   `if(!t){location.assign(link);return}t.opener=null;t.location.href=link})` +
   `.catch(function(){if(t)t.close();location.assign(a.href)})})`
 
-export const NEXT_EVENT_ID = 'next-event'
+/** Home's blocks from `api/site`, each filled into the element that names it. */
+export const BLOCK_ATTR = 'data-block'
 export const NEXT_EVENT_URL = '/api/site?page=next-event'
+export const PHOTO_WALL_URL = '/api/site?page=photo-wall'
+
+/** Marks a photo-wall image, so the script can take out one that fails to load. */
+export const PHOTO_ATTR = 'data-photo'
 
 /**
- * Fills Home's next event from `api/site` (DECISIONS D-15). Home is built at
- * deploy time, so it can't hold a live event itself. With no upcoming event,
- * or a failed fetch, the block stays hidden.
+ * Fills Home's blocks from `api/site` (DECISIONS D-15). Home is built at
+ * deploy time, so it can't hold live data itself. A block with nothing to
+ * show, or a failed fetch, stays hidden. A cached block can name a photo that
+ * was replaced since: an image that fails to load is taken out, with whatever
+ * it leaves empty.
  */
-export const nextEventScript = (): string =>
-  `(function(){var el=document.getElementById(${JSON.stringify(NEXT_EVENT_ID)});if(!el||!window.fetch)return;` +
-  `fetch(${JSON.stringify(NEXT_EVENT_URL)}).then(function(r){return r.ok?r.text():''})` +
-  `.then(function(html){if(html){el.innerHTML=html;el.hidden=false}}).catch(function(){})})()`
+export const blocksScript = (): string =>
+  `(function(){if(!window.fetch)return;` +
+  `[].forEach.call(document.querySelectorAll(${JSON.stringify(`[${BLOCK_ATTR}]`)}),function(el){` +
+  `el.addEventListener('error',function(e){var t=e.target;` +
+  `if(!t||!t.hasAttribute||!t.hasAttribute(${JSON.stringify(PHOTO_ATTR)}))return;` +
+  `var p=t.parentNode;p.removeChild(t);` +
+  `while(p!==el&&!p.querySelector('img')){var up=p.parentNode;up.removeChild(p);p=up}` +
+  `if(!el.querySelector('img')){el.hidden=true;el.innerHTML=''}},true);` +
+  `fetch(el.getAttribute(${JSON.stringify(BLOCK_ATTR)})).then(function(r){return r.ok?r.text():''})` +
+  `.then(function(html){if(html){el.innerHTML=html;el.hidden=false}}).catch(function(){})})})()`
